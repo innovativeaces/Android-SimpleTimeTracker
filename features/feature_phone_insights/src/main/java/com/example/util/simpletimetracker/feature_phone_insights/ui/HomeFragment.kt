@@ -1,0 +1,270 @@
+package com.example.util.simpletimetracker.feature_phone_insights.ui
+
+import android.graphics.Color
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.view.Gravity
+import android.view.View
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import android.widget.LinearLayout
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.R
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot
+import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
+import com.example.util.simpletimetracker.feature_phone_insights.domain.ScreenStatsCalculator
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSplit
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
+import com.google.android.material.card.MaterialCardView
+import java.time.Instant
+
+data class HomeData(
+    val now: Long,
+    val current: UsageSnapshot,
+    val trendPercent: Int?,
+    val trendLabel: String,
+    val weekBars: List<Widgets.Bar>,
+    val weekVsLastPercent: Int?,
+    val categories: Map<AppCategory, Long>,
+    val info: AppInfoProvider,
+    val missingCount: Int,
+    val status: TrackingStatus,
+)
+
+class HomeFragment : ScreenFragment<HomeData>() {
+
+    override val screenTitle: String get() = getString(R.string.pi_app_name)
+
+    override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): HomeData {
+        val ctx = requireContext().applicationContext
+        val current = repo.snapshot(fromMs, toMs, nowMs, zone)
+        val length = toMs - fromMs
+        val elapsed = minOf(length, nowMs - fromMs).coerceAtLeast(1L)
+        val prev = repo.snapshot(fromMs - length, fromMs - length + elapsed, nowMs, zone)
+        val today = TimeSplit.startOfDay(nowMs, zone)
+        val dayMs = TimeSplit.startOfDay(Instant.ofEpochMilli(today).atZone(zone).toLocalDate().plusDays(1), zone) - today
+        val weekFrom = TimeSplit.startOfDay(Instant.ofEpochMilli(today).atZone(zone).toLocalDate().minusDays(DAYS_BACK), zone)
+        val lastWeekFrom = TimeSplit.startOfDay(Instant.ofEpochMilli(today).atZone(zone).toLocalDate().minusDays(2 * DAYS_BACK + 1), zone)
+        val weekSnap = repo.snapshot(lastWeekFrom, today + dayMs, nowMs, zone)
+        val info = AppInfoProvider.create(ctx, repo)
+        val bars = (0..DAYS_BACK.toInt()).map { i ->
+            val start = TimeSplit.startOfDay(Instant.ofEpochMilli(weekFrom).atZone(zone).toLocalDate().plusDays(i.toLong()), zone)
+            val end = TimeSplit.startOfDay(Instant.ofEpochMilli(start).atZone(zone).toLocalDate().plusDays(1), zone)
+            val total = ScreenStatsCalculator.calculate(weekSnap.screenEvents, weekSnap.sessions, start, end, nowMs, zone).totalScreenMs
+            Widgets.Bar(start, total / HOUR_MS, dayName(start), highlight = start == today)
+        }
+        val thisWeek = bars.sumOf { it.valueHours.toDouble() }
+        val lastWeekTotal = ScreenStatsCalculator.calculate(weekSnap.screenEvents, weekSnap.sessions, lastWeekFrom, weekFrom, nowMs, zone).totalScreenMs
+        val categories = current.apps.groupBy { info.category(it.packageName) }
+            .mapValues { (_, list) -> list.sumOf { it.totalMs } }
+        return HomeData(
+            now = nowMs,
+            current = current,
+            trendPercent = Formatters.percentChange(current.screen.totalScreenMs, prev.screen.totalScreenMs),
+            trendLabel = trendLabel(length),
+            weekBars = bars,
+            weekVsLastPercent = Formatters.percentChange((thisWeek * HOUR_MS).toLong(), lastWeekTotal),
+            categories = categories,
+            info = info,
+            missingCount = FeatureFlags.wizardItems().count { !PermissionChecker(ctx).isGranted(it) && it.name !in InsightsPrefs.get(ctx).wizardSkipped },
+            status = TrackingStatus.compute(ctx, nowMs),
+        )
+    }
+
+    override fun render(data: HomeData, container: LinearLayout) {
+        if (data.missingCount > 0) setupBanner(container, data.missingCount)
+        hero(container, data)
+        if (data.current.apps.isEmpty()) {
+            val body = ui.card(container)
+            ui.emptyState(body, R.drawable.ic_smartphone_24px, "No app usage in this period yet. Use your phone and pull down to refresh.")
+        } else {
+            weekCard(container, data)
+            topApps(container, data)
+            if (data.categories.isNotEmpty()) Widgets.categoryDonut(ui, ui.card(container, "Where your time goes"), data.categories)
+        }
+        shortcuts(container)
+    }
+
+    private fun setupBanner(container: LinearLayout, missing: Int) {
+        val body = ui.card(container)
+        val row = LinearLayout(requireContext()).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(ui.badge(R.drawable.ic_security_24px, ui.accent, 44))
+        val texts = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
+        }
+        texts.addView(ui.text("Finish setup", Ui.HEADLINE, bold = true))
+        texts.addView(ui.muted("$missing quick step${if (missing > 1) "s" else ""} left. Sutra works partly until then."))
+        row.addView(texts)
+        body.addView(row)
+        body.addView(ui.spacer(Ui.SPACE_2))
+        body.addView(ui.primaryButton("Continue setup") { (activity as PhoneInsightsActivity).open(WizardFragment()) })
+    }
+
+    private fun hero(container: LinearLayout, data: HomeData) {
+        val body = ui.card(container)
+        (body.parent as MaterialCardView).setCardBackgroundColor(Color.TRANSPARENT)
+        body.background = ui.heroGradient()
+        body.setPadding(ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8))
+        val label = rangeLabel()
+        body.addView(ui.text("Screen time · $label", Ui.BODY, color = HERO_MUTED))
+        body.addView(ui.spacer(Ui.SPACE_2))
+        body.addView(ui.text(bigDuration(data.current.screen.totalScreenMs), Ui.DISPLAY, bold = true, color = Color.WHITE))
+        body.addView(ui.spacer(Ui.SPACE_2 + 4))
+        val chips = LinearLayout(requireContext()).apply { gravity = Gravity.CENTER_VERTICAL }
+        Widgets.trendChip(ui, data.trendPercent, darkBackground = true)?.let {
+            chips.addView(it)
+            chips.addView(ui.text("  ${data.trendLabel}", Ui.CAPTION, color = HERO_MUTED))
+        }
+        body.addView(chips)
+        body.addView(ui.spacer(Ui.SPACE_3))
+        val s = data.current.screen
+        body.addView(Widgets.tileRow(
+            ui,
+            heroTile("Unlocks", s.unlocks.toString()),
+            heroTile("First use", s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
+            heroTile("Last use", s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
+        ))
+        body.addView(ui.spacer(Ui.SPACE_3))
+        body.addView(statusPill(data.status))
+    }
+
+    private fun heroTile(label: String, value: String): View {
+        val box = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        box.addView(ui.text(label, Ui.CAPTION, color = HERO_MUTED))
+        box.addView(ui.spacer(Ui.SPACE_1))
+        box.addView(ui.text(value, Ui.HEADLINE, bold = true, color = Color.WHITE))
+        return box
+    }
+
+    private fun statusPill(status: TrackingStatus): View {
+        val color = if (status.healthy) HERO_OK else HERO_WARN
+        return ui.chip(status.text, color).apply {
+            contentDescription = "Tracking status: ${status.text}"
+        }
+    }
+
+    private fun weekCard(container: LinearLayout, data: HomeData) {
+        val vs = data.weekVsLastPercent
+        val body = ui.card(container, "Last 7 days", vs?.let { "${Formatters.signedPercent(it)} vs the 7 days before" })
+        Widgets.barChart(ui, body, data.weekBars)
+    }
+
+    private fun topApps(container: LinearLayout, data: HomeData) {
+        val body = ui.card(container, "Top apps")
+        body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
+        val max = data.current.apps.firstOrNull()?.totalMs ?: 1L
+        data.current.apps.take(TOP_APPS).forEach { app ->
+            body.addView(Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
+                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName))
+            })
+        }
+        body.addView(ui.textButton("See all ${data.current.apps.size} apps") { (activity as PhoneInsightsActivity).open(AppsFragment()) })
+    }
+
+    private fun shortcuts(container: LinearLayout) {
+        val body = ui.card(container, "Explore")
+        val items = mutableListOf<Triple<String, Int, () -> Fragment>>(
+            Triple("Weekly report and share", R.drawable.ic_analytics_24px) { ReportFragment() },
+            Triple("Categories", R.drawable.ic_pie_chart_24px) { CategoriesFragment() },
+        )
+        if (FeatureFlags.HEAVY_FEATURES) {
+            items += Triple("Data usage", R.drawable.ic_data_usage_24px) { DataUsageFragment() }
+            items += Triple("Notifications", R.drawable.ic_notifications_24px) { NotificationsFragment() }
+            items += Triple("Places", R.drawable.ic_place_24px) { PlacesFragment() }
+            items += Triple("Activity and steps", R.drawable.ic_directions_walk_24px) { ActivityFragment() }
+        }
+        items += Triple("Settings and privacy", R.drawable.ic_settings_24px) { SettingsFragment() }
+        items.forEachIndexed { index, (title, icon, factory) ->
+            if (index > 0) body.addView(ui.divider())
+            body.addView(shortcutRow(title, icon) { (activity as PhoneInsightsActivity).open(factory()) })
+        }
+        if (!FeatureFlags.HEAVY_FEATURES) comingSoon(body)
+    }
+
+    private fun comingSoon(body: LinearLayout) {
+        body.addView(ui.divider())
+        body.addView(ui.text("Coming soon", Ui.CAPTION, bold = true, color = ui.accent).apply {
+            setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
+        })
+        body.addView(ui.muted("Places, activity and steps, data per app, notification counts."))
+    }
+
+    private fun shortcutRow(title: String, icon: Int, onClick: () -> Unit): View {
+        val row = LinearLayout(requireContext()).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = ui.dp(56)
+            setOnClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onClick() }
+            isClickable = true
+            isFocusable = true
+        }
+        row.addView(ui.icon(icon, 24, ui.accent))
+        row.addView(ui.text(title, Ui.BODY, bold = true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
+        })
+        row.addView(ui.muted("›", Ui.TITLE))
+        return row
+    }
+
+    private fun rangeLabel(): String = rangeVm.selection.value?.type?.label ?: "Today"
+
+    private fun trendLabel(lengthMs: Long): String {
+        return if (lengthMs <= DAY_MS_APPROX) "vs same time yesterday" else "vs the previous period"
+    }
+
+    private fun dayName(startMs: Long): String =
+        Instant.ofEpochMilli(startMs).atZone(zone).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+
+    private fun bigDuration(ms: Long): CharSequence {
+        val totalMin = ms / MIN_MS
+        val h = totalMin / 60
+        val m = totalMin % 60
+        val sb = SpannableStringBuilder()
+        fun part(number: Long, unit: String) {
+            sb.append(number.toString())
+            val start = sb.length
+            sb.append(unit)
+            sb.setSpan(RelativeSizeSpan(UNIT_SCALE), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (h > 0) part(h, "h ")
+        part(m, "m")
+        return sb
+    }
+
+    private companion object {
+        const val DAYS_BACK = 6L
+        const val TOP_APPS = 5
+        const val HOUR_MS = 3_600_000f
+        const val MIN_MS = 60_000L
+        const val UNIT_SCALE = 0.45f
+        const val DAY_MS_APPROX = 25L * 3_600_000
+        val HERO_MUTED = Color.argb(190, 255, 255, 255)
+        val HERO_OK = Color.parseColor("#7DF5C4")
+        val HERO_WARN = Color.parseColor("#FFD27D")
+    }
+}
+
+/** "Tracking healthy" or "Tracking paused since HH:MM" for the home screen. */
+data class TrackingStatus(val healthy: Boolean, val text: String) {
+    companion object {
+        private const val STALE_MS = 45 * 60_000L
+
+        fun compute(context: android.content.Context, nowMs: Long): TrackingStatus {
+            val prefs = InsightsPrefs.get(context)
+            val last = prefs.lastCollectMs
+            return when {
+                prefs.isPaused -> TrackingStatus(false, "Tracking paused" + (if (last > 0) " since ${Formatters.time(last)}" else ""))
+                !PermissionChecker(context).hasUsageAccess() -> TrackingStatus(false, "Needs usage access")
+                last == 0L -> TrackingStatus(true, "Getting started")
+                nowMs - last > STALE_MS -> TrackingStatus(false, "Tracking paused since ${Formatters.time(last)}")
+                else -> TrackingStatus(true, "Tracking healthy")
+            }
+        }
+    }
+}

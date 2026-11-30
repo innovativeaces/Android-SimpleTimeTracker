@@ -1,0 +1,223 @@
+package com.example.util.simpletimetracker.feature_phone_insights.location
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.example.util.simpletimetracker.feature_phone_insights.R
+import com.example.util.simpletimetracker.feature_phone_insights.collector.StepRecorder
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.data.LocationFixEntity
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Geo
+import com.example.util.simpletimetracker.feature_phone_insights.motion.ActivityRecognitionRegistrar
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Foreground service (type location) that saves a position about every 5 minutes,
+ * faster only while you are moving. A persistent notification is always shown.
+ * Uses the platform LocationManager, so the same code runs in the Play and F-Droid builds.
+ */
+class PlaceTrackingService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var locationManager: LocationManager
+    private var fastMode = false
+    private var fastModeUntilMs = 0L
+    private var lastSaved: Location? = null
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = handleLocation(location)
+
+        override fun onLocationChanged(locations: MutableList<Location>) {
+            locations.forEach(::handleLocation)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+        override fun onProviderEnabled(provider: String) = Unit
+
+        override fun onProviderDisabled(provider: String) = Unit
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val granted = PermissionChecker(this).isGranted(PermissionItem.LOCATION)
+        val prefs = InsightsPrefs.get(this)
+        if (!granted || !prefs.hasConsent || prefs.isPaused) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        enterForeground()
+        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        requestUpdates(fast = false)
+        ActivityRecognitionRegistrar.register(this)
+        return START_STICKY
+    }
+
+    private fun enterForeground() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Tracking status", NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val open = Intent().setClassName(packageName, ACTIVITY_CLASS)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_location_on_24px)
+            .setContentTitle(getString(R.string.pi_app_name) + " is tracking your places")
+            .setContentText("Location is saved only on this phone. Tap to open.")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(PendingIntent.getActivity(this, 0, open, flags))
+            .build()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun requestUpdates(fast: Boolean) {
+        fastMode = fast
+        try {
+            locationManager.removeUpdates(listener)
+            val interval = if (fast) FAST_INTERVAL_MS else BALANCED_INTERVAL_MS
+            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.NETWORK_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
+                )
+            }
+            if (fast && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
+                )
+            }
+            // Free fixes other apps already requested.
+            locationManager.requestLocationUpdates(
+                LocationManager.PASSIVE_PROVIDER, BALANCED_INTERVAL_MS, 0f, listener, Looper.getMainLooper(),
+            )
+        } catch (e: SecurityException) {
+            stopSelf()
+        } catch (e: IllegalArgumentException) {
+            // A provider vanished while switching modes; the next worker run restarts the service.
+            stopSelf()
+        }
+    }
+
+    private fun handleLocation(location: Location) {
+        val previous = lastSaved
+        if (previous != null && location.time - previous.time < MIN_SAVE_GAP_MS) return
+        val moved = previous?.let { it.distanceTo(location) > MOVING_DISTANCE_M } ?: false
+        val speedy = location.hasSpeed() && location.speed > MOVING_SPEED_MPS
+        lastSaved = location
+        saveFix(location)
+        updateMode(moved || speedy)
+    }
+
+    private fun updateMode(moving: Boolean) {
+        val now = System.currentTimeMillis()
+        if (moving) fastModeUntilMs = now + FAST_MODE_HOLD_MS
+        val wantFast = now < fastModeUntilMs
+        if (wantFast != fastMode) requestUpdates(wantFast)
+    }
+
+    private fun saveFix(location: Location) {
+        val onWifi = isOnWifi()
+        scope.launch {
+            InsightsGraph.database(applicationContext).placesDao().insertFix(
+                LocationFixEntity(
+                    timeMs = location.time,
+                    lat = location.latitude,
+                    lon = location.longitude,
+                    accuracyM = location.accuracy,
+                    speedMps = if (location.hasSpeed()) location.speed else 0f,
+                    isGps = location.provider == LocationManager.GPS_PROVIDER,
+                    onWifi = onWifi,
+                ),
+            )
+            InsightsPrefs.get(applicationContext).lastFixMs = location.time
+            StepRecorder(applicationContext).recordOnce()
+        }
+    }
+
+    private fun isOnWifi(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
+    override fun onDestroy() {
+        if (::locationManager.isInitialized) locationManager.removeUpdates(listener)
+        ActivityRecognitionRegistrar.unregister(this)
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val ACTION_STOP = "phone_insights.STOP_PLACES"
+        private const val CHANNEL_ID = "phone_insights_tracking"
+        private const val NOTIFICATION_ID = 7421
+        private const val BALANCED_INTERVAL_MS = 5 * 60_000L
+        private const val FAST_INTERVAL_MS = 60_000L
+        private const val FAST_MODE_HOLD_MS = 10 * 60_000L
+        private const val MIN_SAVE_GAP_MS = 45_000L
+        private const val MOVING_DISTANCE_M = 150f
+        private const val MOVING_SPEED_MPS = 1.5f
+        const val ACTIVITY_CLASS = "com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity"
+
+        /** Starts the service if the user enabled Places and permissions allow it. Never throws. */
+        fun ensureRunning(context: Context) {
+            val prefs = InsightsPrefs.get(context)
+            if (!prefs.placesEnabled || !prefs.hasConsent || prefs.isPaused) return
+            if (!PermissionChecker(context).isGranted(PermissionItem.LOCATION)) return
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, PlaceTrackingService::class.java))
+            } catch (e: IllegalStateException) {
+                // Android refuses background starts at times. The next foreground visit retries.
+            } catch (e: SecurityException) {
+                // Missing foreground-service-location permission at runtime.
+            }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, PlaceTrackingService::class.java))
+        }
+
+    }
+}

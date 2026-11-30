@@ -1,0 +1,122 @@
+package com.example.util.simpletimetracker.feature_phone_insights.ui
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentTransaction
+import androidx.lifecycle.lifecycleScope
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.R
+import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
+import com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsCollection
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
+import com.google.android.material.appbar.MaterialToolbar
+import kotlinx.coroutines.launch
+
+/** Single-activity host for every Phone Insights ("Sutra") screen. */
+class PhoneInsightsActivity : AppCompatActivity() {
+
+    private lateinit var toolbar: MaterialToolbar
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(if (isDarkTheme(this)) R.style.AppThemeDark else R.style.AppTheme)
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContentView(R.layout.pi_activity)
+        val root = findViewById<android.view.View>(R.id.piRoot)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = !isDarkTheme(this@PhoneInsightsActivity)
+            isAppearanceLightNavigationBars = !isDarkTheme(this@PhoneInsightsActivity)
+        }
+        toolbar = findViewById(R.id.piToolbar)
+        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        supportFragmentManager.addOnBackStackChangedListener { updateBackIcon() }
+        if (savedInstanceState == null) showRoot()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = InsightsPrefs.get(this)
+        if (!prefs.hasConsent) return
+        CollectWorker.schedule(this)
+        lifecycleScope.launch {
+            // Runs on app open too, so numbers are fresh without waiting for the 15 minute job.
+            runCatching { InsightsCollection.runAll(applicationContext) }
+            if (FeatureFlags.HEAVY_FEATURES) PlaceTrackingService.ensureRunning(this@PhoneInsightsActivity)
+        }
+    }
+
+    fun showRoot() {
+        supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        val first: Fragment = if (InsightsPrefs.get(this).hasConsent) HomeFragment() else ConsentFragment()
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.piContainer, first)
+            .commit()
+    }
+
+    /** Swaps the whole screen without adding to the back stack (consent to setup to home). */
+    fun replaceRoot(fragment: Fragment) {
+        supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        supportFragmentManager.beginTransaction()
+            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            .replace(R.id.piContainer, fragment)
+            .commit()
+    }
+
+    fun open(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            .replace(R.id.piContainer, fragment)
+            .addToBackStack(null)
+            .commit()
+    }
+
+    fun setScreenTitle(title: String) {
+        toolbar.title = title
+        updateBackIcon()
+    }
+
+    private fun updateBackIcon() {
+        val canGoBack = supportFragmentManager.backStackEntryCount > 0
+        toolbar.navigationIcon = if (canGoBack) {
+            androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_arrow_back_24px)?.mutate()?.apply {
+                setTint(Ui(this@PhoneInsightsActivity).textPrimary)
+            }
+        } else {
+            null
+        }
+        toolbar.navigationContentDescription = if (canGoBack) "Back" else null
+    }
+
+    companion object {
+        private const val STT_PREFS = "prefs_simple_time_tracker"
+        private const val STT_KEY_DARK_MODE = "darkMode2"
+        private const val DARK_ENABLED = 1
+        private const val DARK_DISABLED = 2
+
+        fun intent(context: Context): Intent = Intent(context, PhoneInsightsActivity::class.java)
+
+        /** Follows the Simple Time Tracker dark-mode setting (system / on / off). */
+        fun isDarkTheme(context: Context): Boolean {
+            val stored = context.getSharedPreferences(STT_PREFS, Context.MODE_PRIVATE).getInt(STT_KEY_DARK_MODE, 0)
+            return when (stored) {
+                DARK_ENABLED -> true
+                DARK_DISABLED -> false
+                else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+    }
+}

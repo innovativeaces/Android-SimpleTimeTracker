@@ -1,0 +1,4 @@
+<resources>
+    <string name="pi_app_name" translatable="false">Sutra</string>
+    <string name="pi_menu_entry" translatable="false">Sutra: phone insights</string>
+</resources>

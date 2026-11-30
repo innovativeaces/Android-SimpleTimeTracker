@@ -1,0 +1,110 @@
+package com.example.util.simpletimetracker.feature_phone_insights.ui
+
+import android.widget.LinearLayout
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
+import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
+import com.google.android.material.switchmaterial.SwitchMaterial
+import kotlinx.coroutines.launch
+
+/** Pause tracking, retention, view or withdraw consent, delete everything. */
+class SettingsFragment : ScreenFragment<InsightsPrefs>() {
+
+    override val screenTitle: String = "Settings and privacy"
+    override val usesRange: Boolean = false
+
+    override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): InsightsPrefs =
+        InsightsPrefs.get(requireContext().applicationContext)
+
+    override fun render(data: InsightsPrefs, container: LinearLayout) {
+        val ctx = requireContext()
+        val tracking = ui.card(container, "Tracking")
+        val pause = SwitchMaterial(ctx).apply {
+            text = "Pause tracking"
+            textSize = Ui.BODY
+            setTextColor(ui.textPrimary)
+            isChecked = data.isPaused
+            minHeight = ui.dp(48)
+            setOnCheckedChangeListener { v, checked ->
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                data.isPaused = checked
+                if (checked) PlaceTrackingService.stop(ctx) else PlaceTrackingService.ensureRunning(ctx)
+            }
+        }
+        tracking.addView(pause)
+        tracking.addView(ui.muted("While paused nothing new is recorded. What you already have stays."))
+
+        val keep = ui.card(container, "Keep data for")
+        val row = LinearLayout(ctx)
+        RETENTION_OPTIONS.forEach { days ->
+            val active = data.retentionDays == days
+            row.addView(ui.textButton(if (days == 365) "1 year" else "$days days") {
+                data.retentionDays = days
+                refresh()
+            }.apply {
+                if (active) {
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(ui.accent)
+                    setTextColor(ui.onAccent)
+                }
+            })
+        }
+        keep.addView(row)
+        keep.addView(ui.muted("Older data is removed automatically."))
+
+        val privacy = ui.card(container, "Privacy")
+        privacy.addView(ui.muted("Everything is stored only on this phone. Nothing is uploaded or shared unless you export a report."))
+        privacy.addView(ui.textButton("View consent") { (activity as PhoneInsightsActivity).open(ConsentFragment.readOnly()) })
+        privacy.addView(ui.textButton("Permission setup") { (activity as PhoneInsightsActivity).open(WizardFragment()) })
+        privacy.addView(ui.textButton("Withdraw consent") { confirmWithdraw() })
+        privacy.addView(ui.textButton("Delete all my data") { confirmDelete(withdraw = false) })
+
+        val about = ui.card(container, "About")
+        about.addView(ui.muted("Sutra is built into iTechFixr's version of Simple Time Tracker (GPL-3.0). App-usage ideas credit UsageDirectPlus and Curbox (GPL-3.0+)."))
+    }
+
+    private fun confirmWithdraw() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Withdraw consent?")
+            .setMessage("Tracking stops now. Do you also want to delete everything Sutra has saved?")
+            .setPositiveButton("Withdraw and delete") { _, _ -> withdraw(deleteData = true) }
+            .setNeutralButton("Withdraw, keep data") { _, _ -> withdraw(deleteData = false) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun confirmDelete(withdraw: Boolean) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete all data?")
+            .setMessage("This removes every saved session, place and count from this phone. It cannot be undone.")
+            .setPositiveButton("Delete") { _, _ -> if (withdraw) withdraw(true) else wipe() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun wipe() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            repo.deleteEverything(requireContext().applicationContext)
+            android.widget.Toast.makeText(requireContext(), "All data deleted", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun withdraw(deleteData: Boolean) {
+        val ctx = requireContext().applicationContext
+        val prefs = InsightsPrefs.get(ctx)
+        prefs.consentTimeMs = 0L
+        prefs.consentVersion = 0
+        prefs.placesEnabled = false
+        PlaceTrackingService.stop(ctx)
+        CollectWorker.cancel(ctx)
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (deleteData) repo.deleteEverything(ctx)
+            (activity as? PhoneInsightsActivity)?.showRoot()
+        }
+    }
+
+    private companion object {
+        val RETENTION_OPTIONS = listOf(30, 90, 365)
+    }
+}

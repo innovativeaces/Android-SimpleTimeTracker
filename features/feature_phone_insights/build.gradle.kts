@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.ktx.room)
     ksp(libs.kapt.room)
     implementation(libs.androidx.work)
+    implementation(libs.androidx.swipeRefresh)
     "playImplementation"(libs.google.playLocation)
 
     testImplementation(libs.test.junit)

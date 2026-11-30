@@ -24,6 +24,7 @@ material = "1.12.0"
 emoji = "1.5.0"
 wearInput = "1.2.0-alpha02"
 work = "2.9.1"
+swipeRefresh = "1.1.0"
 playLocation = "21.3.0"
 
 fragmentKtx = "1.6.2" # 1.8.2 breaks shared transition when deleting running record.
@@ -77,6 +78,7 @@ google-services = { group = "com.google.android.gms", name = "play-services-wear
 google-gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 google-desugaring = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugaring" }
 
+androidx-swipeRefresh = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swipeRefresh" }
 androidx-work = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 google-playLocation = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playLocation" }
 

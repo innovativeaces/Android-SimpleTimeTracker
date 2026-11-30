@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ SplashScreen API: centered Sutra S mark on deep blue. -->
+    <style name="AppThemeStarting">
+        <item name="android:windowBackground">@color/colorSplashBackground</item>
+        <item name="android:windowSplashScreenBackground">#07162B</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/sutra_splash_icon</item>
+    </style>
+</resources>
