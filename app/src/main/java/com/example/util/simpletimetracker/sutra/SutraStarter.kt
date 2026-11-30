@@ -14,6 +14,8 @@ import com.example.util.simpletimetracker.domain.recordType.model.CardOrder
 import com.example.util.simpletimetracker.domain.recordType.model.RecordType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -30,17 +32,19 @@ class SutraStarter @Inject constructor(
 ) {
 
     /** Returns true when presets were added. Runs off the main thread. */
-    suspend fun seedIfFirstRun(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun seedIfFirstRun(): Boolean = withContext(Dispatchers.IO) { lock.withLock { seedLocked() } }
+
+    private suspend fun seedLocked(): Boolean {
         val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_SEEDED, false)) return@withContext false
+        if (prefs.getBoolean(KEY_SEEDED, false)) return false
         val hasData = recordTypeInteractor.getAll().isNotEmpty() || !recordInteractor.isEmpty()
         if (hasData) {
             prefs.edit().putBoolean(KEY_SEEDED, true).apply()
-            return@withContext false
+            return false
         }
         addAll()
         prefs.edit().putBoolean(KEY_SEEDED, true).apply()
-        true
+        return true
     }
 
     private suspend fun addAll() {
@@ -70,6 +74,7 @@ class SutraStarter @Inject constructor(
     }
 
     private companion object {
+        val lock = Mutex()
         const val FILE_NAME = "sutra_starter"
         const val KEY_SEEDED = "presets_seeded"
     }

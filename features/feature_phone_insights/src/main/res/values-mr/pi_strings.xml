@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-assisted translation: review needed by a native speaker. English is the fallback. -->
+<resources>
+    <string name="pi_onb_title_1">तुमचा दिवस, एका टॅपमध्ये</string>
+    <string name="pi_onb_body_1">एखाद्या कृतीवर टॅप करून टायमर सुरू करा, पुन्हा टॅप करून थांबवा. आम्ही काम, शिकणे, आरोग्य आणि वैयक्तिक वेळेच्या तयार कृती जोडल्या आहेत, त्यामुळे तुम्ही लगेच सुरू करू शकता.</string>
+    <string name="pi_onb_title_2">लहान सवय, मोठे चित्र</string>
+    <string name="pi_onb_body_2">रोज थोडे ट्रॅक करा आणि स्ट्रीक वाढवा, आणि तुमचा वेळ व फोन कुठे जातो ते पहा. सर्व काही याच फोनवर राहते.</string>
+    <string name="pi_onb_reminder">रोजची हलकी आठवण</string>
+    <string name="pi_onb_reminder_hint">दिवसातून एक शांत आठवण. तुम्ही आधीच ट्रॅक केले असल्यास येणार नाही, आणि केव्हाही बंद करता येते.</string>
+    <string name="pi_onb_next">पुढे</string>
+    <string name="pi_onb_start">चला सुरू करूया</string>
+    <string name="pi_onb_skip">वगळा</string>
+    <string name="pi_habit_open_timers">टायमर उघडा</string>
+    <string name="pi_nav_dashboard">डॅशबोर्ड</string>
+    <string name="pi_nav_timers">टायमर</string>
+    <string name="pi_nav_settings">सेटिंग्ज</string>
+</resources>
