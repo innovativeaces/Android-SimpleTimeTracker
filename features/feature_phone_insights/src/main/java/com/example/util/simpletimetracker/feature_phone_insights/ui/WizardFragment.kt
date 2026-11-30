@@ -52,6 +52,11 @@ class WizardFragment : Fragment() {
         if (running) advance()
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Motion.applyScreenTransitions(this)
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         ui = Ui(requireContext())
         checker = PermissionChecker(requireContext())

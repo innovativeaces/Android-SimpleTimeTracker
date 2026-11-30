@@ -38,6 +38,11 @@ class ConsentFragment : Fragment() {
 
     private val readOnly: Boolean get() = arguments?.getBoolean(ARG_READ_ONLY) == true
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Motion.applyScreenTransitions(this)
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val ui = Ui(requireContext())
         val prefs = InsightsPrefs.get(requireContext())

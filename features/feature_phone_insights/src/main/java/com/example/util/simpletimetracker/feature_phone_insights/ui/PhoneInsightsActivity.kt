@@ -9,7 +9,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentTransaction
+import android.view.View
+import com.google.android.material.transition.MaterialContainerTransform
 import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.R
@@ -71,17 +72,28 @@ class PhoneInsightsActivity : AppCompatActivity() {
     fun replaceRoot(fragment: Fragment) {
         supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
         supportFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            .setReorderingAllowed(true)
             .replace(R.id.piContainer, fragment)
             .commit()
     }
 
-    fun open(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-            .replace(R.id.piContainer, fragment)
-            .addToBackStack(null)
-            .commit()
+    /** Opens [fragment]. With a [sharedView], the view grows into the new screen (container transform). */
+    fun open(fragment: Fragment, sharedView: View? = null) {
+        val tx = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        if (sharedView != null && !Motion.reduced(this)) {
+            sharedView.transitionName = ScreenFragment.SHARED_CONTAINER
+            fragment.sharedElementEnterTransition = containerTransform()
+            fragment.sharedElementReturnTransition = containerTransform()
+            tx.addSharedElement(sharedView, ScreenFragment.SHARED_CONTAINER)
+        }
+        tx.replace(R.id.piContainer, fragment).addToBackStack(null).commit()
+    }
+
+    private fun containerTransform() = MaterialContainerTransform().apply {
+        drawingViewId = R.id.piContainer
+        scrimColor = android.graphics.Color.TRANSPARENT
+        setAllContainerColors(Ui(this@PhoneInsightsActivity).cardColor)
+        duration = TRANSFORM_MS
     }
 
     fun setScreenTitle(title: String) {
@@ -102,6 +114,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val TRANSFORM_MS = 350L
         private const val STT_PREFS = "prefs_simple_time_tracker"
         private const val STT_KEY_DARK_MODE = "darkMode2"
         private const val DARK_ENABLED = 1
