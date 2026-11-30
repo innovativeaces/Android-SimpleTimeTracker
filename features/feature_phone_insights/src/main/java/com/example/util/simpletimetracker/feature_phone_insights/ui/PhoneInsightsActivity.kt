@@ -17,6 +17,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsCollection
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.habit.ReminderWorker
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.google.android.material.appbar.MaterialToolbar
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 class PhoneInsightsActivity : AppCompatActivity() {
 
     private lateinit var toolbar: MaterialToolbar
+    private lateinit var navBar: SutraNavBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(if (isDarkTheme(this)) R.style.AppThemeDark else R.style.AppTheme)
@@ -44,6 +46,14 @@ class PhoneInsightsActivity : AppCompatActivity() {
         toolbar = findViewById(R.id.piToolbar)
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         supportFragmentManager.addOnBackStackChangedListener { updateBackIcon() }
+        navBar = SutraNavBar(this, onDashboard = ::goDashboard, onTimers = ::openTimers, onSettings = ::goSettings)
+        (root as android.view.ViewGroup).addView(navBar.view)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentResumed(fm: androidx.fragment.app.FragmentManager, f: Fragment) = updateNavBar(f)
+            },
+            false,
+        )
         if (savedInstanceState == null) showRoot()
     }
 
@@ -58,11 +68,18 @@ class PhoneInsightsActivity : AppCompatActivity() {
             runCatching { InsightsCollection.runAll(appContext) }
             PlaceTrackingService.ensureRunning(appContext)
         }
+        // Keeps the daily reminder in step with the saved choice (needs no consent).
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { ReminderWorker.sync(appContext) } }
     }
 
     fun showRoot() {
         supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        val first: Fragment = if (InsightsPrefs.get(this).hasConsent) HomeFragment() else ConsentFragment()
+        val prefs = InsightsPrefs.get(this)
+        val first: Fragment = when {
+            !prefs.onboardingDone -> OnboardingFragment()
+            prefs.hasConsent -> HomeFragment()
+            else -> ConsentFragment()
+        }
         supportFragmentManager.beginTransaction()
             .replace(R.id.piContainer, first)
             .commit()
@@ -96,9 +113,36 @@ class PhoneInsightsActivity : AppCompatActivity() {
         duration = TRANSFORM_MS
     }
 
+    /** Brings the time tracker (timers) to the front. It always sits underneath this screen. */
+    fun openTimers() {
+        val intent = Intent().setClassName(packageName, TIMERS_CLASS)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(intent)
+        finish()
+    }
+
     fun setScreenTitle(title: String) {
         toolbar.title = title
         updateBackIcon()
+    }
+
+    /** The bottom bar only shows on the two top-level screens. */
+    private fun updateNavBar(current: Fragment) {
+        when (current) {
+            is HomeFragment -> navBar.show(SutraNavBar.DASHBOARD)
+            is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
+            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is WizardFragment -> navBar.hide()
+            else -> Unit
+        }
+    }
+
+    private fun goDashboard() {
+        supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is HomeFragment) showRoot()
+    }
+
+    private fun goSettings() {
+        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is SettingsFragment) open(SettingsFragment())
     }
 
     private fun updateBackIcon() {
@@ -115,6 +159,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
 
     companion object {
         private const val TRANSFORM_MS = 350L
+        private const val TIMERS_CLASS = "com.example.util.simpletimetracker.ui.MainActivity"
         private const val STT_PREFS = "prefs_simple_time_tracker"
         private const val STT_KEY_DARK_MODE = "darkMode2"
         private const val DARK_ENABLED = 1

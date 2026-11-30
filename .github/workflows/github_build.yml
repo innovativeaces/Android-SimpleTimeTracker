@@ -37,3 +37,23 @@ jobs:
         with:
           name: phone-insights-play-debug-apk
           path: app/build/outputs/apk/play/debug/*.apk
+
+      - name: Upload base (no Wear, no Play Services) debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-insights-base-debug-apk
+          path: app/build/outputs/apk/base/debug/*.apk
+
+      - name: Release size check (R8 + resource shrinking)
+        continue-on-error: true
+        run: |
+          ./gradlew assemblePlayRelease assembleBaseRelease
+          ls -l app/build/outputs/apk/*/release/*.apk app/build/outputs/apk/*/debug/*.apk
+
+      - name: Upload release APKs for size review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-insights-release-apks
+          path: app/build/outputs/apk/*/release/*.apk
+          if-no-files-found: ignore

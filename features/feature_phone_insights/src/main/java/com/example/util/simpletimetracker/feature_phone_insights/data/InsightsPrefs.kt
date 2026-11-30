@@ -76,6 +76,26 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getStringSet(KEY_SKIPPED, emptySet()).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet(KEY_SKIPPED, value).apply()
 
+    /** True once the 2-screen welcome has been seen. */
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDED, value).apply()
+
+    /** Gentle once-a-day reminder. On by default, always switchable off. */
+    var reminderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_REMINDER, true)
+        set(value) = prefs.edit().putBoolean(KEY_REMINDER, value).apply()
+
+    var reminderHour: Int
+        get() = prefs.getInt(KEY_REMINDER_HOUR, DEFAULT_REMINDER_HOUR).coerceIn(0, 23)
+        set(value) = prefs.edit().putInt(KEY_REMINDER_HOUR, value.coerceIn(0, 23)).apply()
+
+    /** Open the Sutra dashboard first when the app is launched. */
+    var openSutraFirst: Boolean
+        get() = prefs.getBoolean(KEY_LAND, true)
+        set(value) = prefs.edit().putBoolean(KEY_LAND, value).apply()
+
+    /** Wipes every Sutra setting. */
     fun clearAll() {
         prefs.edit().clear().apply()
     }
@@ -91,6 +111,11 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_LAST_COLLECT = "last_collect"
         private const val KEY_LAST_FIX = "last_fix"
         private const val KEY_SKIPPED = "wizard_skipped"
+        private const val KEY_ONBOARDED = "onboarding_done"
+        private const val KEY_REMINDER = "reminder_enabled"
+        private const val KEY_REMINDER_HOUR = "reminder_hour"
+        private const val KEY_LAND = "open_sutra_first"
+        private const val DEFAULT_REMINDER_HOUR = 19
 
         @Volatile
         private var instance: InsightsPrefs? = null

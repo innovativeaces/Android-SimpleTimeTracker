@@ -8,8 +8,10 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
+import com.example.util.simpletimetracker.core.utils.SHORTCUT_NAVIGATION_KEY
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import androidx.activity.viewModels
 import com.example.util.simpletimetracker.R
 import com.example.util.simpletimetracker.core.base.BaseActivity
@@ -37,6 +39,19 @@ class MainActivity : BaseActivity<Binding>() {
 
     private val viewModel: MainActivityViewModel by viewModels()
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openSutraFirstIfWanted()
+    }
+
+    /** A normal launch from the home screen lands on the Sutra dashboard; widgets and shortcuts go straight to timers. */
+    private fun openSutraFirstIfWanted() {
+        val launchedFromHome = intent.action == android.content.Intent.ACTION_MAIN &&
+            intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        if (!launchedFromHome || intent.extras?.containsKey(SHORTCUT_NAVIGATION_KEY) == true) return
+        if (InsightsPrefs.get(this).openSutraFirst) startActivity(PhoneInsightsActivity.intent(this))
+    }
+
     override fun onResume() {
         super.onResume()
         router.bind(this)
@@ -52,13 +67,14 @@ class MainActivity : BaseActivity<Binding>() {
     /** Sutra phone insights entry, shown only on the main screen. */
     private fun addInsightsEntry() {
         val margin = (FAB_MARGIN_DP * resources.displayMetrics.density).toInt()
-        val fab = FloatingActionButton(this).apply {
-            setImageResource(com.example.util.simpletimetracker.feature_phone_insights.R.drawable.ic_insights_sutra)
-            contentDescription = "Sutra phone insights"
+        val fab = ExtendedFloatingActionButton(this).apply {
+            text = "Dashboard"
+            setIconResource(com.example.util.simpletimetracker.feature_phone_insights.R.drawable.ic_insights_sutra)
+            iconTint = null
+            contentDescription = "Open the Sutra dashboard"
             backgroundTintList = ColorStateList.valueOf(Color.parseColor(FAB_COLOR))
-            imageTintList = null
-            size = FloatingActionButton.SIZE_MINI
-            compatElevation = FAB_ELEVATION
+            setTextColor(Color.WHITE)
+            elevation = FAB_ELEVATION
             setOnClickListener { startActivity(PhoneInsightsActivity.intent(this@MainActivity)) }
             visibility = android.view.View.GONE
         }

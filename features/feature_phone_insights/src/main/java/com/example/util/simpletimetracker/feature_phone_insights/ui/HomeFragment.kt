@@ -15,6 +15,8 @@ import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
+import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge
+import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitSummary
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.domain.ScreenStatsCalculator
 import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSplit
@@ -33,6 +35,7 @@ data class HomeData(
     val info: AppInfoProvider,
     val missingCount: Int,
     val status: TrackingStatus,
+    val habit: HabitSummary?,
 )
 
 class HomeFragment : ScreenFragment<HomeData>() {
@@ -85,11 +88,13 @@ class HomeFragment : ScreenFragment<HomeData>() {
             info = info,
             missingCount = FeatureFlags.wizardItems(InsightsPrefs.get(ctx).gate.enabledFlags()).count { !PermissionChecker(ctx).isGranted(it) && it.name !in InsightsPrefs.get(ctx).wizardSkipped },
             status = TrackingStatus.compute(ctx, nowMs),
+            habit = HabitBridge.summary(nowMs, zone),
         )
     }
 
     override fun render(data: HomeData, container: LinearLayout) {
         if (data.missingCount > 0) setupBanner(container, data.missingCount)
+        data.habit?.let { HabitCard.render(ui, container, it, data.now, zone) { openTimers() } }
         hero(container, data)
         if (data.current.apps.isEmpty()) {
             val body = ui.card(container)
@@ -101,6 +106,8 @@ class HomeFragment : ScreenFragment<HomeData>() {
         }
         shortcuts(container)
     }
+
+    private fun openTimers() = (activity as? PhoneInsightsActivity)?.openTimers()
 
     private fun setupBanner(container: LinearLayout, missing: Int) {
         val body = ui.card(container)

@@ -1,4 +1,19 @@
 <resources>
     <string name="pi_app_name" translatable="false">Sutra</string>
     <string name="pi_menu_entry" translatable="false">Sutra: phone insights</string>
+    <!-- Onboarding -->
+    <string name="pi_onb_title_1">Your day, in one tap</string>
+    <string name="pi_onb_body_1">Tap an activity to start its timer, tap again to stop. We added ready-made activities for work, learning, health and personal time, so you can begin right away.</string>
+    <string name="pi_onb_title_2">Small habit, big picture</string>
+    <string name="pi_onb_body_2">Track a little every day to build a streak, and see where your time and your phone really go. Everything stays on this phone.</string>
+    <string name="pi_onb_reminder">Gentle daily reminder</string>
+    <string name="pi_onb_reminder_hint">One quiet nudge a day. Never when you already tracked, and you can turn it off any time.</string>
+    <string name="pi_onb_next">Next</string>
+    <string name="pi_onb_start">Let's go</string>
+    <string name="pi_onb_skip">Skip</string>
+    <!-- Dashboard habit card -->
+    <string name="pi_habit_open_timers">Open timers</string>
+    <string name="pi_nav_dashboard">Dashboard</string>
+    <string name="pi_nav_timers">Timers</string>
+    <string name="pi_nav_settings">Settings</string>
 </resources>

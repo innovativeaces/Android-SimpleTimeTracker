@@ -6,6 +6,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
+import com.example.util.simpletimetracker.feature_phone_insights.habit.ReminderWorker
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
@@ -21,6 +22,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
     override fun render(data: InsightsPrefs, container: LinearLayout) {
         val ctx = requireContext()
+        habitCard(container, data)
         val tracking = ui.card(container, "Tracking")
         val pause = SwitchMaterial(ctx).apply {
             text = "Pause tracking"
@@ -66,6 +68,43 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
         val about = ui.card(container, "About")
         about.addView(ui.muted("Sutra by iTechFixr. Open-source (GPL-3.0); full licence and credits are in the source repository."))
+    }
+
+    private fun habitCard(container: LinearLayout, data: InsightsPrefs) {
+        val ctx = requireContext()
+        val card = ui.card(container, "Daily habit")
+        card.addView(toggle("Daily reminder", data.reminderEnabled) { on ->
+            data.reminderEnabled = on
+            syncReminder()
+        })
+        card.addView(ui.muted("One gentle nudge a day, only if you have not tracked anything yet."))
+        card.addView(ui.textButton("Reminder time: ${"%02d:00".format(data.reminderHour)}") {
+            android.app.TimePickerDialog(ctx, { _, hour, _ ->
+                data.reminderHour = hour
+                syncReminder()
+                refresh()
+            }, data.reminderHour, 0, true).show()
+        })
+        card.addView(toggle("Open Sutra dashboard first", data.openSutraFirst) { data.openSutraFirst = it })
+    }
+
+    private fun toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {
+        text = label
+        textSize = Ui.BODY
+        setTextColor(ui.textPrimary)
+        isChecked = checked
+        minHeight = ui.dp(48)
+        setOnCheckedChangeListener { v, on ->
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            onChange(on)
+        }
+    }
+
+    private fun syncReminder() {
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { ReminderWorker.sync(ctx, restart = true) }
+        }
     }
 
     private fun confirmWithdraw() {

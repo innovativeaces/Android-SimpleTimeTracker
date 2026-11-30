@@ -46,6 +46,8 @@ class Ui(val context: Context) {
     val textMuted: Int get() = ColorUtils.setAlphaComponent(textPrimary, MUTED_ALPHA)
     val cardColor: Int get() = attr(R.attr.appCardBackgroundColor)
     val isDark: Boolean get() = ColorUtils.calculateLuminance(attr(R.attr.appBackgroundColor)) < DARK_LUMINANCE
+    /** Warm streak colour, readable on cards in light and dark. */
+    val streakColor: Int get() = if (isDark) Color.parseColor("#FFB74D") else Color.parseColor("#B45309")
     val good: Int get() = ContextCompat.getColor(context, R.color.pi_good)
     val bad: Int get() = ContextCompat.getColor(context, R.color.pi_bad)
 

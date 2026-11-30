@@ -40,6 +40,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             isCrunchPngs = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android.txt"),
@@ -55,6 +56,11 @@ android {
         release {
             buildConfigField("String", "VERSION_NAME", "\"${defaultConfig.versionName}\"")
         }
+    }
+
+    // Ship only the languages Sutra is reviewed in; every other translation is dropped from the APK.
+    androidResources {
+        localeFilters += listOf("en", "hi", "gu", "mr", "or")
     }
 
     flavorDimensions += "version"
