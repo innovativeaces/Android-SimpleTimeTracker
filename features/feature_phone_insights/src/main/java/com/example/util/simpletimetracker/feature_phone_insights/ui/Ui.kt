@@ -266,7 +266,7 @@ class Ui(val context: Context) {
         private const val CHIP_RADIUS_DP = 12
         private const val BUTTON_HEIGHT_DP = 56
         private const val MIN_TOUCH_DP = 48
-        private const val MUTED_ALPHA = 150
+        private const val MUTED_ALPHA = 178
         private const val BADGE_ALPHA = 36
         private const val CHIP_ALPHA = 36
         private const val SKELETON_ALPHA = 30
