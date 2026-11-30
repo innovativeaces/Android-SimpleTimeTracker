@@ -48,13 +48,14 @@ class PhoneInsightsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val prefs = InsightsPrefs.get(this)
-        if (!prefs.hasConsent) return
-        CollectWorker.schedule(this)
-        lifecycleScope.launch {
+        val appContext = applicationContext
+        // Everything below touches disk, the database or system services, so none of it runs on the main thread.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (!InsightsPrefs.get(appContext).hasConsent) return@launch
+            CollectWorker.schedule(appContext)
             // Runs on app open too, so numbers are fresh without waiting for the 15 minute job.
-            runCatching { InsightsCollection.runAll(applicationContext) }
-            PlaceTrackingService.ensureRunning(this@PhoneInsightsActivity)
+            runCatching { InsightsCollection.runAll(appContext) }
+            PlaceTrackingService.ensureRunning(appContext)
         }
     }
 
@@ -110,7 +111,9 @@ class PhoneInsightsActivity : AppCompatActivity() {
 
         /** Follows the Simple Time Tracker dark-mode setting (system / on / off). */
         fun isDarkTheme(context: Context): Boolean {
-            val stored = context.getSharedPreferences(STT_PREFS, Context.MODE_PRIVATE).getInt(STT_KEY_DARK_MODE, 0)
+            val stored = com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess.allowSmallRead {
+                context.getSharedPreferences(STT_PREFS, Context.MODE_PRIVATE).getInt(STT_KEY_DARK_MODE, 0)
+            }
             return when (stored) {
                 DARK_ENABLED -> true
                 DARK_DISABLED -> false

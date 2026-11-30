@@ -90,7 +90,11 @@ class PermissionChecker(context: Context) {
             @Suppress("DEPRECATION")
             ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
         }
-        return mode == AppOpsManager.MODE_ALLOWED
+        if (mode == AppOpsManager.MODE_ALLOWED) return true
+        // Some phone makers report MODE_DEFAULT even after the switch is on; the permission check then decides.
+        return mode == AppOpsManager.MODE_DEFAULT &&
+            context.checkPermission(Manifest.permission.PACKAGE_USAGE_STATS, android.os.Process.myPid(), android.os.Process.myUid()) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     private fun isBatteryUnrestricted(): Boolean {
@@ -118,6 +122,40 @@ class PermissionChecker(context: Context) {
             .setData(Uri.parse("package:${context.packageName}"))
         PermissionItem.NOTIFICATION_ACCESS -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         else -> appDetailsIntent()
+    }
+
+    /**
+     * Settings pages to try in order. OEM builds (Xiaomi, Oppo, Vivo, Samsung) sometimes lack or block
+     * the exact page, so every list ends with the app's own details page, which always exists.
+     */
+    fun settingsChain(item: PermissionItem): List<Intent> {
+        val pkg = Uri.parse("package:${context.packageName}")
+        return when (item) {
+            PermissionItem.USAGE_ACCESS -> listOf(
+                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setData(Uri.fromParts("package", context.packageName, null)),
+                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                appDetailsIntent(),
+            )
+            PermissionItem.BATTERY -> listOf(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(pkg),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                appDetailsIntent(),
+            )
+            PermissionItem.NOTIFICATION_ACCESS -> listOf(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                appDetailsIntent(),
+            )
+            else -> listOf(appDetailsIntent(), Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    /** Short instruction shown when the exact page could not be opened. */
+    fun fallbackHint(item: PermissionItem): String = when (item) {
+        PermissionItem.USAGE_ACCESS -> "Find \"Sutra\" (or \"Debug Sutra\") in the list and switch it on."
+        PermissionItem.BATTERY -> "Open Battery and set this app to No restrictions or Unrestricted."
+        PermissionItem.NOTIFICATION_ACCESS -> "Find this app and switch notification access on."
+        PermissionItem.BACKGROUND_LOCATION -> "Open Permissions, then Location, then Allow all the time."
+        else -> "Allow the permission for this app."
     }
 
     fun appDetailsIntent(): Intent {

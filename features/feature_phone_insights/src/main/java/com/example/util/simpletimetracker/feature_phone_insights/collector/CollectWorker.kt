@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureController
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
+import com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
@@ -33,12 +34,16 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<CollectWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES).build()
-            WorkManager.getInstance(context.applicationContext)
-                .enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            DiskAccess.allowSmallWrite {
+                WorkManager.getInstance(context.applicationContext)
+                    .enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            }
         }
 
         fun cancel(context: Context) {
-            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(UNIQUE_NAME)
+            DiskAccess.allowSmallWrite {
+                WorkManager.getInstance(context.applicationContext).cancelUniqueWork(UNIQUE_NAME)
+            }
         }
     }
 }

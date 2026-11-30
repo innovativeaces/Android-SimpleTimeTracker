@@ -11,8 +11,10 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Retentio
 /** Small local settings. Everything stays on this phone. */
 class InsightsPrefs(context: Context) : FlagStore {
 
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    // The first read loads the whole small file; do it once, with StrictMode told it is expected.
+    private val prefs: SharedPreferences = DiskAccess.allowSmallRead {
+        context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).also { it.contains(KEY_CONSENT_TIME) }
+    }
 
     var consentTimeMs: Long
         get() = prefs.getLong(KEY_CONSENT_TIME, 0L)
@@ -97,6 +99,12 @@ class InsightsPrefs(context: Context) : FlagStore {
             return instance ?: synchronized(this) {
                 instance ?: InsightsPrefs(context).also { instance = it }
             }
+        }
+
+        /** Loads the settings on a background thread so the first screen never waits for disk. */
+        fun warmUp(context: Context) {
+            val appContext = context.applicationContext
+            Thread { get(appContext) }.start()
         }
     }
 }

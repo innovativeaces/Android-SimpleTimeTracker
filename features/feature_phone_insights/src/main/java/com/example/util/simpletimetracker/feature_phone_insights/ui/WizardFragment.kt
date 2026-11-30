@@ -211,19 +211,22 @@ class WizardFragment : Fragment() {
         attempted += item
         when (item) {
             PermissionItem.NOTIFICATIONS, PermissionItem.LOCATION, PermissionItem.ACTIVITY_RECOGNITION -> requestRuntime(item)
-            PermissionItem.BACKGROUND_LOCATION -> explain(
+            PermissionItem.BACKGROUND_LOCATION -> if (!checker.isGranted(PermissionItem.LOCATION)) {
+                // Android 11+ rejects background location asked together with foreground location.
+                requestRuntime(PermissionItem.LOCATION)
+            } else explain(
                 "Location all the time",
                 "On the next page choose Permissions > Location > \"Allow all the time\". This lets Places keep working when the app is closed.",
-            ) { openSettings(checker.appDetailsIntent()) }
+            ) { openSettings(PermissionItem.BACKGROUND_LOCATION) }
             PermissionItem.USAGE_ACCESS -> explain(
                 "Usage access",
-                "On the next page find \"${getString(R.string.pi_app_name)}\" (or this app) and switch it on. Then come back, we continue by ourselves.",
-            ) { openSettings(checker.settingsIntent(item)) }
-            PermissionItem.BATTERY -> openSettings(checker.settingsIntent(item))
+                "The next page may show a list of apps. Find \"Sutra\" (in a test build: \"Debug Sutra\"), tap it and switch \"Allow usage access\" on. Then come back, we continue by ourselves.",
+            ) { openSettings(item) }
+            PermissionItem.BATTERY -> openSettings(item)
             PermissionItem.NOTIFICATION_ACCESS -> explain(
                 "Notification counts",
                 "Open the next page and switch \"${getString(R.string.pi_app_name)}\" on. If the switch is greyed out: open App info, tap the three dots at the top right, choose \"Allow restricted settings\", then try again. Only the app name and time are kept, never the message.",
-            ) { openSettings(checker.settingsIntent(item)) }
+            ) { openSettings(item) }
         }
     }
 
@@ -255,19 +258,36 @@ class WizardFragment : Fragment() {
             .show()
     }
 
-    private fun openSettings(intent: Intent) {
-        awaitingReturn = true
-        try {
-            startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
+    /** Opens the best available settings page; never throws, whatever the phone maker removed. */
+    private fun openSettings(item: PermissionItem) {
+        val chain = checker.settingsChain(item)
+        awaitingReturn = startFirstThatWorks(chain, checker.fallbackHint(item))
+    }
+
+    private fun openAppDetails() {
+        awaitingReturn = startFirstThatWorks(listOf(checker.appDetailsIntent()), "Open Permissions for this app.")
+    }
+
+    private fun startFirstThatWorks(chain: List<Intent>, hint: String): Boolean {
+        chain.forEachIndexed { index, intent ->
             try {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            } catch (e2: ActivityNotFoundException) {
-                awaitingReturn = false
+                startActivity(intent)
+                if (index > 0) toast(hint)
+                return true
+            } catch (e: ActivityNotFoundException) {
+                // Page missing on this phone: try the next one.
+            } catch (e: SecurityException) {
+                // Phone maker blocks this page: try the next one.
+            } catch (e: RuntimeException) {
+                // Some builds throw other errors for protected pages.
             }
-        } catch (e: SecurityException) {
-            awaitingReturn = false
         }
+        toast("Could not open the settings page. Open Settings, Apps, this app, and allow it there.")
+        return false
+    }
+
+    private fun toast(text: String) {
+        if (isAdded) android.widget.Toast.makeText(requireContext(), text, android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun openAutostart(targets: List<Pair<String, String>>) {
@@ -281,7 +301,7 @@ class WizardFragment : Fragment() {
                 continue
             }
         }
-        openSettings(checker.appDetailsIntent())
+        openAppDetails()
     }
 
     private fun finish() {
