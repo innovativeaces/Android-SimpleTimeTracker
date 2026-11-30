@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <color name="colorPrimary">#37474f</color>
-    <color name="colorPrimaryVariant">#263238</color>
-    <color name="colorPrimaryDark">#212121</color>
-    <color name="colorSecondary">#FF4081</color>
+    <color name="colorPrimary">#00478f</color>
+    <color name="colorPrimaryVariant">#2e3192</color>
+    <color name="colorPrimaryDark">#07162B</color>
+    <color name="colorSecondary">#008C95</color>
 
     <color name="textPrimary">#191919</color>
     <color name="textPrimaryDark">@color/grey_400</color>

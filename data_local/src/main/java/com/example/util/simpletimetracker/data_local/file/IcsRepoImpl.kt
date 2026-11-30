@@ -170,7 +170,7 @@ class IcsRepoImpl @Inject constructor(
 
     companion object {
         private const val ICS_HEADER = "BEGIN:VCALENDAR\n" +
-            "PRODID:-//Simple Time Tracker//EN\n" +
+            "PRODID:-//Sutra//EN\n" +
             "VERSION:2.0\n"
         private const val ICS_FOOTER = "END:VCALENDAR"
 

@@ -15,6 +15,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.report.ReportAp
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportContent
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportCsvRow
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportExporter
+import com.example.util.simpletimetracker.feature_phone_insights.report.ShareImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +66,7 @@ class ReportFragment : ScreenFragment<ReportData>() {
             unlocks = week.screen.unlocks,
             insights = insights,
             apps = week.apps.map { ReportApp(info.label(it.packageName), info.category(it.packageName).label, it.totalMs, it.opens) },
+            dailyBars = dailyBars(week, weekFrom),
         )
         val csv = thirty.apps.flatMap { app ->
             app.perDayMs.map { (date, ms) ->
@@ -72,6 +74,18 @@ class ReportFragment : ScreenFragment<ReportData>() {
             }
         }
         return ReportData(content, csv, Formatters.duration(day.screen.totalScreenMs), day.screen.unlocks)
+    }
+
+    private fun dailyBars(
+        snap: com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot,
+        fromMs: Long,
+    ): List<Pair<String, Long>> {
+        val start = Instant.ofEpochMilli(fromMs).atZone(zone).toLocalDate()
+        val totals = snap.apps.flatMap { it.perDayMs.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
+        return (0..DAYS_BACK).map { i ->
+            val d = start.plusDays(i)
+            d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) to (totals[d] ?: 0L)
+        }
     }
 
     private fun summary(snap: com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot, info: AppInfoProvider, nowMs: Long, from: Long, to: Long): WeekSummary {
@@ -109,10 +123,25 @@ class ReportFragment : ScreenFragment<ReportData>() {
             })
             insights.addView(row)
         }
-        val export = ui.card(container, "Export", "Saved only where you choose. Nothing is sent anywhere.")
-        export.addView(ui.primaryButton("Save PDF report") { savePdf.launch("sutra-weekly-report.pdf") })
+        val export = ui.card(container, "Share and export", "Everything is made on this phone. You choose where it goes.")
+        export.addView(ui.primaryButton("Share as image") { shareImage() })
+        export.addView(ui.spacer(Ui.SPACE_2))
+        export.addView(ui.textButton("Save PDF report") { savePdf.launch("sutra-weekly-report.pdf") })
         export.addView(ui.spacer(Ui.SPACE_2))
         export.addView(ui.textButton("Save CSV (last 30 days)") { saveCsv.launch("sutra-app-usage.csv") })
+    }
+
+    private fun shareImage() {
+        val data = current ?: return
+        val appCtx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val intent = withContext(Dispatchers.Default) { ShareImage.createIntent(appCtx, data.content) }
+            if (intent == null) {
+                Toast.makeText(requireContext(), "Could not create the image", Toast.LENGTH_SHORT).show()
+            } else {
+                startActivity(intent)
+            }
+        }
     }
 
     private fun write(uri: Uri, block: (java.io.OutputStream) -> Unit) {

@@ -19,6 +19,7 @@ data class ReportContent(
     val unlocks: Int,
     val insights: List<String>,
     val apps: List<ReportApp>,
+    val dailyBars: List<Pair<String, Long>> = emptyList(),
 )
 
 /** Builds the CSV and PDF files. Both are written only when the user picks a place to save. */

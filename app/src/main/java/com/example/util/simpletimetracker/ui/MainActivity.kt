@@ -1,7 +1,15 @@
 package com.example.util.simpletimetracker.ui
 
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.widget.FrameLayout
+import androidx.navigation.fragment.NavHostFragment
+import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import androidx.activity.viewModels
+import com.example.util.simpletimetracker.R
 import com.example.util.simpletimetracker.core.base.BaseActivity
 import com.example.util.simpletimetracker.core.manager.ThemeManager
 import com.example.util.simpletimetracker.core.provider.ContextProvider
@@ -36,6 +44,36 @@ class MainActivity : BaseActivity<Binding>() {
     override fun initUi() {
         router.bind(this)
         router.onCreate(this)
+        addInsightsEntry()
+    }
+
+    /** Sutra phone insights entry, shown only on the main screen. */
+    private fun addInsightsEntry() {
+        val size = (FAB_MARGIN_DP * resources.displayMetrics.density).toInt()
+        val fab = FloatingActionButton(this).apply {
+            setImageResource(com.example.util.simpletimetracker.feature_phone_insights.R.drawable.ic_insights_sutra)
+            contentDescription = "Sutra phone insights"
+            backgroundTintList = ColorStateList.valueOf(Color.parseColor(FAB_COLOR))
+            imageTintList = null
+            setOnClickListener { startActivity(PhoneInsightsActivity.intent(this@MainActivity)) }
+            visibility = android.view.View.GONE
+        }
+        val params = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.START,
+        ).apply { setMargins(size, size, size, size * FAB_BOTTOM_FACTOR) }
+        binding.root.addView(fab, params)
+        val host = supportFragmentManager.findFragmentById(R.id.container) as? NavHostFragment ?: return
+        host.navController.addOnDestinationChangedListener { _, destination, _ ->
+            fab.visibility = if (destination.id == R.id.mainFragment) android.view.View.VISIBLE else android.view.View.GONE
+        }
+    }
+
+    private companion object {
+        const val FAB_MARGIN_DP = 16
+        const val FAB_BOTTOM_FACTOR = 4
+        const val FAB_COLOR = "#07162B"
     }
 
     override fun initViewModel() = with(viewModel) {

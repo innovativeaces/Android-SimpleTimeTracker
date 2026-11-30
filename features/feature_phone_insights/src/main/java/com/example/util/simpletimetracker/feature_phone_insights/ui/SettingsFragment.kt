@@ -61,7 +61,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         privacy.addView(ui.textButton("Delete all my data") { confirmDelete(withdraw = false) })
 
         val about = ui.card(container, "About")
-        about.addView(ui.muted("Sutra is built into iTechFixr's version of Simple Time Tracker (GPL-3.0). App-usage ideas credit UsageDirectPlus and Curbox (GPL-3.0+)."))
+        about.addView(ui.muted("Sutra by iTechFixr. Open-source (GPL-3.0); full licence and credits are in the source repository."))
     }
 
     private fun confirmWithdraw() {
