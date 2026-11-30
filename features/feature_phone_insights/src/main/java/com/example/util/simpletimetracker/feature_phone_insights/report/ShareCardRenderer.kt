@@ -13,19 +13,20 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatte
 /** Draws the branded 1080px-wide share card. Pure Canvas, nothing leaves the phone. */
 object ShareCardRenderer {
 
-    fun render(content: ReportContent, logo: Bitmap?): Bitmap {
+    fun render(content: ReportContent, logo: Bitmap?, isDark: Boolean = false): Bitmap {
+        val pal = if (isDark) DARK else LIGHT
         val topApps = content.apps.take(MAX_APPS)
         val height = HEADER_H + STATS_H + CHART_H + TITLE_H + topApps.size * ROW_H + FOOTER_H
         val bitmap = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = BG
+        paint.color = pal.bg
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), height.toFloat(), paint)
         var y = drawHeader(canvas, paint, content, logo)
-        y = drawStats(canvas, paint, content, y)
-        y = drawChart(canvas, paint, content.dailyBars, y)
-        y = drawApps(canvas, paint, topApps, y)
-        drawFooter(canvas, paint, y)
+        y = drawStats(canvas, paint, content, y, pal)
+        y = drawChart(canvas, paint, content.dailyBars, y, pal)
+        y = drawApps(canvas, paint, topApps, y, pal)
+        drawFooter(canvas, paint, y, pal)
         return bitmap
     }
 
@@ -40,21 +41,21 @@ object ShareCardRenderer {
         return HEADER_H
     }
 
-    private fun drawStats(c: Canvas, p: Paint, content: ReportContent, top: Int): Int {
+    private fun drawStats(c: Canvas, p: Paint, content: ReportContent, top: Int, pal: Palette): Int {
         val w = (WIDTH - PAD * 2 - GAP) / 2f
-        tile(c, p, PAD.toFloat(), top + 40f, w, "SCREEN TIME", content.totalScreenText)
-        tile(c, p, PAD + w + GAP, top + 40f, w, "UNLOCKS", content.unlocks.toString())
+        tile(c, p, PAD.toFloat(), top + 40f, w, "SCREEN TIME", content.totalScreenText, pal)
+        tile(c, p, PAD + w + GAP, top + 40f, w, "UNLOCKS", content.unlocks.toString(), pal)
         return top + STATS_H
     }
 
-    private fun tile(c: Canvas, p: Paint, x: Float, y: Float, w: Float, label: String, value: String) {
-        p.color = CARD
+    private fun tile(c: Canvas, p: Paint, x: Float, y: Float, w: Float, label: String, value: String, pal: Palette) {
+        p.color = pal.card
         c.drawRoundRect(RectF(x, y, x + w, y + TILE_H), 32f, 32f, p)
-        text(c, p, label, x + 36f, y + 70f, 28f, MUTED)
-        text(c, p, value, x + 36f, y + 154f, 64f, INK, bold = true)
+        text(c, p, label, x + 36f, y + 70f, 28f, pal.muted)
+        text(c, p, value, x + 36f, y + 154f, 64f, pal.ink, bold = true)
     }
 
-    private fun drawChart(c: Canvas, p: Paint, bars: List<Pair<String, Long>>, top: Int): Int {
+    private fun drawChart(c: Canvas, p: Paint, bars: List<Pair<String, Long>>, top: Int, pal: Palette): Int {
         if (bars.isEmpty()) return top + CHART_H
         val max = bars.maxOf { it.second }.coerceAtLeast(1L)
         val slot = (WIDTH - PAD * 2f) / bars.size
@@ -63,30 +64,30 @@ object ShareCardRenderer {
         bars.forEachIndexed { i, (label, ms) ->
             val barH = (maxBar * ms / max).coerceAtLeast(6f)
             val left = PAD + slot * i + slot * 0.18f
-            p.color = if (i == bars.lastIndex) BLUE else CHART_MUTED
+            p.color = if (i == bars.lastIndex) pal.accent else pal.chartMuted
             c.drawRoundRect(RectF(left, baseline - barH, left + slot * 0.64f, baseline), 14f, 14f, p)
-            text(c, p, label, left, baseline + 44f, 26f, MUTED)
+            text(c, p, label, left, baseline + 44f, 26f, pal.muted)
         }
         return top + CHART_H
     }
 
-    private fun drawApps(c: Canvas, p: Paint, apps: List<ReportApp>, top: Int): Int {
-        text(c, p, "Top apps", PAD.toFloat(), top + 70f, 40f, INK, bold = true)
+    private fun drawApps(c: Canvas, p: Paint, apps: List<ReportApp>, top: Int, pal: Palette): Int {
+        text(c, p, "Top apps", PAD.toFloat(), top + 70f, 40f, pal.ink, bold = true)
         var y = top + TITLE_H
         apps.forEach { app ->
-            text(c, p, app.name.take(NAME_CHARS), PAD.toFloat(), y + 44f, 36f, INK, bold = true)
-            text(c, p, app.category, PAD.toFloat(), y + 84f, 26f, MUTED)
+            text(c, p, app.name.take(NAME_CHARS), PAD.toFloat(), y + 44f, 36f, pal.ink, bold = true)
+            text(c, p, app.category, PAD.toFloat(), y + 84f, 26f, pal.muted)
             val d = Formatters.duration(app.totalMs)
             p.textSize = 36f
             p.typeface = Typeface.DEFAULT_BOLD
-            text(c, p, d, WIDTH - PAD - p.measureText(d), y + 60f, 36f, BLUE, bold = true)
+            text(c, p, d, WIDTH - PAD - p.measureText(d), y + 60f, 36f, pal.accent, bold = true)
             y += ROW_H
         }
         return y
     }
 
-    private fun drawFooter(c: Canvas, p: Paint, top: Int) {
-        text(c, p, "Made privately on my phone with Sutra by iTechFixr", PAD.toFloat(), top + 80f, 28f, MUTED)
+    private fun drawFooter(c: Canvas, p: Paint, top: Int, pal: Palette) {
+        text(c, p, "Made privately on my phone with Sutra by iTechFixr", PAD.toFloat(), top + 80f, 28f, pal.muted)
     }
 
     private fun text(c: Canvas, p: Paint, s: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = false) {
@@ -109,11 +110,16 @@ object ShareCardRenderer {
     private const val FOOTER_H = 130
     private const val MAX_APPS = 8
     private const val NAME_CHARS = 28
-    private val BG = Color.parseColor("#F4F7FB")
-    private val CARD = Color.WHITE
-    private val INK = Color.parseColor("#0B1B33")
-    private val MUTED = Color.parseColor("#6B7A90")
-    private val CHART_MUTED = Color.parseColor("#B9C8DC")
+    private class Palette(val bg: Int, val card: Int, val ink: Int, val muted: Int, val chartMuted: Int, val accent: Int)
+
+    private val LIGHT = Palette(
+        Color.parseColor("#F4F7FB"), Color.WHITE, Color.parseColor("#0B1B33"),
+        Color.parseColor("#5B6B82"), Color.parseColor("#B9C8DC"), Color.parseColor("#00478F"),
+    )
+    private val DARK = Palette(
+        Color.parseColor("#07162B"), Color.parseColor("#102640"), Color.parseColor("#EAF2FF"),
+        Color.parseColor("#9FB2CC"), Color.parseColor("#2C4565"), Color.parseColor("#5EF9F6"),
+    )
     private val BLUE = Color.parseColor("#00478F")
     private val INDIGO = Color.parseColor("#2E3192")
     private val CYAN = Color.parseColor("#5EF9F6")

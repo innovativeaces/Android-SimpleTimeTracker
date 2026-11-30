@@ -13,8 +13,8 @@ import java.io.IOException
 object ShareImage {
 
     /** Returns null when the file could not be written. */
-    fun createIntent(context: Context, content: ReportContent): Intent? {
-        val file = writePng(context, content) ?: return null
+    fun createIntent(context: Context, content: ReportContent, isDark: Boolean): Intent? {
+        val file = writePng(context, content, isDark) ?: return null
         val uri = FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
@@ -25,9 +25,9 @@ object ShareImage {
         return Intent.createChooser(send, "Share report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    private fun writePng(context: Context, content: ReportContent): File? {
+    private fun writePng(context: Context, content: ReportContent, isDark: Boolean): File? {
         val logo = BitmapFactory.decodeResource(context.resources, R.drawable.sutra_logo_color)
-        val bitmap = ShareCardRenderer.render(content, logo)
+        val bitmap = ShareCardRenderer.render(content, logo, isDark)
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
         val file = File(dir, FILE_NAME)
         return try {

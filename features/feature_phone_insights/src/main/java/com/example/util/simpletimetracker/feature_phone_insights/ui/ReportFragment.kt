@@ -134,8 +134,9 @@ class ReportFragment : ScreenFragment<ReportData>() {
     private fun shareImage() {
         val data = current ?: return
         val appCtx = requireContext().applicationContext
+        val isDark = ui.isDark
         viewLifecycleOwner.lifecycleScope.launch {
-            val intent = withContext(Dispatchers.Default) { ShareImage.createIntent(appCtx, data.content) }
+            val intent = withContext(Dispatchers.Default) { ShareImage.createIntent(appCtx, data.content, isDark) }
             if (intent == null) {
                 Toast.makeText(requireContext(), "Could not create the image", Toast.LENGTH_SHORT).show()
             } else {
