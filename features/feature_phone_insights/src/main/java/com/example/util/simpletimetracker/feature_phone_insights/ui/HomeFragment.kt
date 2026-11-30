@@ -36,6 +36,19 @@ data class HomeData(
 
 class HomeFragment : ScreenFragment<HomeData>() {
 
+    private var heroCard: View? = null
+    private var shownMs = 0L
+    private var shownUnlocks = 0L
+
+    override fun onDestroyView() {
+        heroCard = null
+        super.onDestroyView()
+    }
+
+    override fun onContentScrolled(scrollY: Int) {
+        heroCard?.let { Motion.parallax(it, scrollY) }
+    }
+
     override val screenTitle: String get() = getString(R.string.pi_app_name)
 
     override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): HomeData {
@@ -106,13 +119,20 @@ class HomeFragment : ScreenFragment<HomeData>() {
 
     private fun hero(container: LinearLayout, data: HomeData) {
         val body = ui.card(container)
-        (body.parent as MaterialCardView).setCardBackgroundColor(Color.TRANSPARENT)
+        val card = body.parent as MaterialCardView
+        card.setCardBackgroundColor(Color.TRANSPARENT)
+        heroCard = card
+        Motion.pressSpring(card)
         body.background = ui.heroGradient()
         body.setPadding(ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8), ui.dp(Ui.SPACE_3 + 8))
         val label = rangeLabel()
         body.addView(ui.text("Screen time · $label", Ui.BODY, color = HERO_MUTED))
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.text(bigDuration(data.current.screen.totalScreenMs), Ui.DISPLAY, bold = true, color = Color.WHITE))
+        val big = ui.text(bigDuration(data.current.screen.totalScreenMs), Ui.DISPLAY, bold = true, color = Color.WHITE)
+        big.contentDescription = Formatters.duration(data.current.screen.totalScreenMs)
+        body.addView(big)
+        Motion.countUp(big, shownMs, data.current.screen.totalScreenMs) { bigDuration(it) }
+        shownMs = data.current.screen.totalScreenMs
         body.addView(ui.spacer(Ui.SPACE_2 + 4))
         val chips = LinearLayout(requireContext()).apply { gravity = Gravity.CENTER_VERTICAL }
         Widgets.trendChip(ui, data.trendPercent, darkBackground = true)?.let {
@@ -124,28 +144,33 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val s = data.current.screen
         body.addView(Widgets.tileRow(
             ui,
-            heroTile("Unlocks", s.unlocks.toString()),
+            heroTile("Unlocks", s.unlocks.toString(), countUpFrom = shownUnlocks),
             heroTile("First use", s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
             heroTile("Last use", s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
         ))
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(statusPill(data.status))
+        shownUnlocks = s.unlocks.toLong()
     }
 
-    private fun heroTile(label: String, value: String): View {
+    private fun heroTile(label: String, value: String, countUpFrom: Long? = null): View {
         val box = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         box.addView(ui.text(label, Ui.CAPTION, color = HERO_MUTED))
         box.addView(ui.spacer(Ui.SPACE_1))
-        box.addView(ui.text(value, Ui.HEADLINE, bold = true, color = Color.WHITE))
+        val valueView = ui.text(value, Ui.HEADLINE, bold = true, color = Color.WHITE)
+        box.addView(valueView)
+        value.toLongOrNull()?.let { target ->
+            if (countUpFrom != null) Motion.countUp(valueView, countUpFrom, target) { it.toString() }
+        }
         return box
     }
 
     private fun statusPill(status: TrackingStatus): View {
         val color = if (status.healthy) HERO_OK else HERO_WARN
-        return ui.chip(status.text, color).apply {
+        return ui.chip(status.text, color, androidx.core.content.ContextCompat.getColor(requireContext(), R.color.pi_blue_indigo)).apply {
             contentDescription = "Tracking status: ${status.text}"
         }
     }
@@ -162,7 +187,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val max = data.current.apps.firstOrNull()?.totalMs ?: 1L
         data.current.apps.take(TOP_APPS).forEach { app ->
             body.addView(Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
-                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName))
+                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
             })
         }
         body.addView(ui.textButton("See all ${data.current.apps.size} apps") { (activity as PhoneInsightsActivity).open(AppsFragment()) })
@@ -200,10 +225,8 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val row = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = ui.dp(56)
-            setOnClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onClick() }
-            isClickable = true
-            isFocusable = true
         }
+        ui.makeTappable(row, onClick)
         row.addView(ui.icon(icon, 24, ui.accent))
         row.addView(ui.text(title, Ui.BODY, bold = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }

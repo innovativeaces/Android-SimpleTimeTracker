@@ -94,20 +94,15 @@ object Widgets {
         scope: LifecycleCoroutineScope,
         app: AppUsage,
         maxMs: Long,
-        onClick: () -> Unit,
+        onClick: (View) -> Unit,
     ): View {
         val category = info.category(app.packageName)
         val root = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_2 + 2), ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_2 + 2))
             minimumHeight = ui.dp(MIN_ROW_DP)
-            isClickable = true
-            isFocusable = true
-            val tv = android.util.TypedValue()
-            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
-            setBackgroundResource(tv.resourceId)
-            setOnClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onClick() }
         }
+        ui.makeTappable(root) { onClick(root) }
         val top = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
         val icon = ImageView(ui.context).apply { layoutParams = LinearLayout.LayoutParams(ui.dp(ICON_DP), ui.dp(ICON_DP)) }
         info.bindIcon(icon, app.packageName, scope)
@@ -151,12 +146,8 @@ object Widgets {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = ui.dp(MIN_ROW_DP)
             setPadding(ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_2), ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_2))
-            if (onClick != null) {
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { onClick() }
-            }
         }
+        if (onClick != null) ui.makeTappable(row, onClick)
         val icon = ImageView(ui.context).apply { layoutParams = LinearLayout.LayoutParams(ui.dp(ICON_DP), ui.dp(ICON_DP)) }
         info.bindIcon(icon, packageName, scope)
         val names = LinearLayout(ui.context).apply {
@@ -204,7 +195,8 @@ object Widgets {
         val positive = if (goodWhenDown) down else !down
         val arrow = if (down) "↓" else "↑"
         val color = if (darkBackground) Color.WHITE else if (positive) ui.good else ui.bad
-        return ui.chip("$arrow ${kotlin.math.abs(percent)}%", color)
+        val surface = if (darkBackground) androidx.core.content.ContextCompat.getColor(ui.context, R.color.pi_blue_indigo) else ui.cardColor
+        return ui.chip("$arrow ${kotlin.math.abs(percent)}%", color, surface)
     }
 
     private fun withAlpha(color: Int, alpha: Int) = androidx.core.graphics.ColorUtils.setAlphaComponent(color, alpha)

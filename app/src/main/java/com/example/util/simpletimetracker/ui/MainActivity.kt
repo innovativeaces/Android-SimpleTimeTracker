@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
 import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -49,12 +51,14 @@ class MainActivity : BaseActivity<Binding>() {
 
     /** Sutra phone insights entry, shown only on the main screen. */
     private fun addInsightsEntry() {
-        val size = (FAB_MARGIN_DP * resources.displayMetrics.density).toInt()
+        val margin = (FAB_MARGIN_DP * resources.displayMetrics.density).toInt()
         val fab = FloatingActionButton(this).apply {
             setImageResource(com.example.util.simpletimetracker.feature_phone_insights.R.drawable.ic_insights_sutra)
             contentDescription = "Sutra phone insights"
             backgroundTintList = ColorStateList.valueOf(Color.parseColor(FAB_COLOR))
             imageTintList = null
+            size = FloatingActionButton.SIZE_MINI
+            compatElevation = FAB_ELEVATION
             setOnClickListener { startActivity(PhoneInsightsActivity.intent(this@MainActivity)) }
             visibility = android.view.View.GONE
         }
@@ -62,8 +66,17 @@ class MainActivity : BaseActivity<Binding>() {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.START,
-        ).apply { setMargins(size, size, size, size * FAB_BOTTOM_FACTOR) }
+        ).apply { setMargins(margin, margin, margin, margin) }
         binding.root.addView(fab, params)
+        // Keep the button clear of the status/navigation bars and gesture area on every device.
+        ViewCompat.setOnApplyWindowInsetsListener(fab) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            (view.layoutParams as FrameLayout.LayoutParams).setMargins(
+                margin + bars.left, margin, margin, margin + bars.bottom,
+            )
+            view.requestLayout()
+            insets
+        }
         val host = supportFragmentManager.findFragmentById(R.id.container) as? NavHostFragment ?: return
         host.navController.addOnDestinationChangedListener { _, destination, _ ->
             fab.visibility = if (destination.id == R.id.mainFragment) android.view.View.VISIBLE else android.view.View.GONE
@@ -72,7 +85,7 @@ class MainActivity : BaseActivity<Binding>() {
 
     private companion object {
         const val FAB_MARGIN_DP = 16
-        const val FAB_BOTTOM_FACTOR = 4
+        const val FAB_ELEVATION = 4f
         const val FAB_COLOR = "#07162B"
     }
 

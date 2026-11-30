@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.LiveData
@@ -59,6 +60,14 @@ abstract class ScreenFragment<T : Any> : Fragment() {
     private lateinit var swipe: SwipeRefreshLayout
     private var loadJob: Job? = null
 
+    /** Called while the content scrolls, for parallax effects. */
+    protected open fun onContentScrolled(scrollY: Int) = Unit
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Motion.applyScreenTransitions(this)
+    }
+
     abstract val screenTitle: String
     open val usesRange: Boolean = true
 
@@ -72,6 +81,9 @@ abstract class ScreenFragment<T : Any> : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         content = view.findViewById(R.id.piContent)
+        if (sharedElementEnterTransition != null) view.transitionName = SHARED_CONTAINER
+        view.findViewById<NestedScrollView>(R.id.piScroll)
+            .setOnScrollChangeListener { _: NestedScrollView, _, y, _, _ -> onContentScrolled(y) }
         swipe = view.findViewById(R.id.piSwipe)
         swipe.setColorSchemeColors(ui.accent)
         swipe.setProgressBackgroundColorSchemeColor(ui.cardColor)
@@ -103,6 +115,7 @@ abstract class ScreenFragment<T : Any> : Fragment() {
                 val data = withContext(Dispatchers.IO) { load(range.fromMs, range.toMs, now) }
                 content.removeAllViews()
                 render(data, content)
+                onContentScrolled(0)
                 ui.staggerIn(content)
             } catch (e: CancellationException) {
                 throw e
@@ -136,7 +149,10 @@ abstract class ScreenFragment<T : Any> : Fragment() {
                     ),
                 )
                 isChecked = type == current
-                setOnClickListener { onRangeChipClicked(type) }
+                setOnClickListener {
+                    Motion.haptic(it)
+                    onRangeChipClicked(type)
+                }
             }
             group.addView(chip)
         }
@@ -170,7 +186,8 @@ abstract class ScreenFragment<T : Any> : Fragment() {
     protected fun dateText(ms: Long): String =
         Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toString()
 
-    private companion object {
-        const val CHIP_IDLE_ALPHA = 20
+    companion object {
+        const val SHARED_CONTAINER = "pi_shared_container"
+        private const val CHIP_IDLE_ALPHA = 20
     }
 }

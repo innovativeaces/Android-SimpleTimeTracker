@@ -1,7 +1,5 @@
 package com.example.util.simpletimetracker.feature_phone_insights.ui
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -14,6 +12,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -127,9 +126,27 @@ class Ui(val context: Context) {
         return box
     }
 
-    fun chip(label: String, @ColorInt color: Int): TextView = text(label, CAPTION, bold = true, color = color).apply {
-        setPadding(dp(10), dp(4), dp(10), dp(4))
-        background = rounded(ColorUtils.setAlphaComponent(color, CHIP_ALPHA), CHIP_RADIUS_DP)
+    /** Tinted pill. The text colour is nudged until it reads at 4.5:1 on its own tint over [surface]. */
+    fun chip(label: String, @ColorInt color: Int, @ColorInt surface: Int = cardColor): TextView {
+        val tint = ColorUtils.setAlphaComponent(color, CHIP_ALPHA)
+        val pill = ColorUtils.compositeColors(tint, surface)
+        return text(label, CAPTION, bold = true, color = readable(color, pill)).apply {
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = rounded(tint, CHIP_RADIUS_DP)
+        }
+    }
+
+    /** Moves [color] toward black or white (whichever helps) until it reaches [MIN_CONTRAST] on [background]. */
+    @ColorInt
+    fun readable(@ColorInt color: Int, @ColorInt background: Int): Int {
+        val target = if (ColorUtils.calculateLuminance(background) > MID_LUMINANCE) Color.BLACK else Color.WHITE
+        var result = color
+        var step = 0
+        while (ColorUtils.calculateContrast(result, background) < MIN_CONTRAST && step < READABLE_STEPS) {
+            step++
+            result = ColorUtils.blendARGB(color, target, step / READABLE_STEPS.toFloat())
+        }
+        return result
     }
 
     fun primaryButton(label: String, onClick: () -> Unit): MaterialButton = MaterialButton(context).apply {
@@ -175,6 +192,7 @@ class Ui(val context: Context) {
         return body
     }
 
+    /** Friendly icon that pops in and floats gently, with one line of text under it. */
     fun emptyState(parent: LinearLayout, @DrawableRes iconRes: Int, line: String) {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -182,50 +200,70 @@ class Ui(val context: Context) {
             setPadding(dp(24), dp(40), dp(24), dp(40))
             layoutParams = lp()
         }
-        box.addView(badge(iconRes, accent, 72))
+        val badge = badge(iconRes, accent, 72)
+        val label = text(line, BODY, color = textMuted).apply { gravity = Gravity.CENTER }
+        box.addView(badge)
         box.addView(spacer(SPACE_2))
-        box.addView(text(line, BODY, color = textMuted).apply { gravity = Gravity.CENTER })
+        box.addView(label)
         parent.addView(box)
+        if (Motion.reduced(context)) return
+        badge.scaleX = 0f
+        badge.scaleY = 0f
+        label.alpha = 0f
+        badge.animate().scaleX(1f).scaleY(1f).setDuration(EMPTY_POP_MS)
+            .setInterpolator(OvershootInterpolator()).withEndAction { float(badge) }.start()
+        label.animate().alpha(1f).setStartDelay(EMPTY_POP_MS / 2).setDuration(ANIM_MS).start()
     }
 
-    /** Pulsing placeholder cards shown while data loads, so the screen is never blank. */
+    private fun float(view: View) {
+        if (!view.isAttachedToWindow) return
+        view.animate().translationY(-dp(SPACE_1).toFloat()).setDuration(FLOAT_MS)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .withEndAction {
+                if (view.isAttachedToWindow) {
+                    view.animate().translationY(0f).setDuration(FLOAT_MS)
+                        .setInterpolator(AccelerateDecelerateInterpolator())
+                        .withEndAction { float(view) }.start()
+                }
+            }.start()
+    }
+
+    /** Ripple background for tappable rows, plus a haptic tick on tap. */
+    fun makeTappable(view: View, onClick: () -> Unit) {
+        val tv = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+        view.setBackgroundResource(tv.resourceId)
+        view.isClickable = true
+        view.isFocusable = true
+        view.setOnClickListener {
+            Motion.haptic(it)
+            onClick()
+        }
+    }
+
+    /** Shimmering placeholder cards shown while data loads, so the screen is never blank. */
     fun skeleton(parent: LinearLayout, cards: Int = 3) {
         repeat(cards) {
             val body = card(parent)
             repeat(3) { index ->
-                val bar = View(context).apply {
+                val bar = ShimmerView(context, textPrimary, dp(7).toFloat()).apply {
                     layoutParams = lp(width = if (index == 0) dp(120) else ViewGroup.LayoutParams.MATCH_PARENT, height = dp(14))
                         .apply { bottomMargin = dp(SPACE_1 + 4) }
-                    background = rounded(ColorUtils.setAlphaComponent(textPrimary, SKELETON_ALPHA), 7)
                 }
                 body.addView(bar)
-                pulse(bar)
             }
-        }
-    }
-
-    private fun pulse(view: View) {
-        ObjectAnimator.ofFloat(view, View.ALPHA, 1f, PULSE_LOW).apply {
-            duration = PULSE_MS
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
-            view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) = cancel()
-            })
         }
     }
 
     /** Fade and slide children in one after another. 200ms each, ease-in-out. */
     fun staggerIn(parent: ViewGroup) {
+        if (Motion.reduced(context)) return
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             child.alpha = 0f
             child.translationY = dp(SPACE_2).toFloat()
             child.animate().alpha(1f).translationY(0f)
-                .setStartDelay(i * STAGGER_MS).setDuration(ANIM_MS)
+                .setStartDelay(minOf(i, STAGGER_MAX) * STAGGER_MS).setDuration(ANIM_MS)
                 .setInterpolator(AccelerateDecelerateInterpolator()).start()
         }
     }
@@ -236,7 +274,7 @@ class Ui(val context: Context) {
     }
 
     /** Thin rounded progress bar, 0f..1f. */
-    fun progressBar(fraction: Float, @ColorInt color: Int): View {
+    fun progressBar(fraction: Float, @ColorInt color: Int, index: Int = 0): View {
         val track = LinearLayout(context).apply {
             layoutParams = lp(height = dp(6))
             background = rounded(ColorUtils.setAlphaComponent(textPrimary, DIVIDER_ALPHA), 3)
@@ -246,6 +284,7 @@ class Ui(val context: Context) {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, fraction.coerceIn(MIN_FILL, 1f))
         }
         track.weightSum = 1f
+        Motion.drawIn(fill, index)
         track.addView(fill)
         track.addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - fraction.coerceIn(MIN_FILL, 1f))
@@ -269,11 +308,14 @@ class Ui(val context: Context) {
         private const val MUTED_ALPHA = 178
         private const val BADGE_ALPHA = 36
         private const val CHIP_ALPHA = 36
-        private const val SKELETON_ALPHA = 30
         private const val DIVIDER_ALPHA = 30
         private const val DARK_LUMINANCE = 0.4
-        private const val PULSE_MS = 700L
-        private const val PULSE_LOW = 0.35f
+        private const val MID_LUMINANCE = 0.5
+        private const val MIN_CONTRAST = 4.5
+        private const val READABLE_STEPS = 20
+        private const val EMPTY_POP_MS = 420L
+        private const val FLOAT_MS = 1600L
+        private const val STAGGER_MAX = 8
         private const val STAGGER_MS = 40L
         private const val ANIM_MS = 200L
         private const val MIN_FILL = 0.02f

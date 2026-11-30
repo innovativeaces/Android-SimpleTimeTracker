@@ -109,7 +109,7 @@ class AppsFragment : ScreenFragment<AppsData>() {
         sorted.take(shown).forEachIndexed { index, app ->
             if (index > 0) list.addView(ui.divider())
             list.addView(Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
-                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName))
+                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
             })
         }
         if (sorted.size > shown) {

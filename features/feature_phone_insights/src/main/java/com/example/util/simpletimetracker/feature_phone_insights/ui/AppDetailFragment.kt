@@ -75,7 +75,7 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
         names.addView(ui.spacer(Ui.SPACE_1))
         names.addView(ui.chip("${category.label}  ·  change", ui.categoryColor(category)).apply {
             minimumHeight = ui.dp(32)
-            setOnClickListener { pickCategory(data.packageName, data.info.hasOverride(data.packageName)) }
+            setOnClickListener { Motion.haptic(it); pickCategory(data.packageName, data.info.hasOverride(data.packageName)) }
         })
         row.addView(names)
         body.addView(row)
