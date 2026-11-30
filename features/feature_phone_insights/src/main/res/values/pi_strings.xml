@@ -9,7 +9,7 @@
     <string name="pi_onb_reminder">Gentle daily reminder</string>
     <string name="pi_onb_reminder_hint">One quiet nudge a day. Never when you already tracked, and you can turn it off any time.</string>
     <string name="pi_onb_next">Next</string>
-    <string name="pi_onb_start">Let's go</string>
+    <string name="pi_onb_start">Let&#8217;s go</string>
     <string name="pi_onb_skip">Skip</string>
     <!-- Dashboard habit card -->
     <string name="pi_habit_open_timers">Open timers</string>
