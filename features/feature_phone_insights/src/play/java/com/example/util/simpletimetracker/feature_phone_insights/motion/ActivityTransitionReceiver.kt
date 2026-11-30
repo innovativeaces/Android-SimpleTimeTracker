@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.SystemClock
 import com.example.util.simpletimetracker.feature_phone_insights.data.ActivityEventEntity
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.MotionType
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
@@ -17,6 +19,8 @@ import kotlinx.coroutines.launch
 class ActivityTransitionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val prefs = InsightsPrefs.get(context)
+        if (!prefs.hasConsent || prefs.isPaused || !prefs.gate.isEnabled(FeatureFlag.ACTIVITY)) return
         if (!ActivityTransitionResult.hasResult(intent)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         val appContext = context.applicationContext
@@ -32,6 +36,9 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
                         val ageMs = (nowElapsedNs - it.elapsedRealTimeNanos) / NANOS_PER_MS
                         dao.insertActivityEvent(ActivityEventEntity(timeMs = nowMs - ageMs, motion = toMotion(it.activityType).name))
                     }
+            } catch (e: Exception) {
+                // A broken receiver must not crash the app; repeated failures switch the feature off.
+                prefs.gate.recordFailure(FeatureFlag.ACTIVITY)
             } finally {
                 pending.finish()
             }

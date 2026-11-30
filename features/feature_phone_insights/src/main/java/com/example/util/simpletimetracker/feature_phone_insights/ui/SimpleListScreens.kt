@@ -3,10 +3,10 @@ package com.example.util.simpletimetracker.feature_phone_insights.ui
 import android.widget.LinearLayout
 import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.R
-import com.example.util.simpletimetracker.feature_phone_insights.data.DataUsageEntity
 import com.example.util.simpletimetracker.feature_phone_insights.data.NotificationEntity
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppUsage
+import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageAggregator
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
@@ -61,11 +61,8 @@ class DataUsageFragment : ScreenFragment<DataUsageData>() {
     override val screenTitle: String = "Data usage"
 
     override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): DataUsageData {
-        val rows: List<DataUsageEntity> = repo.dataUsage(fromMs, toMs)
-        val perApp = rows.groupBy { it.packageName }
-            .map { (pkg, list) -> Triple(pkg, list.sumOf { it.mobileBytes }, list.sumOf { it.wifiBytes }) }
-            .filter { it.second + it.third > 0 }
-            .sortedByDescending { it.second + it.third }
+        val perApp = DataUsageAggregator.perApp(repo.dataUsageRows(fromMs, toMs))
+            .map { Triple(it.packageName, it.mobileBytes, it.wifiBytes) }
         return DataUsageData(perApp, AppInfoProvider.create(requireContext().applicationContext, repo))
     }
 

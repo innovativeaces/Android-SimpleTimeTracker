@@ -60,6 +60,12 @@ interface UsageDao {
     @Query("DELETE FROM data_usage WHERE dayStartMs < :beforeMs")
     suspend fun purgeDataUsage(beforeMs: Long)
 
+    @Query("DELETE FROM data_usage")
+    suspend fun clearDataUsage()
+
+    @Query("DELETE FROM notification_counts")
+    suspend fun clearNotifications()
+
     @Query("DELETE FROM notification_counts WHERE timeMs < :beforeMs")
     suspend fun purgeNotifications(beforeMs: Long)
 }
@@ -102,6 +108,18 @@ interface PlacesDao {
 
     @Query("SELECT * FROM step_days WHERE dayStartMs >= :fromMs AND dayStartMs < :toMs ORDER BY dayStartMs")
     suspend fun stepDaysIn(fromMs: Long, toMs: Long): List<StepDayEntity>
+
+    @Query("SELECT * FROM step_days WHERE dayStartMs = :dayStartMs")
+    suspend fun stepDayAt(dayStartMs: Long): StepDayEntity?
+
+    @Query("DELETE FROM location_fixes")
+    suspend fun clearFixes()
+
+    @Query("DELETE FROM activity_events")
+    suspend fun clearActivity()
+
+    @Query("DELETE FROM step_days")
+    suspend fun clearSteps()
 
     @Query("DELETE FROM location_fixes WHERE timeMs < :beforeMs")
     suspend fun purgeFixes(beforeMs: Long)

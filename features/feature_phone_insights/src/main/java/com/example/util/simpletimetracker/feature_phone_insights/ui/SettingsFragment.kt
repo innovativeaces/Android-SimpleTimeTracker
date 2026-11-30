@@ -5,6 +5,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
@@ -36,6 +37,8 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         tracking.addView(pause)
         tracking.addView(ui.muted("While paused nothing new is recorded. What you already have stays."))
 
+        FeatureToggles.render(this, ui, container) { refresh() }
+
         val keep = ui.card(container, "Keep data for")
         val row = LinearLayout(ctx)
         RETENTION_OPTIONS.forEach { days ->
@@ -58,6 +61,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         privacy.addView(ui.textButton("View consent") { (activity as PhoneInsightsActivity).open(ConsentFragment.readOnly()) })
         privacy.addView(ui.textButton("Permission setup") { (activity as PhoneInsightsActivity).open(WizardFragment()) })
         privacy.addView(ui.textButton("Withdraw consent") { confirmWithdraw() })
+        privacy.addView(ui.textButton("Delete location and activity data") { deleteTracking() })
         privacy.addView(ui.textButton("Delete all my data") { confirmDelete(withdraw = false) })
 
         val about = ui.card(container, "About")
@@ -79,6 +83,20 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
             .setTitle("Delete all data?")
             .setMessage("This removes every saved session, place and count from this phone. It cannot be undone.")
             .setPositiveButton("Delete") { _, _ -> if (withdraw) withdraw(true) else wipe() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteTracking() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete location and activity data?")
+            .setMessage("Removes saved locations, activity, steps, data usage and notification counts. App usage and your saved places stay.")
+            .setPositiveButton("Delete") { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    repo.deleteTrackingData(requireContext().applicationContext)
+                    android.widget.Toast.makeText(requireContext(), "Tracking data deleted", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -105,6 +123,6 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
     }
 
     private companion object {
-        val RETENTION_OPTIONS = listOf(30, 90, 365)
+        val RETENTION_OPTIONS = Retention.OPTIONS
     }
 }

@@ -54,7 +54,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             // Runs on app open too, so numbers are fresh without waiting for the 15 minute job.
             runCatching { InsightsCollection.runAll(applicationContext) }
-            if (FeatureFlags.HEAVY_FEATURES) PlaceTrackingService.ensureRunning(this@PhoneInsightsActivity)
+            PlaceTrackingService.ensureRunning(this@PhoneInsightsActivity)
         }
     }
 

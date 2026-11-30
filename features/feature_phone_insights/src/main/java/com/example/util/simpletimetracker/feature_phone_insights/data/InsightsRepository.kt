@@ -5,6 +5,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Activity
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppSession
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppUsage
+import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageRow
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Fix
 import com.example.util.simpletimetracker.feature_phone_insights.domain.MotionType
 import com.example.util.simpletimetracker.feature_phone_insights.domain.RawEvent
@@ -76,6 +77,14 @@ class InsightsRepository(private val db: InsightsDatabase) {
         usage.dataUsageIn(fromMs, toMs)
     }
 
+    suspend fun dataUsageRows(fromMs: Long, toMs: Long): List<DataUsageRow> = withContext(Dispatchers.IO) {
+        usage.dataUsageIn(fromMs, toMs).map { DataUsageRow(it.packageName, it.dayStartMs, it.mobileBytes, it.wifiBytes) }
+    }
+
+    suspend fun saveDataUsage(rows: List<DataUsageRow>) = withContext(Dispatchers.IO) {
+        usage.upsertDataUsage(rows.map { DataUsageEntity(it.packageName, it.dayStartMs, it.mobileBytes, it.wifiBytes) })
+    }
+
     suspend fun notifications(fromMs: Long, toMs: Long): List<NotificationEntity> = withContext(Dispatchers.IO) {
         usage.notificationsIn(fromMs, toMs)
     }
@@ -116,6 +125,16 @@ class InsightsRepository(private val db: InsightsDatabase) {
         places.purgeFixes(beforeMs)
         places.purgeActivity(beforeMs)
         places.purgeSteps(beforeMs)
+    }
+
+    /** Removes location, activity, steps, data and notification counts. App usage and saved places stay. */
+    suspend fun deleteTrackingData(context: Context) = withContext(Dispatchers.IO) {
+        places.clearFixes()
+        places.clearActivity()
+        places.clearSteps()
+        usage.clearDataUsage()
+        usage.clearNotifications()
+        InsightsPrefs.get(context).lastFixMs = 0L
     }
 
     suspend fun deleteEverything(context: Context) = withContext(Dispatchers.IO) {

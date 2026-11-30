@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.ContextTotals
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.domain.MotionFromFixes
 import com.example.util.simpletimetracker.feature_phone_insights.domain.PlaceContext
@@ -181,6 +182,7 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
         PlaceContext.values().forEach { c ->
             body.addView(Widgets.labelValueRow(ui, c.label, Formatters.duration(totals.perContextMs[c] ?: 0L)))
         }
+        if (!InsightsPrefs.get(requireContext()).gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE)) return
         body.addView(ui.divider())
         body.addView(Widgets.labelValueRow(ui, "Probably outdoor (estimate)", Formatters.duration(totals.probablyOutdoorMs)))
         body.addView(ui.muted("An estimate from signal and movement. Phones cannot know this for sure."))

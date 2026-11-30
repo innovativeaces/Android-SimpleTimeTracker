@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
 import java.time.ZoneId
 
 /** Turns the since-boot step counter into daily step totals. */
@@ -31,8 +32,17 @@ class StepRecorder(context: Context) {
 
     suspend fun record(raw: Long, nowMs: Long) = withContext(Dispatchers.IO) {
         val day = TimeSplit.startOfDay(nowMs, ZoneId.systemDefault())
-        val previous = dao.stepDay(day)?.let { StepAccumulator.State(it.steps, it.lastRaw) }
-        val next = StepAccumulator.apply(previous, raw)
+        val today = dao.stepDay(day)?.let { StepAccumulator.State(it.steps, it.lastRaw) }
+        val next = if (today != null) {
+            StepAccumulator.apply(today, raw)
+        } else {
+            val yesterdayStart = TimeSplit.startOfDay(
+                Instant.ofEpochMilli(day).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(1),
+                ZoneId.systemDefault(),
+            )
+            val yesterday = dao.stepDayAt(yesterdayStart)?.let { StepAccumulator.State(it.steps, it.lastRaw) }
+            StepAccumulator.startOfDay(yesterday, raw)
+        }
         dao.upsertStepDay(StepDayEntity(day, next.steps, next.lastRaw))
     }
 

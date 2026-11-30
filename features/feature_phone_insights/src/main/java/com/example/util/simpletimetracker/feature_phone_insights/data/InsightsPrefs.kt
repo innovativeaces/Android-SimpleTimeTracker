@@ -2,9 +2,14 @@ package com.example.util.simpletimetracker.feature_phone_insights.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureGate
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FlagState
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FlagStore
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
 
 /** Small local settings. Everything stays on this phone. */
-class InsightsPrefs(context: Context) {
+class InsightsPrefs(context: Context) : FlagStore {
 
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
@@ -24,8 +29,30 @@ class InsightsPrefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PAUSED, value).apply()
 
     var retentionDays: Int
-        get() = prefs.getInt(KEY_RETENTION, DEFAULT_RETENTION_DAYS)
-        set(value) = prefs.edit().putInt(KEY_RETENTION, value).apply()
+        get() = Retention.sanitize(prefs.getInt(KEY_RETENTION, Retention.DEFAULT_DAYS))
+        set(value) = prefs.edit().putInt(KEY_RETENTION, Retention.sanitize(value)).apply()
+
+    /** Feature switches. Every heavy feature is off until the user turns it on. */
+    val gate: FeatureGate by lazy { FeatureGate(this) }
+
+    override fun read(flag: FeatureFlag): FlagState {
+        val key = flag.name
+        val enabled = if (prefs.contains("flag_on_$key")) prefs.getBoolean("flag_on_$key", false) else null
+        return FlagState(
+            enabled = enabled,
+            failures = prefs.getInt("flag_fail_$key", 0),
+            autoDisabled = prefs.getBoolean("flag_auto_$key", false),
+        )
+    }
+
+    override fun write(flag: FeatureFlag, state: FlagState) {
+        val key = flag.name
+        val editor = prefs.edit()
+        state.enabled?.let { editor.putBoolean("flag_on_$key", it) } ?: editor.remove("flag_on_$key")
+        editor.putInt("flag_fail_$key", state.failures)
+        editor.putBoolean("flag_auto_$key", state.autoDisabled)
+        editor.apply()
+    }
 
     var usageCheckpointMs: Long
         get() = prefs.getLong(KEY_CHECKPOINT, 0L)
@@ -36,8 +63,8 @@ class InsightsPrefs(context: Context) {
         set(value) = prefs.edit().putLong(KEY_LAST_COLLECT, value).apply()
 
     var placesEnabled: Boolean
-        get() = prefs.getBoolean(KEY_PLACES, false)
-        set(value) = prefs.edit().putBoolean(KEY_PLACES, value).apply()
+        get() = gate.isEnabled(FeatureFlag.PLACES)
+        set(value) = gate.setEnabled(FeatureFlag.PLACES, value)
 
     var lastFixMs: Long
         get() = prefs.getLong(KEY_LAST_FIX, 0L)
@@ -53,7 +80,6 @@ class InsightsPrefs(context: Context) {
 
     companion object {
         const val CONSENT_VERSION = 1
-        const val DEFAULT_RETENTION_DAYS = 90
         private const val FILE_NAME = "phone_insights_prefs"
         private const val KEY_CONSENT_TIME = "consent_time"
         private const val KEY_CONSENT_VERSION = "consent_version"
@@ -61,7 +87,6 @@ class InsightsPrefs(context: Context) {
         private const val KEY_RETENTION = "retention_days"
         private const val KEY_CHECKPOINT = "usage_checkpoint"
         private const val KEY_LAST_COLLECT = "last_collect"
-        private const val KEY_PLACES = "places_enabled"
         private const val KEY_LAST_FIX = "last_fix"
         private const val KEY_SKIPPED = "wizard_skipped"
 

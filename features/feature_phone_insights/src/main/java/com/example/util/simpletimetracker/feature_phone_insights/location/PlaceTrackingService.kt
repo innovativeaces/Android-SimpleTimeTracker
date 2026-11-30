@@ -26,7 +26,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGr
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.data.LocationFixEntity
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Geo
-import com.example.util.simpletimetracker.feature_phone_insights.motion.ActivityRecognitionRegistrar
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 import kotlinx.coroutines.CoroutineScope
@@ -66,24 +66,31 @@ class PlaceTrackingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val prefs = InsightsPrefs.get(this)
+        // startForegroundService() requires startForeground() even when we stop right away.
+        if (!enterForeground()) return START_NOT_STICKY
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            prefs.placesEnabled = false
+            stopForegroundAndSelf()
             return START_NOT_STICKY
         }
         val granted = PermissionChecker(this).isGranted(PermissionItem.LOCATION)
-        val prefs = InsightsPrefs.get(this)
-        if (!granted || !prefs.hasConsent || prefs.isPaused) {
-            stopSelf()
+        if (!granted || !prefs.hasConsent || prefs.isPaused || !prefs.gate.isEnabled(FeatureFlag.PLACES)) {
+            stopForegroundAndSelf()
             return START_NOT_STICKY
         }
-        enterForeground()
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         requestUpdates(fast = false)
-        ActivityRecognitionRegistrar.register(this)
         return START_STICKY
     }
 
-    private fun enterForeground() {
+    private fun stopForegroundAndSelf() {
+        stopForeground(true)
+        stopSelf()
+    }
+
+    /** Returns false (and stops the service) if Android refuses a location foreground service. */
+    private fun enterForeground(): Boolean {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
@@ -91,10 +98,21 @@ class PlaceTrackingService : Service() {
             )
         }
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        } catch (e: SecurityException) {
+            InsightsPrefs.get(this).gate.recordFailure(FeatureFlag.PLACES)
+            stopSelf()
+            false
+        } catch (e: IllegalStateException) {
+            InsightsPrefs.get(this).gate.recordFailure(FeatureFlag.PLACES)
+            stopSelf()
+            false
         }
     }
 
@@ -108,6 +126,8 @@ class PlaceTrackingService : Service() {
             .setContentText("Location is saved only on this phone. Tap to open.")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .addAction(0, "Turn off", PendingIntent.getService(this, 1, stopIntent(this), flags))
             .setContentIntent(PendingIntent.getActivity(this, 0, open, flags))
             .build()
     }
@@ -172,7 +192,9 @@ class PlaceTrackingService : Service() {
                 ),
             )
             InsightsPrefs.get(applicationContext).lastFixMs = location.time
-            StepRecorder(applicationContext).recordOnce()
+            InsightsPrefs.get(applicationContext).gate.guard(FeatureFlag.STEPS) {
+                StepRecorder(applicationContext).recordOnce()
+            }
         }
     }
 
@@ -184,7 +206,6 @@ class PlaceTrackingService : Service() {
 
     override fun onDestroy() {
         if (::locationManager.isInitialized) locationManager.removeUpdates(listener)
-        ActivityRecognitionRegistrar.unregister(this)
         scope.cancel()
         super.onDestroy()
     }
@@ -218,6 +239,9 @@ class PlaceTrackingService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, PlaceTrackingService::class.java))
         }
+
+        private fun stopIntent(context: Context): Intent =
+            Intent(context, PlaceTrackingService::class.java).setAction(ACTION_STOP)
 
     }
 }

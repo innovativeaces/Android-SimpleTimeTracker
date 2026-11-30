@@ -1,23 +1,25 @@
 package com.example.util.simpletimetracker.feature_phone_insights
 
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 
-/** Pass 1 ships the core. Heavier collectors and screens switch on in Pass 2. */
+/** Which permissions the setup wizard asks for, given the features the user switched on. */
 object FeatureFlags {
 
-    const val HEAVY_FEATURES = false
+    private val ORDER = listOf(
+        PermissionItem.NOTIFICATIONS,
+        PermissionItem.LOCATION,
+        PermissionItem.ACTIVITY_RECOGNITION,
+        PermissionItem.BACKGROUND_LOCATION,
+        PermissionItem.USAGE_ACCESS,
+        PermissionItem.BATTERY,
+        PermissionItem.NOTIFICATION_ACCESS,
+    )
 
-    fun wizardItems(): List<PermissionItem> = if (HEAVY_FEATURES) {
-        listOf(
-            PermissionItem.NOTIFICATIONS,
-            PermissionItem.LOCATION,
-            PermissionItem.ACTIVITY_RECOGNITION,
-            PermissionItem.BACKGROUND_LOCATION,
-            PermissionItem.USAGE_ACCESS,
-            PermissionItem.BATTERY,
-            PermissionItem.NOTIFICATION_ACCESS,
-        )
-    } else {
-        listOf(PermissionItem.USAGE_ACCESS, PermissionItem.BATTERY)
+    private val CORE = setOf(PermissionItem.USAGE_ACCESS, PermissionItem.BATTERY)
+
+    fun wizardItems(enabled: Set<FeatureFlag>): List<PermissionItem> {
+        val wanted = CORE + enabled.flatMap { it.permissions }
+        return ORDER.filter { it in wanted }
     }
 }

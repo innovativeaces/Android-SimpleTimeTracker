@@ -45,7 +45,7 @@ class WizardFragment : Fragment() {
     private var running = false
     private var awaitingReturn = false
 
-    private val items: List<PermissionItem> get() = FeatureFlags.wizardItems()
+    private val items: List<PermissionItem> get() = FeatureFlags.wizardItems(InsightsPrefs.get(requireContext()).gate.enabledFlags())
 
     private val runtimeLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         refreshUi()

@@ -5,19 +5,21 @@ import android.app.usage.NetworkStatsManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.RemoteException
-import com.example.util.simpletimetracker.feature_phone_insights.data.DataUsageEntity
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
+import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageAggregator
+import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageRow
 import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSplit
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.ZoneId
 
 /** Per-app mobile and Wi-Fi bytes per day, from the OS network statistics. */
 class NetworkUsageCollector(context: Context) {
 
     private val appContext = context.applicationContext
-    private val db = InsightsGraph.database(appContext)
+    private val repo = InsightsGraph.repository(appContext)
 
     suspend fun collect(nowMs: Long = System.currentTimeMillis(), days: Int = RECENT_DAYS) = withContext(Dispatchers.IO) {
         if (!PermissionChecker(appContext).hasUsageAccess()) return@withContext
@@ -25,23 +27,17 @@ class NetworkUsageCollector(context: Context) {
             ?: return@withContext
         val zone = ZoneId.systemDefault()
         val uidToPackage = mapUidsToPackages()
-        val todayStart = TimeSplit.startOfDay(nowMs, zone)
-        val rows = mutableListOf<DataUsageEntity>()
+        val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        val rows = mutableListOf<DataUsageRow>()
         for (offset in 0 until days) {
-            val dayStart = TimeSplit.startOfDay(
-                java.time.Instant.ofEpochMilli(todayStart).atZone(zone).toLocalDate().minusDays(offset.toLong()),
-                zone,
-            )
-            val dayEnd = minOf(nowMs, TimeSplit.startOfDay(
-                java.time.Instant.ofEpochMilli(dayStart).atZone(zone).toLocalDate().plusDays(1), zone,
-            ))
+            val date = today.minusDays(offset.toLong())
+            val dayStart = TimeSplit.startOfDay(date, zone)
+            val dayEnd = minOf(nowMs, TimeSplit.startOfDay(date.plusDays(1), zone))
             val mobile = bytesPerUid(manager, ConnectivityManager.TYPE_MOBILE, dayStart, dayEnd)
             val wifi = bytesPerUid(manager, ConnectivityManager.TYPE_WIFI, dayStart, dayEnd)
-            (mobile.keys + wifi.keys).mapNotNull { uidToPackage[it]?.let { pkg -> it to pkg } }.forEach { (uid, pkg) ->
-                rows += DataUsageEntity(pkg, dayStart, mobile[uid] ?: 0L, wifi[uid] ?: 0L)
-            }
+            rows += DataUsageAggregator.rowsForDay(dayStart, mobile, wifi, uidToPackage)
         }
-        if (rows.isNotEmpty()) db.usageDao().upsertDataUsage(rows)
+        if (rows.isNotEmpty()) repo.saveDataUsage(rows)
     }
 
     private fun bytesPerUid(manager: NetworkStatsManager, type: Int, fromMs: Long, toMs: Long): Map<Int, Long> {

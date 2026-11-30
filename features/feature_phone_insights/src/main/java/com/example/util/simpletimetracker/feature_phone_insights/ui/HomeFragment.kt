@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import android.widget.LinearLayout
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot
@@ -69,7 +70,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
             weekVsLastPercent = Formatters.percentChange((thisWeek * HOUR_MS).toLong(), lastWeekTotal),
             categories = categories,
             info = info,
-            missingCount = FeatureFlags.wizardItems().count { !PermissionChecker(ctx).isGranted(it) && it.name !in InsightsPrefs.get(ctx).wizardSkipped },
+            missingCount = FeatureFlags.wizardItems(InsightsPrefs.get(ctx).gate.enabledFlags()).count { !PermissionChecker(ctx).isGranted(it) && it.name !in InsightsPrefs.get(ctx).wizardSkipped },
             status = TrackingStatus.compute(ctx, nowMs),
         )
     }
@@ -174,10 +175,17 @@ class HomeFragment : ScreenFragment<HomeData>() {
             Triple("Weekly report and share", R.drawable.ic_analytics_24px) { ReportFragment() },
             Triple("Categories", R.drawable.ic_pie_chart_24px) { CategoriesFragment() },
         )
-        if (FeatureFlags.HEAVY_FEATURES) {
+        val gate = InsightsPrefs.get(requireContext()).gate
+        if (gate.isEnabled(FeatureFlag.DATA_USAGE)) {
             items += Triple("Data usage", R.drawable.ic_data_usage_24px) { DataUsageFragment() }
+        }
+        if (gate.isEnabled(FeatureFlag.NOTIFICATION_COUNTS)) {
             items += Triple("Notifications", R.drawable.ic_notifications_24px) { NotificationsFragment() }
+        }
+        if (gate.isEnabled(FeatureFlag.PLACES)) {
             items += Triple("Places", R.drawable.ic_place_24px) { PlacesFragment() }
+        }
+        if (gate.isEnabled(FeatureFlag.ACTIVITY) || gate.isEnabled(FeatureFlag.STEPS)) {
             items += Triple("Activity and steps", R.drawable.ic_directions_walk_24px) { ActivityFragment() }
         }
         items += Triple("Settings and privacy", R.drawable.ic_settings_24px) { SettingsFragment() }
@@ -185,15 +193,15 @@ class HomeFragment : ScreenFragment<HomeData>() {
             if (index > 0) body.addView(ui.divider())
             body.addView(shortcutRow(title, icon) { (activity as PhoneInsightsActivity).open(factory()) })
         }
-        if (!FeatureFlags.HEAVY_FEATURES) comingSoon(body)
+        if (FeatureFlag.values().any { !gate.isEnabled(it) }) moreFeaturesHint(body)
     }
 
-    private fun comingSoon(body: LinearLayout) {
+    private fun moreFeaturesHint(body: LinearLayout) {
         body.addView(ui.divider())
-        body.addView(ui.text("Coming soon", Ui.CAPTION, bold = true, color = ui.accent).apply {
+        body.addView(ui.text("More tools", Ui.CAPTION, bold = true, color = ui.accent).apply {
             setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
         })
-        body.addView(ui.muted("Places, activity and steps, data per app, notification counts."))
+        body.addView(ui.muted("Places, activity and steps, data per app and notification counts are off until you turn them on in Settings and privacy."))
     }
 
     private fun shortcutRow(title: String, icon: Int, onClick: () -> Unit): View {

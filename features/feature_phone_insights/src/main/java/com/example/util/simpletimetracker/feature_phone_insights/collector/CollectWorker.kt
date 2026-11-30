@@ -6,7 +6,9 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureController
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
@@ -43,17 +45,16 @@ class CollectWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
 object InsightsCollection {
 
-    private const val DAY_MS = 24L * 3_600_000
-
     suspend fun runAll(context: Context, nowMs: Long = System.currentTimeMillis()) {
         val prefs = InsightsPrefs.get(context)
         if (prefs.isPaused || !prefs.hasConsent) return
         UsageCollector(context).collect(nowMs)
-        if (FeatureFlags.HEAVY_FEATURES) {
-            NetworkUsageCollector(context).collect(nowMs)
-            StepRecorder(context).recordOnce(nowMs)
-        }
-        InsightsGraph.repository(context).purgeOlderThan(nowMs - prefs.retentionDays * DAY_MS)
-        if (FeatureFlags.HEAVY_FEATURES && prefs.placesEnabled) PlaceTrackingService.ensureRunning(context)
+        // Each heavy feature is guarded: if one keeps failing it switches itself off and the rest keeps running.
+        val gate = prefs.gate
+        gate.guard(FeatureFlag.DATA_USAGE) { NetworkUsageCollector(context).collect(nowMs) }
+        gate.guard(FeatureFlag.STEPS) { StepRecorder(context).recordOnce(nowMs) }
+        gate.guardSync(FeatureFlag.ACTIVITY) { FeatureController.apply(context, FeatureFlag.ACTIVITY, true) }
+        InsightsGraph.repository(context).purgeOlderThan(Retention.cutoffMs(nowMs, prefs.retentionDays))
+        if (gate.isEnabled(FeatureFlag.PLACES)) PlaceTrackingService.ensureRunning(context)
     }
 }

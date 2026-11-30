@@ -1,0 +1,256 @@
+package com.example.util.simpletimetracker.feature_phone_insights.domain
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private class MemoryStore : FlagStore {
+    val states = HashMap<FeatureFlag, FlagState>()
+    override fun read(flag: FeatureFlag): FlagState = states[flag] ?: FlagState()
+    override fun write(flag: FeatureFlag, state: FlagState) {
+        states[flag] = state
+    }
+}
+
+class FeatureGateTest {
+
+    private val gate = FeatureGate(MemoryStore())
+
+    @Test
+    fun `every heavy feature is off by default`() {
+        FeatureFlag.values().forEach { assertFalse(it.name, gate.isEnabled(it)) }
+    }
+
+    @Test
+    fun `outdoor estimate needs places`() {
+        gate.setEnabled(FeatureFlag.OUTDOOR_ESTIMATE, true)
+        assertFalse(gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE))
+        gate.setEnabled(FeatureFlag.PLACES, true)
+        assertTrue(gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE))
+    }
+
+    @Test
+    fun `guard returns null and does not run a disabled feature`() = runBlocking {
+        var ran = false
+        val result = gate.guard(FeatureFlag.STEPS) { ran = true; 1 }
+        assertNull(result)
+        assertFalse(ran)
+    }
+
+    @Test
+    fun `three failures in a row switch the feature off and the app keeps going`() = runBlocking {
+        gate.setEnabled(FeatureFlag.DATA_USAGE, true)
+        repeat(FeatureGate.MAX_FAILURES) {
+            assertNull(gate.guard(FeatureFlag.DATA_USAGE) { error("boom") })
+        }
+        assertFalse(gate.isEnabled(FeatureFlag.DATA_USAGE))
+        assertTrue(gate.wasAutoDisabled(FeatureFlag.DATA_USAGE))
+    }
+
+    @Test
+    fun `a success resets the failure count`() = runBlocking {
+        gate.setEnabled(FeatureFlag.STEPS, true)
+        gate.guard(FeatureFlag.STEPS) { error("boom") }
+        gate.guard(FeatureFlag.STEPS) { error("boom") }
+        assertEquals(5, gate.guard(FeatureFlag.STEPS) { 5 })
+        gate.guard(FeatureFlag.STEPS) { error("boom") }
+        gate.guard(FeatureFlag.STEPS) { error("boom") }
+        assertTrue(gate.isEnabled(FeatureFlag.STEPS))
+    }
+
+    @Test
+    fun `turning a feature on again clears the automatic-off note`() {
+        gate.setEnabled(FeatureFlag.ACTIVITY, true)
+        repeat(FeatureGate.MAX_FAILURES) { gate.guardSync(FeatureFlag.ACTIVITY) { error("x") } }
+        gate.setEnabled(FeatureFlag.ACTIVITY, true)
+        assertTrue(gate.isEnabled(FeatureFlag.ACTIVITY))
+        assertFalse(gate.wasAutoDisabled(FeatureFlag.ACTIVITY))
+    }
+
+    @Test
+    fun `wizard only asks for what the enabled features need`() {
+        val base = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags.wizardItems(emptySet())
+        assertEquals(2, base.size)
+        val withSteps = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+            .wizardItems(setOf(FeatureFlag.STEPS))
+        assertTrue(withSteps.map { it.name }.contains("ACTIVITY_RECOGNITION"))
+        assertFalse(withSteps.map { it.name }.contains("LOCATION"))
+    }
+}
+
+class PlaceStayClusteringTest {
+
+    private val min = 60_000L
+    private val office = SavedPlace(7, "Office", 18.5, 73.8, 100f)
+
+    private fun fix(t: Long, lat: Double, lon: Double) = Fix(t, lat, lon, 20f, 0f, false, true)
+
+    @Test
+    fun `exactly ten minutes at a saved place is a stay`() {
+        val stays = PlaceTimeline.stays(listOf(fix(0, 18.5, 73.8), fix(10 * min, 18.5, 73.8)), listOf(office))
+        assertEquals(1, stays.size)
+        assertEquals(7L, stays[0].placeId)
+        assertEquals(10 * min, stays[0].durationMs)
+    }
+
+    @Test
+    fun `nine minutes is not a stay`() {
+        val stays = PlaceTimeline.stays(listOf(fix(0, 18.5, 73.8), fix(9 * min, 18.5, 73.8)), listOf(office))
+        assertTrue(stays.isEmpty())
+    }
+
+    @Test
+    fun `two visits to the same place with an away trip between are two stays`() {
+        val fixes = listOf(
+            fix(0, 18.5, 73.8), fix(15 * min, 18.5, 73.8),
+            fix(20 * min, 18.6, 73.9),
+            fix(25 * min, 18.5, 73.8), fix(45 * min, 18.5, 73.8),
+        )
+        val stays = PlaceTimeline.stays(fixes, listOf(office))
+        assertEquals(listOf<Long?>(7L, 7L), stays.map { it.placeId })
+    }
+
+    @Test
+    fun `away fixes that drift beyond the cluster radius are split`() {
+        // 0.01 degrees is about 1.1 km, far outside 150 m.
+        val fixes = listOf(fix(0, 18.60, 73.9), fix(12 * min, 18.60, 73.9), fix(24 * min, 18.61, 73.9), fix(30 * min, 18.61, 73.9))
+        val stays = PlaceTimeline.stays(fixes, emptyList())
+        assertEquals(1, stays.size)
+        assertNull(stays[0].placeId)
+        assertEquals(12 * min, stays[0].durationMs)
+    }
+
+    @Test
+    fun `time per place counts away as null and clips to the day`() {
+        val fixes = listOf(fix(0, 18.5, 73.8), fix(10 * min, 18.5, 73.8), fix(20 * min, 18.5, 73.8))
+        val per = PlaceTimeline.timePerPlace(PlaceTimeline.segments(fixes, listOf(office)), 5 * min, 15 * min)
+        assertEquals(10 * min, per[7L])
+        assertFalse(per.containsKey(null))
+    }
+}
+
+class ActivityAggregationTest {
+
+    private val min = 60_000L
+
+    @Test
+    fun `each event lasts until the next one and is clipped to the range`() {
+        val events = listOf(
+            ActivityEvent(0, MotionType.STILL),
+            ActivityEvent(30 * min, MotionType.WALKING),
+            ActivityEvent(40 * min, MotionType.VEHICLE),
+        )
+        val totals = ActivitySegmenter.timePerMotion(events, 10 * min, 50 * min, 50 * min)
+        assertEquals(20 * min, totals[MotionType.STILL])
+        assertEquals(10 * min, totals[MotionType.WALKING])
+        assertEquals(10 * min, totals[MotionType.VEHICLE])
+    }
+
+    @Test
+    fun `one old event does not run forever`() {
+        val day = 24 * 60 * min
+        val totals = ActivitySegmenter.timePerMotion(listOf(ActivityEvent(0, MotionType.STILL)), 0, 3 * day, 3 * day)
+        assertEquals(12 * 60 * min, totals[MotionType.STILL])
+    }
+
+    @Test
+    fun `motion estimated from fixes follows speed`() {
+        // 0.0009 degrees latitude is about 100 m.
+        fun f(t: Long, lat: Double) = Fix(t, lat, 73.8, 10f, 0f, false, false)
+        val events = MotionFromFixes.estimate(listOf(f(0, 18.5), f(5 * min, 18.5), f(6 * min, 18.5009), f(7 * min, 18.55)))
+        assertEquals(MotionType.STILL, events[0].motion)
+        assertEquals(MotionType.WALKING, events[1].motion)
+        assertEquals(MotionType.VEHICLE, events[2].motion)
+    }
+}
+
+class StepBaselineTest {
+
+    @Test
+    fun `steps add up from the counter during one day`() {
+        var state = StepAccumulator.startOfDay(null, 1000)
+        state = StepAccumulator.apply(state, 1500)
+        state = StepAccumulator.apply(state, 1800)
+        assertEquals(800L, state.steps)
+    }
+
+    @Test
+    fun `new day continues from yesterday's last reading`() {
+        val yesterday = StepAccumulator.State(steps = 4000, lastRaw = 9000)
+        val today = StepAccumulator.startOfDay(yesterday, 9250)
+        assertEquals(250L, today.steps)
+        assertEquals(9250L, today.lastRaw)
+    }
+
+    @Test
+    fun `reboot resets the counter without losing the day total`() {
+        val before = StepAccumulator.State(steps = 3000, lastRaw = 12000)
+        val after = StepAccumulator.apply(before, 120)
+        assertEquals(3120L, after.steps)
+    }
+
+    @Test
+    fun `first ever reading counts zero steps`() {
+        assertEquals(0L, StepAccumulator.startOfDay(null, 5555).steps)
+    }
+}
+
+class DataUsageAggregationTest {
+
+    @Test
+    fun `uids are mapped to packages and mobile plus wifi are kept apart`() {
+        val rows = DataUsageAggregator.rowsForDay(
+            1000L,
+            mobileByUid = mapOf(1 to 100L, 2 to 50L),
+            wifiByUid = mapOf(1 to 400L, 3 to 10L),
+            uidToPackage = mapOf(1 to "chat", 2 to "maps"),
+        )
+        assertEquals(2, rows.size)
+        val chat = rows.first { it.packageName == "chat" }
+        assertEquals(100L, chat.mobileBytes)
+        assertEquals(400L, chat.wifiBytes)
+    }
+
+    @Test
+    fun `two uids of the same package are summed and empty rows are dropped`() {
+        val rows = DataUsageAggregator.rowsForDay(
+            0L, mapOf(1 to 10L, 2 to 5L, 3 to 0L), emptyMap(), mapOf(1 to "a", 2 to "a", 3 to "b"),
+        )
+        assertEquals(1, rows.size)
+        assertEquals(15L, rows[0].mobileBytes)
+    }
+
+    @Test
+    fun `per app sums days and sorts biggest first`() {
+        val rows = listOf(
+            DataUsageRow("a", 0, 10, 10),
+            DataUsageRow("a", 1, 10, 0),
+            DataUsageRow("b", 0, 0, 100),
+            DataUsageRow("c", 0, 0, 0),
+        )
+        val apps = DataUsageAggregator.perApp(rows)
+        assertEquals(listOf("b", "a"), apps.map { it.packageName })
+        assertEquals(30L, apps[1].totalBytes)
+    }
+}
+
+class RetentionTest {
+
+    private val day = 24L * 3_600_000
+
+    @Test
+    fun `cutoff is the chosen number of days back`() {
+        assertEquals(1000 * day - 30 * day, Retention.cutoffMs(1000 * day, 30))
+        assertEquals(1000 * day - 365 * day, Retention.cutoffMs(1000 * day, 365))
+    }
+
+    @Test
+    fun `unknown values fall back to ninety days so data is never wiped by mistake`() {
+        assertEquals(90, Retention.sanitize(0))
+        assertEquals(90, Retention.sanitize(-5))
+        assertEquals(1000 * day - 90 * day, Retention.cutoffMs(1000 * day, 1))
+    }
+}

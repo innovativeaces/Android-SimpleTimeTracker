@@ -104,6 +104,15 @@ object StepAccumulator {
 
     data class State(val steps: Long, val lastRaw: Long)
 
+    /**
+     * First reading of a new day. The counter keeps counting across midnight, so steps are
+     * measured from yesterday's last raw value when we have it, otherwise from now (zero steps).
+     */
+    fun startOfDay(yesterday: State?, raw: Long): State {
+        if (yesterday == null) return State(0L, raw)
+        return apply(State(0L, yesterday.lastRaw), raw)
+    }
+
     fun apply(previous: State?, raw: Long): State {
         if (previous == null || previous.lastRaw < 0) return State(previous?.steps ?: 0L, raw)
         val delta = if (raw >= previous.lastRaw) raw - previous.lastRaw else raw
