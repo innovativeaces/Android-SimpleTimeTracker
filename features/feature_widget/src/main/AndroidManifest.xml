@@ -2,7 +2,7 @@
 
     <application android:theme="@style/AppTheme">
 
-        <!-- Sutra cut-down: no widget is registered here (Sutra's own today widget lives in feature_phone_insights, the only one). The single, statistics, quick-settings and
+        <!-- Sutra cut-down: only the grid widget is registered. The single, statistics, quick-settings and
              universal widget providers and their setup screens are not in the manifest (code kept), so they
              cannot be added to a home screen. -->
 
@@ -25,6 +25,18 @@
             android:documentLaunchMode="intoExisting"
             android:excludeFromRecents="true"
             android:noHistory="true" />
+
+        <receiver
+            android:name=".grid.WidgetGridProvider"
+            android:exported="false"
+            android:label="@string/widget_grid_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_grid_info" />
+        </receiver>
 
     </application>
 
