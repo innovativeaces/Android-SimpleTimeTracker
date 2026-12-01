@@ -75,6 +75,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
         val about = ui.card(container, getString(R.string.pi_t_about))
         about.addView(ui.muted(getString(R.string.pi_t_sutra_by_itechfixr_open_source_gpl)))
+        about.addView(ui.textButton("About and licenses") { (activity as PhoneInsightsActivity).open(AboutFragment()) })
     }
 
     private fun habitCard(container: LinearLayout, data: InsightsPrefs) {

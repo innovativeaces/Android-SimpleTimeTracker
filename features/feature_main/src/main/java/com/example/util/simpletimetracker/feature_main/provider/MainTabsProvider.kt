@@ -91,13 +91,10 @@ class MainTabsProvider @Inject constructor(
     }
 
     private fun loadTabsList(): List<NavigationTab> {
-        val showGoals = runBlocking { prefsInteractor.getShowGoalsSeparately() }
-
-        return listOfNotNull(
+        // Sutra cut-down: the Statistics and Goals tabs are hidden (code kept).
+        return listOf(
             NavigationTab.RunningRecords,
             NavigationTab.Records,
-            NavigationTab.Goals.takeIf { showGoals },
-            NavigationTab.Statistics,
             NavigationTab.Settings,
         )
     }

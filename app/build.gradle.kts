@@ -155,7 +155,7 @@ dependencies {
     implementation(project(":feature_icon_selection:api"))
     implementation(project(":feature_date_selection"))
     implementation(project(":feature_date_selection:api"))
-    "playImplementation"(project(":feature_wear"))
+    // Sutra cut-down: Wear OS support is not part of any build (feature_wear is left out of the play flavor too).
 
     implementation(libs.androidx.room)
     implementation(libs.ktx.navigationFragment)
