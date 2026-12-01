@@ -26,6 +26,7 @@ import com.example.util.simpletimetracker.domain.complexRule.repo.ComplexRuleRep
 import com.example.util.simpletimetracker.domain.prefs.interactor.PrefsInteractor
 import com.example.util.simpletimetracker.domain.record.mapper.RangeMapper
 import com.example.util.simpletimetracker.domain.recordType.repo.RecordTypeRepo
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_records.view.RecordsContainerFragment
 import com.example.util.simpletimetracker.feature_settings.viewModel.delegate.SettingsFileWorkDelegate
 import com.example.util.simpletimetracker.feature_statistics.view.StatisticsContainerFragment
@@ -38,6 +39,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.TestRule
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -89,7 +93,16 @@ open class BaseUiTest {
             GrantPermissionRule.grant()
         }
 
+    // MainActivity opens the Sutra dashboard first when it is started like a home-screen launch
+    // (ActivityScenario does that). The timer screens are what these tests drive, so that is switched off first.
     @get:Rule(order = 3)
+    val sutraFirstOffRule: TestRule = object : TestWatcher() {
+        override fun starting(description: Description?) {
+            InsightsPrefs.get(ApplicationProvider.getApplicationContext<Context>()).openSutraFirst = false
+        }
+    }
+
+    @get:Rule(order = 4)
     val activityScenarioRule = ActivityScenarioRule(MainActivity::class.java)
 
     val firstColor: Int
