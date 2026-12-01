@@ -49,7 +49,7 @@ object ReportLoader {
                 endMs = day.fromMs + day.screenMs,
                 title = IndiaTime.date(day.fromMs),
                 apps = day.apps.take(TOP_APPS_PER_DAY).map { AppSlice(it.packageName, it.name, it.totalMs, it.category) },
-                sideText = if (day.trackedMs > 0) "Timers " + com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters.duration(day.trackedMs) else "",
+                sideText = if (day.trackedMs > 0) "Timers " + com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters.duration(day.trackedMs) else "No timers",
             )
         }
         val merged = (days.flatMap { it.apps } + days.flatMap { it.alsoOpened })
