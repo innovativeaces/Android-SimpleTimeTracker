@@ -39,6 +39,9 @@ android {
             testProguardFile("proguard-test-rules.pro")
         }
         release {
+            // Internal sideload build: signed with the standard Android debug keystore so it installs
+            // without any stored secret. Not for Play Store upload.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             isCrunchPngs = false
