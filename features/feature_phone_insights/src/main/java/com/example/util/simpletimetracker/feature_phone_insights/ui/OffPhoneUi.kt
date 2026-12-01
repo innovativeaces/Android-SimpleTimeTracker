@@ -55,7 +55,7 @@ object OffPhoneUi {
             running.name + " since " + IndiaTime.timeShort(running.startMs) + " (" + Formatters.duration(state.nowMs - running.startMs) + ")"
         }
         val body = ui.card(container, "Now doing", subtitle)
-        val group = chipGroup(ui)
+        val group = chipGroup(ui, singleLine = true)
         state.activities.forEach { a ->
             val chip = activityChip(ui, a, checked = running?.typeId == a.id)
             chip.setOnClickListener { v ->
@@ -86,7 +86,13 @@ object OffPhoneUi {
                 },
             )
         }
-        body.addView(group)
+        // One scrolling row keeps the card short, so the timeline stays on screen.
+        body.addView(
+            android.widget.HorizontalScrollView(ui.context).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(group)
+            },
+        )
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(
             typedField(ui) { typed ->
@@ -170,7 +176,7 @@ object OffPhoneUi {
             }
         }
         root.addView(ui.primaryButton(SAVE_LABEL) { saveAction() })
-        dialog.setContentView(root)
+        dialog.setContentView(android.widget.ScrollView(ui.context).apply { addView(root) })
         dialog.show()
     }
 
@@ -194,8 +200,9 @@ object OffPhoneUi {
         }
     }
 
-    private fun chipGroup(ui: Ui) = ChipGroup(ui.context).apply {
+    private fun chipGroup(ui: Ui, singleLine: Boolean = false) = ChipGroup(ui.context).apply {
         isSingleSelection = true
+        isSingleLine = singleLine
         chipSpacingHorizontal = ui.dp(Ui.SPACE_2)
     }
 

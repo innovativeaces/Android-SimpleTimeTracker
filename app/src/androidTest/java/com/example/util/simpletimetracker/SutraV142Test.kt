@@ -9,6 +9,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withTagValue
@@ -154,16 +155,16 @@ class SutraV142Test : BaseUiTest() {
         testUtils.addActivity("Meeting")
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use {
             tryAction { onView(withText("Now doing")).check(matches(isDisplayed())) }
-            tryAction { onView(withText("Office Work")).perform(click()) }
+            tryAction { onView(withText("Office Work")).perform(scrollTo(), click()) }
             assertTrue(waitFor { runningName() == "Office Work" })
-            tryAction { onView(withText("Meeting")).perform(click()) }
+            tryAction { onView(withText("Meeting")).perform(scrollTo(), click()) }
             assertTrue(waitFor { runningName() == "Meeting" })
             val running = runBlocking {
                 val now = System.currentTimeMillis()
                 HabitBridge.blocks(now - DAY_MS, now).count { it.running }
             }
             assertEquals("only one activity runs after a switch", 1, running)
-            tryAction { onView(withText("Stop")).perform(click()) }
+            tryAction { onView(withText("Stop")).perform(scrollTo(), click()) }
             assertTrue(waitFor { runningName() == null })
         }
     }
@@ -176,7 +177,7 @@ class SutraV142Test : BaseUiTest() {
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use {
             tryAction { onView(withText("What were you doing? Tap to add")).perform(click()) }
             tryAction { onView(withText("What were you doing?")).check(matches(isDisplayed())) }
-            tryAction { onView(withText("Office Work")).perform(click()) }
+            tryAction { onView(withText("Office Work")).perform(scrollTo(), click()) }
             onView(withText(OffPhoneUi.SAVE_LABEL)).perform(click())
             assertTrue(waitFor { recordNames().contains("Office Work") })
         }
