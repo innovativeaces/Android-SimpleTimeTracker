@@ -20,8 +20,20 @@ class FeatureGateTest {
     private val gate = FeatureGate(MemoryStore())
 
     @Test
-    fun `every heavy feature is off by default`() {
-        FeatureFlag.values().forEach { assertFalse(it.name, gate.isEnabled(it)) }
+    fun `every heavy feature is on by default`() {
+        FeatureFlag.values().forEach { assertTrue(it.name, gate.isEnabled(it)) }
+    }
+
+    @Test
+    fun `a feature the user switched off stays off`() {
+        gate.setEnabled(FeatureFlag.STEPS, false)
+        assertFalse(gate.isEnabled(FeatureFlag.STEPS))
+    }
+
+    @Test
+    fun `a default-on feature still auto-disables after repeated failures`() {
+        repeat(FeatureGate.MAX_FAILURES) { gate.recordFailure(FeatureFlag.DATA_USAGE) }
+        assertFalse(gate.isEnabled(FeatureFlag.DATA_USAGE))
     }
 
     @Test
@@ -34,6 +46,7 @@ class FeatureGateTest {
 
     @Test
     fun `guard returns null and does not run a disabled feature`() = runBlocking {
+        gate.setEnabled(FeatureFlag.STEPS, false)
         var ran = false
         val result = gate.guard(FeatureFlag.STEPS) { ran = true; 1 }
         assertNull(result)

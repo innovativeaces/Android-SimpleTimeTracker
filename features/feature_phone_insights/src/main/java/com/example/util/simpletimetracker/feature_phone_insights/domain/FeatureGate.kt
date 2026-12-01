@@ -10,7 +10,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class FeatureGate(private val store: FlagStore) {
 
     fun isEnabled(flag: FeatureFlag): Boolean {
-        val own = store.read(flag).enabled ?: false
+        val own = store.read(flag).enabled ?: DEFAULT_ENABLED
         val parent = flag.dependsOn
         return own && (parent == null || isEnabled(parent))
     }
@@ -67,5 +67,8 @@ class FeatureGate(private val store: FlagStore) {
 
     companion object {
         const val MAX_FAILURES = 3
+
+        /** A feature the user never chose is on; the auto-disable safety still switches it off after repeated failures. */
+        const val DEFAULT_ENABLED = true
     }
 }

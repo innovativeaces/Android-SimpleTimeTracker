@@ -8,14 +8,14 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureF
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.google.android.material.switchmaterial.SwitchMaterial
 
-/** One switch per heavy feature. All start off; a feature that keeps failing turns itself off. */
+/** One switch per heavy feature. All start on; a feature that keeps failing turns itself off. */
 object FeatureToggles {
 
     fun render(fragment: Fragment, ui: Ui, container: LinearLayout, onChanged: () -> Unit) {
         val ctx = fragment.requireContext()
         val prefs = InsightsPrefs.get(ctx)
         val gate = prefs.gate
-        val card = ui.card(container, "Optional features", "Off by default. Turn on only what you want.")
+        val card = ui.card(container, "Optional features", "On by default so Sutra can show the full picture. Turn off anything you do not want.")
         FeatureFlag.values().forEach { flag ->
             val parentOff = flag.dependsOn?.let { !gate.isEnabled(it) } ?: false
             val toggle = SwitchMaterial(ctx).apply {

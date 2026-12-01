@@ -3,8 +3,8 @@ package com.example.util.simpletimetracker.feature_phone_insights.domain
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 
 /**
- * Each heavy feature can be switched off on its own. Everything here is OFF by default
- * until it has been proven on real phones; the user turns features on in Settings.
+ * Each heavy feature can be switched off on its own. Every feature is ON by default and
+ * the setup wizard asks for the permissions it needs; the user can switch any of them off in Settings.
  */
 enum class FeatureFlag(
     val title: String,
@@ -46,7 +46,7 @@ enum class FeatureFlag(
     ),
 }
 
-/** Saved state of one flag. [enabled] == null means "never chosen", which is off. */
+/** Saved state of one flag. [enabled] == null means "never chosen", which is the default (on). */
 data class FlagState(
     val enabled: Boolean? = null,
     val failures: Int = 0,

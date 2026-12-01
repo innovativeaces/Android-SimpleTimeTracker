@@ -151,7 +151,7 @@ class PermissionChecker(context: Context) {
 
     /** Short instruction shown when the exact page could not be opened. */
     fun fallbackHint(item: PermissionItem): String = when (item) {
-        PermissionItem.USAGE_ACCESS -> "Find \"Sutra\" (or \"Debug Sutra\") in the list and switch it on."
+        PermissionItem.USAGE_ACCESS -> "Find \"Sutra\" in the list and switch it on."
         PermissionItem.BATTERY -> "Open Battery and set this app to No restrictions or Unrestricted."
         PermissionItem.NOTIFICATION_ACCESS -> "Find this app and switch notification access on."
         PermissionItem.BACKGROUND_LOCATION -> "Open Permissions, then Location, then Allow all the time."

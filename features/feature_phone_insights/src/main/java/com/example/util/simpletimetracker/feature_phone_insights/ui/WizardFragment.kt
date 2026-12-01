@@ -82,6 +82,9 @@ class WizardFragment : Fragment() {
         if (awaitingReturn) {
             awaitingReturn = false
             handler.postDelayed({ if (isAdded && running) advance() }, RETURN_DELAY_MS)
+        } else if (arguments?.getBoolean(ARG_AUTO_START) == true) {
+            arguments?.remove(ARG_AUTO_START)
+            startFlow()
         } else {
             arguments?.getString(ARG_FOCUS)?.let {
                 arguments?.remove(ARG_FOCUS)
@@ -184,6 +187,10 @@ class WizardFragment : Fragment() {
             finish()
             return
         }
+        startFlow()
+    }
+
+    private fun startFlow() {
         running = true
         attempted.clear()
         advance()
@@ -225,7 +232,7 @@ class WizardFragment : Fragment() {
             ) { openSettings(PermissionItem.BACKGROUND_LOCATION) }
             PermissionItem.USAGE_ACCESS -> explain(
                 "Usage access",
-                "The next page may show a list of apps. Find \"Sutra\" (in a test build: \"Debug Sutra\"), tap it and switch \"Allow usage access\" on. Then come back, we continue by ourselves.",
+                "The next page may show a list of apps. Find \"${getString(R.string.pi_app_name)}\", tap it and switch \"Allow usage access\" on. Then come back, we continue by ourselves.",
             ) { openSettings(item) }
             PermissionItem.BATTERY -> openSettings(item)
             PermissionItem.NOTIFICATION_ACCESS -> explain(
@@ -315,7 +322,13 @@ class WizardFragment : Fragment() {
 
     companion object {
         private const val ARG_FOCUS = "focus"
+        private const val ARG_AUTO_START = "auto_start"
         private const val RETURN_DELAY_MS = 350L
+
+        /** Opens the wizard already walking through every missing permission in order. */
+        fun autoStart() = WizardFragment().apply {
+            arguments = Bundle().apply { putBoolean(ARG_AUTO_START, true) }
+        }
 
         fun focusOn(item: PermissionItem) = WizardFragment().apply {
             arguments = Bundle().apply { putString(ARG_FOCUS, item.name) }

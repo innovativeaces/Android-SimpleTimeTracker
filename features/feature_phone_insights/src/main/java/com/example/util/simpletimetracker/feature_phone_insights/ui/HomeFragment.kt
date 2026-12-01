@@ -93,7 +93,10 @@ class HomeFragment : ScreenFragment<HomeData>() {
     }
 
     override fun render(data: HomeData, container: LinearLayout) {
-        if (data.missingCount > 0) setupBanner(container, data.missingCount)
+        if (data.missingCount > 0) {
+            setupBanner(container, data.missingCount)
+            autoOpenWizardOnce()
+        }
         data.habit?.let { HabitCard.render(ui, container, it, data.now, zone) { openTimers() } }
         hero(container, data)
         if (data.current.apps.isEmpty()) {
@@ -105,6 +108,14 @@ class HomeFragment : ScreenFragment<HomeData>() {
             if (data.categories.isNotEmpty()) Widgets.categoryDonut(ui, ui.card(container, "Where your time goes"), data.categories)
         }
         shortcuts(container)
+    }
+
+    /** Right after consent, walk the user through every missing permission once. Never forced again. */
+    private fun autoOpenWizardOnce() {
+        val prefs = InsightsPrefs.get(requireContext())
+        if (prefs.wizardAutoShown || !isAdded || parentFragmentManager.isStateSaved) return
+        prefs.wizardAutoShown = true
+        (activity as? PhoneInsightsActivity)?.open(WizardFragment.autoStart())
     }
 
     private fun openTimers() = (activity as? PhoneInsightsActivity)?.openTimers()

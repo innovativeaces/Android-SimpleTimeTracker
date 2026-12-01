@@ -34,7 +34,7 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = Retention.sanitize(prefs.getInt(KEY_RETENTION, Retention.DEFAULT_DAYS))
         set(value) = prefs.edit().putInt(KEY_RETENTION, Retention.sanitize(value)).apply()
 
-    /** Feature switches. Every heavy feature is off until the user turns it on. */
+    /** Feature switches. Every heavy feature is on until the user turns it off. */
     val gate: FeatureGate by lazy { FeatureGate(this) }
 
     override fun read(flag: FeatureFlag): FlagState {
@@ -76,6 +76,11 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getStringSet(KEY_SKIPPED, emptySet()).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet(KEY_SKIPPED, value).apply()
 
+    /** True once the setup wizard has been opened on its own after consent (it is never forced twice). */
+    var wizardAutoShown: Boolean
+        get() = prefs.getBoolean(KEY_WIZARD_AUTO, false)
+        set(value) = prefs.edit().putBoolean(KEY_WIZARD_AUTO, value).apply()
+
     /** True once the 2-screen welcome has been seen. */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDED, false)
@@ -111,6 +116,7 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_LAST_COLLECT = "last_collect"
         private const val KEY_LAST_FIX = "last_fix"
         private const val KEY_SKIPPED = "wizard_skipped"
+        private const val KEY_WIZARD_AUTO = "wizard_auto_shown"
         private const val KEY_ONBOARDED = "onboarding_done"
         private const val KEY_REMINDER = "reminder_enabled"
         private const val KEY_REMINDER_HOUR = "reminder_hour"
