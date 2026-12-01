@@ -57,7 +57,14 @@ class Ui(val context: Context) {
     val accent: Int
         get() = ContextCompat.getColor(context, if (isDark) R.color.pi_cyan else R.color.pi_blue_deep)
 
-    val onAccent: Int get() = if (isDark) Color.parseColor("#06223F") else Color.WHITE
+    val onAccent: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_on_primary_dark else R.color.pi_on_primary_light)
+
+    /** Material 3 container tones. */
+    val primaryContainer: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_primary_container_dark else R.color.pi_primary_container_light)
+    val onPrimaryContainer: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_on_primary_container_dark else R.color.pi_on_primary_container_light)
+    val secondaryContainer: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_secondary_container_dark else R.color.pi_secondary_container_light)
+    val tertiary: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_tertiary_dark else R.color.pi_tertiary_light)
+    val navColor: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_nav_dark else R.color.pi_nav_light)
 
     fun categoryColor(category: AppCategory): Int = ContextCompat.getColor(
         context,
@@ -103,8 +110,8 @@ class Ui(val context: Context) {
     fun heroGradient(): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
         intArrayOf(
-            ContextCompat.getColor(context, R.color.pi_blue_indigo),
             ContextCompat.getColor(context, R.color.pi_blue_deep),
+            ContextCompat.getColor(context, R.color.pi_blue_indigo),
         ),
     ).apply { cornerRadius = dp(CARD_RADIUS_DP).toFloat() }
 
@@ -156,8 +163,8 @@ class Ui(val context: Context) {
     fun primaryButton(label: String, onClick: () -> Unit): MaterialButton = MaterialButton(context).apply {
         text = label
         isAllCaps = false
-        textSize = BODY
-        typeface = Typeface.DEFAULT_BOLD
+        textSize = HEADLINE
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         minimumHeight = dp(BUTTON_HEIGHT_DP)
         cornerRadius = dp(BUTTON_HEIGHT_DP / 2)
         backgroundTintList = ColorStateList.valueOf(accent)
@@ -281,11 +288,11 @@ class Ui(val context: Context) {
     /** Thin rounded progress bar, 0f..1f. */
     fun progressBar(fraction: Float, @ColorInt color: Int, index: Int = 0): View {
         val track = LinearLayout(context).apply {
-            layoutParams = lp(height = dp(6))
-            background = rounded(ColorUtils.setAlphaComponent(textPrimary, DIVIDER_ALPHA), 3)
+            layoutParams = lp(height = dp(10))
+            background = rounded(ColorUtils.setAlphaComponent(textPrimary, DIVIDER_ALPHA), 5)
         }
         val fill = View(context).apply {
-            background = rounded(color, 3)
+            background = rounded(color, 5)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, fraction.coerceIn(MIN_FILL, 1f))
         }
         track.weightSum = 1f
@@ -331,8 +338,8 @@ class Ui(val context: Context) {
         const val SPACE_1 = 4
         const val SPACE_2 = 8
         const val SPACE_3 = 16
-        const val CARD_RADIUS_DP = 20
-        private const val CHIP_RADIUS_DP = 12
+        const val CARD_RADIUS_DP = 28
+        private const val CHIP_RADIUS_DP = 16
         private const val BUTTON_HEIGHT_DP = 56
         private const val MIN_TOUCH_DP = 48
         private const val MUTED_ALPHA = 178

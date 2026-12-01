@@ -14,7 +14,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.report.ReportLo
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportSettings
 import com.example.util.simpletimetracker.feature_phone_insights.report.Redactor
 
-data class TodayData(val report: DayReport, val missingSetup: Int, val revoked: List<FeatureFlag> = emptyList())
+data class TodayData(val report: DayReport, val missingSetup: Int, val revoked: List<FeatureFlag> = emptyList(), val history: com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory? = null)
 
 /** The Today tab: the day so far as a timeline (apps, timers, places, gaps), updated whenever it is opened. */
 class TodayFragment : ScreenFragment<TodayData>() {
@@ -32,7 +32,8 @@ class TodayFragment : ScreenFragment<TodayData>() {
         val revoked = FeatureFlag.values().filter {
             gate.isEnabled(it) && it.required.isNotEmpty() && !FeatureFlags.isUsable(it, checker::isGranted)
         }
-        return TodayData(report, missing, revoked)
+        val history = runCatching { ReportLoader.history(ctx, nowMs) }.getOrNull()
+        return TodayData(report, missing, revoked, history)
     }
 
     override fun render(data: TodayData, container: LinearLayout) {
@@ -48,6 +49,11 @@ class TodayFragment : ScreenFragment<TodayData>() {
         hero.addView(TimelineViews.statsRow(ui, report))
         hero.addView(ui.spacer(Ui.SPACE_3))
         hero.addView(ui.primaryButton("Preview and share report") { host.open(PreviewFragment.today()) })
+
+        data.history?.let { history ->
+            val week = ui.card(container, "Last 7 days", "Average " + Formatters.duration(history.averageMs) + " of phone use a day")
+            week.addView(HistoryViews.weekStrip(ui, history))
+        }
 
         val timeline = ui.card(container, "Timeline", "Timers, phone use, places and gaps, in order")
         if (!report.hasContent) {

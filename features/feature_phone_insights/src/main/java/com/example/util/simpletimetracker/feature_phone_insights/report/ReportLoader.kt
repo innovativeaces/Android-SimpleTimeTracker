@@ -73,6 +73,15 @@ object ReportLoader {
         )
     }
 
+    /** Phone use for the last [days] Sutra days ending today, read from stored sessions (no fresh collect). */
+    suspend fun history(context: Context, nowMs: Long = System.currentTimeMillis(), days: Int = WEEK_DAYS): com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory =
+        withContext(Dispatchers.IO) {
+            val today = IndiaTime.startOfDay(nowMs)
+            val first = IndiaTime.startOfDay(IndiaTime.toLocalDate(today).minusDays((days - 1).toLong()))
+            val sessions = InsightsGraph.repository(context.applicationContext).sessions(first, first + days * DAY_MS)
+            com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory.build(sessions, first, days)
+        }
+
     fun windowFor(ms: Long, nowMs: Long): ReportWindow {
         val start = IndiaTime.startOfDay(ms)
         return ReportWindow(start, start == IndiaTime.startOfDay(nowMs))

@@ -1,13 +1,25 @@
 <resources>
-    <!-- Brand tonal range: deep blue -> indigo, cyan reserved for highlights. -->
-    <color name="pi_blue_deep">#00478F</color>
-    <color name="pi_blue_indigo">#2E3192</color>
-    <color name="pi_cyan">#5EF9F6</color>
-    <!-- Sutra surfaces: tinted light page, navy dark pair (matches the share card). -->
-    <color name="pi_bg_light">#F4F7FB</color>
-    <color name="pi_card_light">#FFFFFF</color>
-    <color name="pi_bg_dark">#07162B</color>
-    <color name="pi_card_dark">#102640</color>
+    <!-- Material 3 Expressive style tonal palette. Names kept from earlier versions: pi_blue_deep = light primary, pi_blue_indigo = deep container, pi_cyan = dark primary. -->
+    <color name="pi_blue_deep">#3F5AA6</color>
+    <color name="pi_blue_indigo">#2A4380</color>
+    <color name="pi_cyan">#AFC6FF</color>
+    <color name="pi_primary_container_light">#DCE5FF</color>
+    <color name="pi_primary_container_dark">#2A4380</color>
+    <color name="pi_on_primary_container_light">#001A41</color>
+    <color name="pi_on_primary_container_dark">#DCE5FF</color>
+    <color name="pi_secondary_container_light">#DDE3F4</color>
+    <color name="pi_secondary_container_dark">#3F4759</color>
+    <color name="pi_tertiary_light">#6B5778</color>
+    <color name="pi_tertiary_dark">#D8BDE6</color>
+    <color name="pi_on_primary_dark">#0B2A66</color>
+    <color name="pi_on_primary_light">#FFFFFF</color>
+    <!-- Surfaces: lavender-tinted page and tonal cards (light), near-black pair (dark). -->
+    <color name="pi_bg_light">#F9F9FF</color>
+    <color name="pi_card_light">#EDEFF8</color>
+    <color name="pi_bg_dark">#0F1115</color>
+    <color name="pi_card_dark">#1B1E26</color>
+    <color name="pi_nav_light">#E1E5F0</color>
+    <color name="pi_nav_dark">#272B35</color>
     <!-- Icon and badge tints only, about 4:1 on cards; text always goes through Ui.chip / Ui.readable. Calmer than pure red/green, still distinct in colour-blind modes by icon and sign. -->
     <color name="pi_good">#2E8F68</color>
     <color name="pi_bad">#C65D57</color>

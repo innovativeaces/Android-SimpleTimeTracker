@@ -162,20 +162,28 @@ object Widgets {
         return row
     }
 
-    fun statTile(ui: Ui, label: String, value: String): View {
+    /** Tonal tile (Material 3 Expressive): rounded container, big number, small label. */
+    fun statTile(ui: Ui, label: String, value: String, tone: Int = 0): View {
+        val fill = if (tone % 2 == 0) ui.primaryContainer else ui.secondaryContainer
+        val ink = if (tone % 2 == 0) ui.onPrimaryContainer else ui.textPrimary
         val box = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setPadding(ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_3), ui.dp(Ui.SPACE_3))
+            background = ui.rounded(fill, TILE_RADIUS_DP)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                marginStart = ui.dp(Ui.SPACE_1)
+                marginEnd = ui.dp(Ui.SPACE_1)
+            }
         }
-        box.addView(ui.muted(label))
+        box.addView(ui.text(label, Ui.CAPTION, color = ink))
         box.addView(ui.spacer(Ui.SPACE_1))
-        box.addView(ui.text(value, Ui.TITLE, bold = true))
+        box.addView(ui.text(value, Ui.TITLE, bold = true, color = ink))
         return box
     }
 
     fun tileRow(ui: Ui, vararg tiles: View): View {
         val row = LinearLayout(ui.context).apply { weightSum = tiles.size.toFloat() }
-        tiles.forEach { row.addView(it) }
+        tiles.forEachIndexed { i, tile -> row.addView(tile.also { if (i % 2 == 1) (it.background as? android.graphics.drawable.GradientDrawable)?.setColor(ui.secondaryContainer) }) }
         return row
     }
 
@@ -201,6 +209,7 @@ object Widgets {
 
     private fun withAlpha(color: Int, alpha: Int) = androidx.core.graphics.ColorUtils.setAlphaComponent(color, alpha)
 
+    private const val TILE_RADIUS_DP = 20
     private const val FADED_ALPHA = 120
     private const val DONUT_DP = 180
     private const val PERCENT = 100

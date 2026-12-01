@@ -10,12 +10,14 @@ import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPr
 import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import java.time.LocalDate
 
+data class ReportTabData(val nowMs: Long, val history: com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory?)
+
 /**
  * The Report tab. A [Today] [Yesterday] [Weekly] switch at the top picks the report; whichever is selected is the one
  * that opens in Preview and edit and goes to WhatsApp. It always starts on Today (the choice is never saved).
  * Weekly is the last 7 Sutra days ending today. Any other date is a small option below.
  */
-class ReportTabFragment : ScreenFragment<Long>() {
+class ReportTabFragment : ScreenFragment<ReportTabData>() {
 
     private enum class Choice(val label: String) { TODAY("Today"), YESTERDAY("Yesterday"), WEEKLY("Weekly") }
 
@@ -26,16 +28,22 @@ class ReportTabFragment : ScreenFragment<Long>() {
     private var holder: LinearLayout? = null
     private var nowMs = 0L
 
-    override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): Long = nowMs
+    private var history: com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory? = null
+
+    override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): ReportTabData = ReportTabData(
+        nowMs,
+        runCatching { com.example.util.simpletimetracker.feature_phone_insights.report.ReportLoader.history(requireContext().applicationContext, nowMs) }.getOrNull(),
+    )
 
     override fun onDestroyView() {
         holder = null
         super.onDestroyView()
     }
 
-    override fun render(data: Long, container: LinearLayout) {
+    override fun render(data: ReportTabData, container: LinearLayout) {
         holder = container
-        nowMs = data
+        nowMs = data.nowMs
+        history = data.history
         draw(container)
     }
 
@@ -70,6 +78,12 @@ class ReportTabFragment : ScreenFragment<Long>() {
                 },
             )
         })
+        if (choice == Choice.WEEKLY) history?.let { h ->
+            val week = ui.card(container, "Phone use per day", "Average " + com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters.duration(h.averageMs) + " a day")
+            week.addView(HistoryViews.weekStrip(ui, h))
+            val heat = ui.card(container, "When you use your phone", "Darker means more use. Each row is a day, each column an hour from 4 AM")
+            heat.addView(HistoryViews.heatmap(ui, h))
+        }
         container.addView(ui.textButton("Pick another date") { pickDay(host) })
     }
 
@@ -78,7 +92,7 @@ class ReportTabFragment : ScreenFragment<Long>() {
         val track = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER
             setPadding(ui.dp(Ui.SPACE_1), ui.dp(Ui.SPACE_1), ui.dp(Ui.SPACE_1), ui.dp(Ui.SPACE_1))
-            background = ui.rounded(ColorUtils.setAlphaComponent(ui.textPrimary, TRACK_ALPHA), TRACK_RADIUS_DP)
+            background = ui.rounded(ui.secondaryContainer, TRACK_RADIUS_DP)
         }
         Choice.values().forEach { option ->
             val selected = choice == option
