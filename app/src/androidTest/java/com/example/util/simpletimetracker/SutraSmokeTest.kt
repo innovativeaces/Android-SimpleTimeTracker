@@ -6,10 +6,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -73,12 +76,16 @@ class SutraSmokeTest {
     }
 
     @Test
-    fun setupWizardOpensByItselfOnceWithEveryFeatureOn() {
-        InsightsPrefs.get(context).wizardAutoShown = false
+    fun sensitiveFeaturesStartOffAndNoPermissionPageOpensByItself() {
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use { scenario ->
             Thread.sleep(SETTLE_MS * 2)
-            assertEquals(true, InsightsPrefs.get(context).wizardAutoShown)
-            assertEquals(true, scenario.state.isAtLeast(Lifecycle.State.STARTED))
+            val gate = InsightsPrefs.get(context).gate
+            listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS)
+                .forEach { assertEquals(it.name, false, gate.isEnabled(it)) }
+            assertEquals(true, gate.isEnabled(FeatureFlag.DATA_USAGE))
+            // The dashboard stays in front: no permission page is opened without a tap.
+            assertEquals(true, scenario.state.isAtLeast(Lifecycle.State.RESUMED))
+            onView(withText(label("pi_nav_settings"))).check(matches(isDisplayed()))
         }
     }
 
