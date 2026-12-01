@@ -27,26 +27,36 @@ for mode in light dark; do
 done
 adb shell wm size 1080x2400; adb shell wm density 420; adb shell cmd uimode night no
 
-# Sutra flow 1: pretend the phone applies "restricted settings" so the usage-access unlock guide is exercised.
+# Normal runtime permissions are granted up front in the screenshot job, so the chain starts at the Settings pages.
+grant_runtime() {
+  for perm in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACTIVITY_RECOGNITION POST_NOTIFICATIONS; do
+    adb shell pm grant $PKG android.permission.$perm >/dev/null 2>&1 || true
+  done
+}
+
+# Sutra flow 1: consent with every feature ON, then the automatic chain with Android "restricted settings" applied,
+# so the usage-access page and the App Info unlock guide open on their own (no page of ours in between).
 adb shell pm clear $PKG >/dev/null
 adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS ignore || echo "appops op not available on this image"
 launch
-shot "sutra-1-consent"
+shot "sutra-1-consent-all-on"
+adb shell input swipe 540 1800 540 600 400; sleep 1; shot "sutra-1b-consent-toggles"
 $TAP "I understand and agree"
 $TAP "Start" exact
-shot "sutra-2-usage-access-step-2-of-4"
-$TAP "Allow usage access"; shot "sutra-2a-system-usage-access-page"
-adb shell input keyevent KEYCODE_BACK; sleep 3
-shot "sutra-2b-after-return-unlock-guide"
-$TAP "Not now"
-shot "sutra-3-today-setup-needed"
+grant_runtime
+shot "sutra-2-chain-setup-progress"
+sleep 3; shot "sutra-2a-system-page-opened-by-chain"
+for n in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 4; shot "sutra-2b-chain-after-back-$n"; done
+shot "sutra-3-today-after-chain"
 
-# Sutra flow 2 (light and dark): guided setup with usage access already granted, then every main screen with real data.
+# Sutra flow 2 (light and dark): every grant already present, so there is no setup page at all, then every main screen.
 for mode in light dark; do
   adb shell cmd uimode night $([ $mode = dark ] && echo yes || echo no)
   adb shell pm clear $PKG >/dev/null
   adb shell appops set $PKG GET_USAGE_STATS allow
-  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+  grant_runtime
+  adb shell cmd notification allow_listener $PKG/com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsNotificationListener >/dev/null 2>&1 || true
+  adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
   # Some real app use for the timeline.
   adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1; sleep 4
   adb shell input keyevent KEYCODE_HOME; sleep 2
@@ -54,12 +64,10 @@ for mode in light dark; do
   shot "setup-$mode-1-welcome"
   $TAP "Next" exact; shot "setup-$mode-2-welcome-2"
   $TAP "Skip" exact || $TAP "go" ; sleep 2
-  shot "setup-$mode-3-consent-step-1-of-4"
+  shot "setup-$mode-3-consent-all-on"
   $TAP "I understand and agree"; $TAP "Start" exact
-  shot "setup-$mode-4-battery-step-3-of-4"
-  $TAP "Not now"
-  shot "setup-$mode-5-ready-step-4-of-4"
-  $TAP "Go to Today"
+  sleep 3; shot "setup-$mode-4-granted-goes-straight-on"
+  sleep 3
   shot "main-$mode-1-today"
   $TAP "Preview and share report"
   sleep 3; shot "main-$mode-2-report-preview"
@@ -68,7 +76,11 @@ for mode in light dark; do
   $TAP "Share on WhatsApp"; sleep 3; shot "main-$mode-5-share-step"
   adb shell input keyevent KEYCODE_BACK; sleep 1
   adb shell input keyevent KEYCODE_BACK; sleep 2
-  $TAP "Report" exact; shot "main-$mode-6-report-tab"
+  $TAP "Report" exact; shot "main-$mode-6-report-today"
+  $TAP "Yesterday" exact; shot "main-$mode-6b-report-yesterday"
+  $TAP "Weekly" exact; shot "main-$mode-6c-report-weekly"
+  $TAP "Share report"; sleep 4; shot "main-$mode-6d-weekly-preview"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
   $TAP "Settings" exact; shot "main-$mode-7-settings"
   $TAP "Timers" exact; shot "main-$mode-8-timers"
 done

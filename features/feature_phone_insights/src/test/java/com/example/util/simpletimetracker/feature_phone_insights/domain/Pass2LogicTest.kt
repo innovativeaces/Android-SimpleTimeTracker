@@ -35,6 +35,8 @@ class FeatureGateTest {
         assertEquals("USAGE_ACCESS", all.first())
         assertFalse(all.contains("BACKGROUND_LOCATION"))
         assertEquals(all.size, all.toSet().size)
+        val granted: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { true }
+        assertEquals(emptyList<Any>(), flags.consentQueue(FeatureFlag.values().toSet(), granted))
         val off = flags.consentQueue(setOf(FeatureFlag.DATA_USAGE), none).map { it.name }
         assertEquals(listOf("USAGE_ACCESS", "BATTERY"), off)
     }

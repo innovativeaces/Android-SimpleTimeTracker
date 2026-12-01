@@ -30,7 +30,7 @@ object CaptionBuilder {
             if (!report.hidden.isEmpty) append('\n').append(report.hidden.text)
         }
         val budget = MAX_CHARS - head.length - tail.length - RESERVE
-        val lines = report.timeline.filter { it.kind != EntryKind.NO_DATA }.map { line(it, report.showTimes) }
+        val lines = report.timeline.filter { it.kind != EntryKind.NO_DATA }.map { line(it, report.showTimes, report.isWeekly) }
         val body = fit(lines, budget)
         return (head + body + tail).let { if (it.length <= MAX_CHARS) it else it.take(MAX_CHARS - ELLIPSIS.length) + ELLIPSIS }
     }
@@ -52,9 +52,10 @@ object CaptionBuilder {
         return sb.toString().trimEnd()
     }
 
-    private fun line(e: TimelineEntry, showTimes: Boolean): String {
-        val label = when (e.kind) {
-            EntryKind.PHONE -> "Phone " + Formatters.duration(e.durationMs)
+    private fun line(e: TimelineEntry, showTimes: Boolean, weekly: Boolean): String {
+        val label = when {
+            weekly -> e.title
+            e.kind == EntryKind.PHONE -> "Phone " + Formatters.duration(e.durationMs)
             else -> e.title
         }
         return if (showTimes) IndiaTime.timeShort(e.startMs) + "-" + IndiaTime.timeShort(e.endMs) + " " + label

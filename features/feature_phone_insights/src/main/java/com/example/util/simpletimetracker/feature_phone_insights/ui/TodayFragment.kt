@@ -5,6 +5,7 @@ import android.widget.LinearLayout
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
@@ -13,7 +14,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.report.ReportLo
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportSettings
 import com.example.util.simpletimetracker.feature_phone_insights.report.Redactor
 
-data class TodayData(val report: DayReport, val missingSetup: Int)
+data class TodayData(val report: DayReport, val missingSetup: Int, val revoked: List<FeatureFlag> = emptyList())
 
 /** The Today tab: the day so far as a timeline (apps, timers, places, gaps), updated whenever it is opened. */
 class TodayFragment : ScreenFragment<TodayData>() {
@@ -25,12 +26,19 @@ class TodayFragment : ScreenFragment<TodayData>() {
         val ctx = requireContext().applicationContext
         val report = ReportLoader.load(ctx, ReportLoader.windowFor(nowMs, nowMs), nowMs)
         val missing = FeatureFlags.onboardingMissing(PermissionChecker(ctx)::isGranted).size
-        return TodayData(report, missing)
+        val checker = PermissionChecker(ctx)
+        val gate = com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs.get(ctx).gate
+        // Only features that are on and lost a permission they need: granted items are never mentioned.
+        val revoked = FeatureFlag.values().filter {
+            gate.isEnabled(it) && it.required.isNotEmpty() && !FeatureFlags.isUsable(it, checker::isGranted)
+        }
+        return TodayData(report, missing, revoked)
     }
 
     override fun render(data: TodayData, container: LinearLayout) {
         val host = activity as? PhoneInsightsActivity ?: return
         if (data.missingSetup > 0) setupCard(container, data.missingSetup, host)
+        if (data.missingSetup == 0 && data.revoked.isNotEmpty()) fixCard(container, data.revoked, host)
         val report = Redactor.apply(data.report, ReportSettings())
 
         val hero = ui.card(container)
@@ -59,6 +67,15 @@ class TodayFragment : ScreenFragment<TodayData>() {
         }
         val more = ui.card(container)
         more.addView(ui.textButton("Phone details and charts") { host.open(HomeFragment()) })
+    }
+
+    /** One small, non-blocking notice: a permission was taken away, one tap goes to exactly that page. */
+    private fun fixCard(container: LinearLayout, flags: List<FeatureFlag>, host: PhoneInsightsActivity) {
+        val checker = PermissionChecker(requireContext())
+        val first = flags.first()
+        val item = first.required.firstOrNull { !checker.isGranted(it) } ?: return
+        val body = ui.card(container, "Needs a permission", flags.joinToString(", ") { it.title } + " stopped because a permission was turned off.")
+        body.addView(ui.textButton("Fix") { host.openStep(PermissionStepFragment.of(item, first)) })
     }
 
     private fun setupCard(container: LinearLayout, missing: Int, host: PhoneInsightsActivity) {

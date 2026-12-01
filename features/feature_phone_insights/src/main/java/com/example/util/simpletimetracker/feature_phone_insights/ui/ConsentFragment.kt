@@ -144,14 +144,8 @@ class ConsentFragment : Fragment() {
         CollectWorker.schedule(ctx)
         // Every feature starts on, so the guided pages ask for the permissions of whatever is still switched on.
         val host = activity as PhoneInsightsActivity
-        val prefs = InsightsPrefs.get(ctx)
-        val queue = FeatureFlags.consentQueue(prefs.gate.enabledFlags(), PermissionChecker(ctx)::isGranted)
-        if (queue.isNotEmpty()) {
-            // Usage access first (with the 2-tap guide when Android restricts it), then one page per remaining permission.
-            host.replaceRoot(PermissionStepFragment.of(queue.first(), root = true, express = ExpressPlan(queue.drop(1), 1, queue.size)))
-            return
-        }
-        host.replaceRoot(ReadyFragment())
+        // One automatic chain: runtime permissions in one request, then the Settings pages one after another.
+        host.replaceRoot(SetupChainFragment())
     }
 
     companion object {

@@ -5,7 +5,12 @@ import com.example.util.simpletimetracker.feature_phone_insights.collector.Insig
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
+import com.example.util.simpletimetracker.feature_phone_insights.domain.AppSlice
+import com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FocusResult
+import com.example.util.simpletimetracker.feature_phone_insights.domain.Timeline
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimelineEntry
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FocusCalculator
 import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import com.example.util.simpletimetracker.feature_phone_insights.domain.NamedSpan
@@ -26,6 +31,46 @@ data class ReportWindow(val dayStartMs: Long, val isToday: Boolean)
 object ReportLoader {
 
     private const val DAY_MS = 86_400_000L
+    private const val WEEK_DAYS = 7
+    private const val TOP_APPS_PER_DAY = 3
+
+    /** Last 7 Sutra days ending today (4 AM IST boundaries): one row per day plus the apps of the whole week. */
+    suspend fun loadWeek(context: Context, nowMs: Long = System.currentTimeMillis()): DayReport {
+        val today = IndiaTime.startOfDay(nowMs)
+        val first = IndiaTime.startOfDay(IndiaTime.toLocalDate(today).minusDays((WEEK_DAYS - 1).toLong()))
+        val days = (0 until WEEK_DAYS).map { i ->
+            val start = IndiaTime.startOfDay(IndiaTime.toLocalDate(first).plusDays(i.toLong()))
+            load(context, ReportWindow(start, start == today), nowMs)
+        }
+        val entries = days.map { day ->
+            TimelineEntry(
+                kind = EntryKind.PHONE,
+                startMs = day.fromMs,
+                endMs = day.fromMs + day.screenMs,
+                title = IndiaTime.date(day.fromMs),
+                apps = day.apps.take(TOP_APPS_PER_DAY).map { AppSlice(it.packageName, it.name, it.totalMs, it.category) },
+            )
+        }
+        val merged = (days.flatMap { it.apps } + days.flatMap { it.alsoOpened })
+            .groupBy { it.packageName }
+            .map { (_, list) -> list.first().copy(totalMs = list.sumOf { it.totalMs }, opens = list.sumOf { it.opens }) }
+        val title = "Week \u2014 " + IndiaTime.date(first) + " to " + IndiaTime.date(today)
+        return DayReportBuilder.build(
+            DayReportParams(
+                title = title,
+                updatedText = "Updated " + IndiaTime.timeShort(nowMs),
+                fromMs = first,
+                toMs = nowMs,
+                screenMs = days.sumOf { it.screenMs },
+                unlocks = days.sumOf { it.unlocks },
+                focus = FocusResult(days.sumOf { it.focus.stretches }, days.sumOf { it.focus.totalMs }),
+                timeline = Timeline(entries, 0L),
+                apps = merged,
+                isWeekly = true,
+                trackedMsOverride = days.sumOf { it.trackedMs },
+            ),
+        )
+    }
 
     fun windowFor(ms: Long, nowMs: Long): ReportWindow {
         val start = IndiaTime.startOfDay(ms)

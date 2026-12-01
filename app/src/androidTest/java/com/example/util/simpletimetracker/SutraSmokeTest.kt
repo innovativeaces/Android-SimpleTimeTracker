@@ -85,6 +85,8 @@ class SutraSmokeTest {
             // The dashboard stays in front: no permission page is opened without a tap.
             assertEquals(true, scenario.state.isAtLeast(Lifecycle.State.RESUMED))
             onView(withText(label("pi_nav_settings"))).check(matches(isDisplayed()))
+            // Consent given and nothing left to ask: the first screen is Today, not a setup page.
+            onView(withText(label("pi_nav_today"))).check(matches(isDisplayed()))
         }
     }
 

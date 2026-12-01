@@ -118,7 +118,7 @@ object DayReportPages {
         if (!report.hidden.isEmpty) rows += noteRow(report.hidden.text, pal)
         val entries = report.timeline
         if (entries.isNotEmpty()) {
-            rows += sectionRow("Timeline", pal, keepWithNext = true)
+            rows += sectionRow(if (report.isWeekly) "Day by day" else "Timeline", pal, keepWithNext = true)
             entries.forEach { rows += entryRow(it, report.showTimes, pal) }
         }
         if (report.apps.isNotEmpty()) {

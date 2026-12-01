@@ -75,6 +75,12 @@ class PhoneInsightsActivity : AppCompatActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             if (!InsightsPrefs.get(appContext).hasConsent) return@launch
             CollectWorker.schedule(appContext)
+            // A feature starts by itself as soon as its permission is present. Never asks, never shows a page.
+            val checker = com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker(appContext)
+            val gate = InsightsPrefs.get(appContext).gate
+            com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag.values()
+                .filter { gate.isEnabled(it) && FeatureFlags.isUsable(it, checker::isGranted) }
+                .forEach { runCatching { com.example.util.simpletimetracker.feature_phone_insights.FeatureController.apply(appContext, it, true) } }
             // Runs on app open too, so numbers are fresh without waiting for the 15 minute job.
             runCatching { InsightsCollection.runAll(appContext) }
             PlaceTrackingService.ensureRunning(appContext)
@@ -163,7 +169,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
             is TodayFragment -> navBar.show(SutraNavBar.TODAY)
             is ReportTabFragment -> navBar.show(SutraNavBar.REPORT)
             is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
-            is ScreenFragment<*>, is ReadyFragment, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
+            is ScreenFragment<*>, is ReadyFragment, is SetupChainFragment, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
             else -> Unit
         }
     }

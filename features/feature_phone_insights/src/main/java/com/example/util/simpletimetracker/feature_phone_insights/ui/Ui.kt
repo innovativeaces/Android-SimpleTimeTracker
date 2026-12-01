@@ -298,13 +298,13 @@ class Ui(val context: Context) {
     }
 
     /** "Step 2 of 4" with a thin segmented bar, for the guided setup. Light text: it sits on the hero gradient. */
-    fun stepBar(step: Int, total: Int): View {
+    fun stepBar(step: Int, total: Int, label: String = "Step"): View {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             layoutParams = lp()
         }
-        box.addView(text("Step $step of $total", CAPTION, bold = true, color = Color.WHITE))
+        box.addView(text("$label $step of $total", CAPTION, bold = true, color = Color.WHITE))
         box.addView(spacer(SPACE_1 * 2))
         val bar = LinearLayout(context).apply { gravity = Gravity.CENTER }
         repeat(total) { index ->

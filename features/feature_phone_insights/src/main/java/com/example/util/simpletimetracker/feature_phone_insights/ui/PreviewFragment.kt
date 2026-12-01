@@ -53,6 +53,7 @@ class PreviewFragment : ScreenFragment<DayReport>() {
     }
 
     override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): DayReport {
+        if (arguments?.getBoolean(ARG_WEEK) == true) return ReportLoader.loadWeek(requireContext().applicationContext, nowMs)
         val day = arguments?.getLong(ARG_DAY_START) ?: 0L
         val window = ReportLoader.windowFor(if (day == 0L) nowMs else day, nowMs)
         return ReportLoader.load(requireContext().applicationContext, window, nowMs)
@@ -255,7 +256,8 @@ class PreviewFragment : ScreenFragment<DayReport>() {
             val caption = CaptionBuilder.build(report)
             ReportShare.copyCaption(appCtx, caption)
             status("Caption copied. Pick the chat in WhatsApp and tap Send.")
-            InsightsPrefs.get(appCtx).lastSharedDayStartMs = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.startOfDay(day)
+            // A weekly report never silences the daily reminder.
+            if (!report.isWeekly) InsightsPrefs.get(appCtx).lastSharedDayStartMs = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.startOfDay(day)
             try {
                 startActivity(ReportShare.shareIntent(appCtx, files, caption))
             } catch (e: android.content.ActivityNotFoundException) {
@@ -289,6 +291,7 @@ class PreviewFragment : ScreenFragment<DayReport>() {
 
     companion object {
         private const val ARG_DAY_START = "day_start"
+        private const val ARG_WEEK = "week"
         private const val TITLE_MAX = 80
         private const val DEBOUNCE_MS = 150L
         private const val PREVIEW_DIVISOR = 3
@@ -300,6 +303,9 @@ class PreviewFragment : ScreenFragment<DayReport>() {
 
         /** Today so far, 4:00 AM to now. */
         fun today() = PreviewFragment()
+
+        /** The last 7 Sutra days ending today. */
+        fun week() = PreviewFragment().apply { arguments = Bundle().apply { putBoolean(ARG_WEEK, true) } }
 
         /** A whole earlier Sutra day. */
         fun day(startMs: Long) = PreviewFragment().apply { arguments = Bundle().apply { putLong(ARG_DAY_START, startMs) } }

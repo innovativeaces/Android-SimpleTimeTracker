@@ -40,6 +40,8 @@ data class DayReport(
     val unaccountedMs: Long,
     val hidden: HiddenSummary = HiddenSummary(0, 0L),
     val showTimes: Boolean = true,
+    /** Last 7 Sutra days: the timeline holds one row per day. */
+    val isWeekly: Boolean = false,
 ) {
     val hasContent: Boolean get() = timeline.any { it.kind != EntryKind.NO_DATA } || apps.isNotEmpty()
 }
@@ -54,6 +56,8 @@ data class DayReportParams(
     val focus: FocusResult,
     val timeline: Timeline,
     val apps: List<DayApp>,
+    val isWeekly: Boolean = false,
+    val trackedMsOverride: Long = 0L,
 )
 
 object DayReportBuilder {
@@ -67,7 +71,7 @@ object DayReportBuilder {
         val categories = sorted.groupBy { it.category }
             .map { (name, list) -> CategoryTotal(name, list.sumOf { it.totalMs }) }
             .sortedByDescending { it.ms }
-        val tracked = p.timeline.entries.filter { it.kind == EntryKind.ACTIVITY }.sumOf { it.durationMs }
+        val tracked = if (p.isWeekly) p.trackedMsOverride else p.timeline.entries.filter { it.kind == EntryKind.ACTIVITY }.sumOf { it.durationMs }
         return DayReport(
             title = p.title,
             updatedText = p.updatedText,
@@ -82,6 +86,7 @@ object DayReportBuilder {
             alsoOpened = short,
             categories = categories,
             unaccountedMs = p.timeline.unaccountedMs,
+            isWeekly = p.isWeekly,
         )
     }
 }

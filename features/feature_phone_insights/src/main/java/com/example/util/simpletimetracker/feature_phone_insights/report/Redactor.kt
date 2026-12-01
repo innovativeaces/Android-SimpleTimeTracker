@@ -55,7 +55,7 @@ object Redactor {
             alsoOpened = also,
             timeline = timeline,
             hidden = HiddenSummary(hiddenApps, hiddenMs),
-            showTimes = !settings.hideTimes,
+            showTimes = !settings.hideTimes && !report.isWeekly,
         )
     }
 
