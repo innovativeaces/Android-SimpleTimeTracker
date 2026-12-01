@@ -20,8 +20,10 @@ class FeatureGateTest {
     private val gate = FeatureGate(MemoryStore())
 
     @Test
-    fun `every heavy feature is on by default`() {
-        FeatureFlag.values().forEach { assertTrue(it.name, gate.isEnabled(it)) }
+    fun `sensitive features start off and data usage starts on`() {
+        assertTrue(gate.isEnabled(FeatureFlag.DATA_USAGE))
+        listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS)
+            .forEach { assertFalse(it.name, gate.isEnabled(it)) }
     }
 
     @Test
@@ -85,13 +87,49 @@ class FeatureGateTest {
     }
 
     @Test
-    fun `wizard only asks for what the enabled features need`() {
-        val base = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags.wizardItems(emptySet())
-        assertEquals(2, base.size)
-        val withSteps = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
-            .wizardItems(setOf(FeatureFlag.STEPS))
-        assertTrue(withSteps.map { it.name }.contains("ACTIVITY_RECOGNITION"))
-        assertFalse(withSteps.map { it.name }.contains("LOCATION"))
+    fun `setup asks for usage access only`() {
+        val none: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { false }
+        val missing = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags.onboardingMissing(none)
+        assertEquals(listOf("USAGE_ACCESS"), missing.map { it.name })
+    }
+
+    @Test
+    fun `places asks location first then the tracking note, never background`() {
+        val flags = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+        val none: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { false }
+        assertEquals("LOCATION", flags.firstStep(FeatureFlag.PLACES, none)?.name)
+        assertEquals("NOTIFICATIONS", flags.nextStep(FeatureFlag.PLACES, FeatureFlag.PLACES.permissions[0], none)?.name)
+        assertNull(flags.nextStep(FeatureFlag.PLACES, FeatureFlag.PLACES.permissions[1], none))
+        assertFalse(FeatureFlag.PLACES.permissions.map { it.name }.contains("BACKGROUND_LOCATION"))
+    }
+
+    @Test
+    fun `steps and activity ask for activity recognition alone`() {
+        listOf(FeatureFlag.STEPS, FeatureFlag.ACTIVITY).forEach {
+            assertEquals(listOf("ACTIVITY_RECOGNITION"), it.permissions.map { p -> p.name })
+        }
+    }
+}
+
+class RestrictedSettingsTest {
+
+    @Test
+    fun `file install on android 13 is likely restricted`() {
+        assertTrue(com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings.isLikelyRestricted(33, 3, null))
+        assertTrue(com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings.isLikelyRestricted(34, 4, 1))
+    }
+
+    @Test
+    fun `store install or older android is not restricted`() {
+        val r = com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings
+        assertFalse(r.isLikelyRestricted(33, 2, null))
+        assertFalse(r.isLikelyRestricted(33, null, null))
+        assertFalse(r.isLikelyRestricted(32, 3, null))
+    }
+
+    @Test
+    fun `app op saying allowed means already unlocked`() {
+        assertFalse(com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings.isLikelyRestricted(33, 3, 0))
     }
 }
 

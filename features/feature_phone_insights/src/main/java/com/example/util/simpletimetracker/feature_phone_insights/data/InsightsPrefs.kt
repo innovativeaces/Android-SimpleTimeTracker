@@ -95,14 +95,32 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getBoolean(KEY_WIZARD_AUTO, false)
         set(value) = prefs.edit().putBoolean(KEY_WIZARD_AUTO, value).apply()
 
+    /** Set once any special access (usage access, notification listener) was really granted: the restriction is lifted. */
+    var restrictedUnlockedConfirmed: Boolean
+        get() = prefs.getBoolean(KEY_UNLOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_UNLOCKED, value).apply()
+
+    /**
+     * One-time step for installs that existed before sensitive features started OFF: a feature the user never chose
+     * and that already works (its permission is granted) keeps running, so an update never silently stops tracking.
+     */
+    fun migrateDefaults(isUsable: (FeatureFlag) -> Boolean) {
+        if (prefs.getBoolean(KEY_DEFAULTS_MIGRATED, false)) return
+        if (hasConsent) {
+            FeatureFlag.values().filter { read(it).enabled == null && !it.defaultEnabled && isUsable(it) }
+                .forEach { write(it, FlagState(enabled = true)) }
+        }
+        prefs.edit().putBoolean(KEY_DEFAULTS_MIGRATED, true).apply()
+    }
+
     /** True once the 2-screen welcome has been seen. */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDED, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDED, value).apply()
 
-    /** Gentle once-a-day reminder. On by default, always switchable off. */
+    /** Gentle once-a-day reminder. Off until the user turns it on (that is also when the notification permission is asked). */
     var reminderEnabled: Boolean
-        get() = prefs.getBoolean(KEY_REMINDER, true)
+        get() = prefs.getBoolean(KEY_REMINDER, false)
         set(value) = prefs.edit().putBoolean(KEY_REMINDER, value).apply()
 
     var reminderHour: Int
@@ -136,6 +154,8 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_REMINDER = "reminder_enabled"
         private const val KEY_REMINDER_HOUR = "reminder_hour"
         private const val KEY_LAND = "open_sutra_first"
+        private const val KEY_UNLOCKED = "restricted_unlocked_confirmed"
+        private const val KEY_DEFAULTS_MIGRATED = "defaults_migrated_v3"
         private const val DEFAULT_REMINDER_HOUR = 19
 
         @Volatile
@@ -143,7 +163,17 @@ class InsightsPrefs(context: Context) : FlagStore {
 
         fun get(context: Context): InsightsPrefs {
             return instance ?: synchronized(this) {
-                instance ?: InsightsPrefs(context).also { instance = it }
+                instance ?: InsightsPrefs(context).also {
+                    instance = it
+                    migrate(context.applicationContext, it)
+                }
+            }
+        }
+
+        private fun migrate(context: Context, prefs: InsightsPrefs) {
+            val checker = com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker(context)
+            prefs.migrateDefaults { flag ->
+                com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags.isUsable(flag, checker::isGranted)
             }
         }
 

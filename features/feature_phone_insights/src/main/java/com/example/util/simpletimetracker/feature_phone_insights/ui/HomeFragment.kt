@@ -10,6 +10,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import android.widget.LinearLayout
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
@@ -86,7 +88,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
             weekVsLastPercent = Formatters.percentChange((thisWeek * HOUR_MS).toLong(), lastWeekTotal),
             categories = categories,
             info = info,
-            missingCount = FeatureFlags.wizardItems(InsightsPrefs.get(ctx).gate.enabledFlags()).count { !PermissionChecker(ctx).isGranted(it) && it.name !in InsightsPrefs.get(ctx).wizardSkipped },
+            missingCount = FeatureFlags.onboardingMissing(PermissionChecker(ctx)::isGranted).size,
             status = TrackingStatus.compute(ctx, nowMs),
             habit = HabitBridge.summary(nowMs, zone),
         )
@@ -95,8 +97,9 @@ class HomeFragment : ScreenFragment<HomeData>() {
     override fun render(data: HomeData, container: LinearLayout) {
         if (data.missingCount > 0) {
             setupBanner(container, data.missingCount)
-            autoOpenWizardOnce()
         }
+        placesPausedCard(container)
+        batteryCard(container, data)
         data.habit?.let { HabitCard.render(ui, container, it, data.now, zone) { openTimers() } }
         hero(container, data)
         if (data.current.apps.isEmpty()) {
@@ -110,12 +113,32 @@ class HomeFragment : ScreenFragment<HomeData>() {
         shortcuts(container)
     }
 
-    /** Right after consent, walk the user through every missing permission once. Never forced again. */
-    private fun autoOpenWizardOnce() {
-        val prefs = InsightsPrefs.get(requireContext())
-        if (prefs.wizardAutoShown || !isAdded || parentFragmentManager.isStateSaved) return
-        prefs.wizardAutoShown = true
-        (activity as? PhoneInsightsActivity)?.open(WizardFragment.autoStart())
+    /** Offered only after usage access is granted and the first dashboard has data. A card, never a popup. */
+    private fun batteryCard(container: LinearLayout, data: HomeData) {
+        val ctx = requireContext()
+        val prefs = InsightsPrefs.get(ctx)
+        val battery = PermissionItem.BATTERY
+        if (data.missingCount > 0 || data.current.apps.isEmpty()) return
+        if (PermissionChecker(ctx).isGranted(battery) || battery.name in prefs.wizardSkipped) return
+        val body = ui.card(container, "Keep Sutra running", "Phones put apps to sleep to save battery, which leaves gaps in your day. One tap fixes it.")
+        body.addView(ui.primaryButton("Continue") { (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(battery)) })
+        body.addView(ui.textButton("Not now") {
+            prefs.wizardSkipped = prefs.wizardSkipped + battery.name
+            refresh()
+        })
+    }
+
+    /** Android can stop Places after a restart or update. Say so and give a one-tap resume. */
+    private fun placesPausedCard(container: LinearLayout) {
+        val ctx = requireContext()
+        val prefs = InsightsPrefs.get(ctx)
+        if (!prefs.hasConsent || prefs.isPaused || !prefs.placesEnabled) return
+        if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION) || PlaceTrackingService.isRunning) return
+        val body = ui.card(container, "Places paused", "Places is not running right now, so no new locations are saved. Resume it to carry on.")
+        body.addView(ui.primaryButton("Resume Places") {
+            PlaceTrackingService.ensureRunning(ctx)
+            view?.postDelayed({ if (isAdded) refresh() }, RESUME_REFRESH_MS)
+        })
     }
 
     private fun openTimers() = (activity as? PhoneInsightsActivity)?.openTimers()
@@ -133,7 +156,9 @@ class HomeFragment : ScreenFragment<HomeData>() {
         row.addView(texts)
         body.addView(row)
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton("Continue setup") { (activity as PhoneInsightsActivity).open(WizardFragment()) })
+        body.addView(ui.primaryButton("Continue setup") {
+            (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
+        })
     }
 
     private fun hero(container: LinearLayout, data: HomeData) {
@@ -290,6 +315,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
 
     private companion object {
         const val DAYS_BACK = 6L
+        const val RESUME_REFRESH_MS = 800L
         const val TOP_APPS = 5
         const val HOUR_MS = 3_600_000f
         const val MIN_MS = 60_000L

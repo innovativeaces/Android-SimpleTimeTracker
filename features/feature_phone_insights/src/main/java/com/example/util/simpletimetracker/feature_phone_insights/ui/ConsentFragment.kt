@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.fragment.app.Fragment
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.R
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
@@ -20,22 +22,22 @@ object ConsentText {
     val tracked = listOf(
         Triple(R.drawable.ic_smartphone_24px, "App usage", "Which apps you open and for how long."),
         Triple(R.drawable.ic_schedule_24px, "Screen time and unlocks", "When the screen is on and how often you unlock."),
-        Triple(R.drawable.ic_data_usage_24px, "Data usage (optional, starts on)", "Mobile and Wi-Fi data used by each app."),
-        Triple(R.drawable.ic_notifications_24px, "Notification counts (optional, starts on)", "How many each app sends. Only the app name and time, never the message."),
+        Triple(R.drawable.ic_data_usage_24px, "Data usage (optional, starts on, no extra permission)", "Mobile and Wi-Fi data used by each app."),
+        Triple(R.drawable.ic_notifications_24px, "Count notifications per app (optional, off until you turn it on)", "How many each app sends. Only the app name and time, never the message."),
         Triple(
             R.drawable.ic_place_24px,
-            "Places (optional, starts on)",
+            "Places (optional, off until you turn it on)",
             "Saves your GPS position on this phone every few minutes and keeps it for about 90 days. " +
                 "Only the time you spend at Home, Office and other places is shown.",
         ),
-        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (optional, starts on)", "Walking, sitting and daily steps."),
-        Triple(R.drawable.ic_place_24px, "Probably-outdoor estimate (optional, starts on)", "A rough guess of time outdoors from signal and movement. It needs Places."),
+        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (optional, off until you turn it on)", "Walking, sitting and daily steps."),
+        Triple(R.drawable.ic_place_24px, "Probably-outdoor estimate (optional, off until you turn it on)", "A rough guess of time outdoors from signal and movement. It needs Places."),
     )
     val promises = listOf(
         "Everything stays on this phone only.",
         "Nothing is sent to iTechFixr or anyone else.",
         "You can pause, export or delete everything at any time.",
-        "The optional extras above start ON. Switch any of them off on this screen before you start, or later in Settings.",
+        "Optional extras start OFF. Sutra asks for a permission only when you switch one on.",
         "You can withdraw by turning tracking off in Settings, or by uninstalling the app.",
     )
 }
@@ -136,11 +138,13 @@ class ConsentFragment : Fragment() {
             consentTimeMs = System.currentTimeMillis()
             consentVersion = InsightsPrefs.CONSENT_VERSION
             isPaused = false
-            // The wizard is shown right now; it must never be forced again later (no surprise permission dialogs).
             wizardAutoShown = true
         }
         CollectWorker.schedule(ctx)
-        (activity as PhoneInsightsActivity).replaceRoot(WizardFragment())
+        // Setup asks for the one core permission only. Everything else is asked later, when a feature is turned on.
+        val host = activity as PhoneInsightsActivity
+        val missing = FeatureFlags.onboardingMissing(PermissionChecker(ctx)::isGranted).firstOrNull()
+        if (missing != null) host.replaceRoot(PermissionStepFragment.of(missing, root = true)) else host.showRoot()
     }
 
     companion object {

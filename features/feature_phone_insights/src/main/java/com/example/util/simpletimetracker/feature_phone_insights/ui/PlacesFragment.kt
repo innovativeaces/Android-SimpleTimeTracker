@@ -90,7 +90,8 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
                 PlaceTrackingService.stop(ctx)
                 refresh()
             } else if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION)) {
-                (activity as PhoneInsightsActivity).open(WizardFragment.focusOn(PermissionItem.LOCATION))
+                prefs.placesEnabled = true
+                (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.LOCATION, FeatureFlag.PLACES))
             } else {
                 prefs.placesEnabled = true
                 PlaceTrackingService.ensureRunning(ctx)

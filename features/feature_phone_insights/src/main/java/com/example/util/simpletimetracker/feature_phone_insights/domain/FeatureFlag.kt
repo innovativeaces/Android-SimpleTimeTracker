@@ -3,20 +3,27 @@ package com.example.util.simpletimetracker.feature_phone_insights.domain
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 
 /**
- * Each heavy feature can be switched off on its own. Every feature is ON by default and
- * the setup wizard asks for the permissions it needs; the user can switch any of them off in Settings.
+ * Each heavy feature can be switched on or off on its own. Features that need a sensitive permission start OFF:
+ * turning one on asks for exactly the permissions it needs, one screen at a time. Data usage reuses Usage Access
+ * (already granted at setup), so it needs nothing extra and starts ON.
+ *
+ * [permissions] are the steps asked, in order, when the switch is turned on. [required] are the ones the feature
+ * cannot work without; the rest (for example the tracking note) only improve it.
  */
 enum class FeatureFlag(
     val title: String,
     val description: String,
     val permissions: List<PermissionItem>,
     val dependsOn: FeatureFlag? = null,
+    val defaultEnabled: Boolean = false,
+    val required: List<PermissionItem> = permissions,
 ) {
     PLACES(
-        "Places",
+        "Places (while using)",
         "Saves where you are every 5 to 10 minutes (more often while moving) to show time at Home, Office and Away. " +
             "Uses some battery. A note stays in your notifications while it runs.",
-        listOf(PermissionItem.NOTIFICATIONS, PermissionItem.LOCATION, PermissionItem.BACKGROUND_LOCATION),
+        listOf(PermissionItem.LOCATION, PermissionItem.NOTIFICATIONS),
+        required = listOf(PermissionItem.LOCATION),
     ),
     ACTIVITY(
         "Activity recognition",
@@ -29,7 +36,7 @@ enum class FeatureFlag(
         listOf(PermissionItem.ACTIVITY_RECOGNITION),
     ),
     NOTIFICATION_COUNTS(
-        "Notification counts",
+        "Count notifications per app",
         "How many notifications each app sends. Only the app name and time are kept, never the message.",
         listOf(PermissionItem.NOTIFICATION_ACCESS),
     ),
@@ -37,6 +44,7 @@ enum class FeatureFlag(
         "Data usage per app",
         "Mobile and Wi-Fi data used by each app, per day.",
         listOf(PermissionItem.USAGE_ACCESS),
+        defaultEnabled = true,
     ),
     OUTDOOR_ESTIMATE(
         "Probably outdoor estimate",
@@ -46,7 +54,7 @@ enum class FeatureFlag(
     ),
 }
 
-/** Saved state of one flag. [enabled] == null means "never chosen", which is the default (on). */
+/** Saved state of one flag. [enabled] == null means "never chosen", which falls back to [FeatureFlag.defaultEnabled]. */
 data class FlagState(
     val enabled: Boolean? = null,
     val failures: Int = 0,

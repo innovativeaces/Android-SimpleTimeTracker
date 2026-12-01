@@ -21,15 +21,21 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 class OnboardingFragment : Fragment() {
 
     private var page = 0
-    private var reminderOn = true
+    private var reminderOn = false
     private lateinit var holder: LinearLayout
 
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { finish() }
+    // Asked at the moment the reminder switch is turned on, never at the end of setup.
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            reminderOn = false
+            if (isAdded) render(animate = false)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         page = savedInstanceState?.getInt(STATE_PAGE) ?: 0
-        reminderOn = savedInstanceState?.getBoolean(STATE_REMINDER) ?: true
+        reminderOn = savedInstanceState?.getBoolean(STATE_REMINDER) ?: false
         Motion.applyScreenTransitions(this)
     }
 
@@ -102,6 +108,7 @@ class OnboardingFragment : Fragment() {
                 setOnCheckedChangeListener { v, checked ->
                     Motion.haptic(v)
                     reminderOn = checked
+                    if (checked && needsNotificationPermission()) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
         )
@@ -143,11 +150,10 @@ class OnboardingFragment : Fragment() {
         return box
     }
 
-    private fun onFinishClicked() {
-        val needsPermission = reminderOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (needsPermission) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else finish()
-    }
+    private fun onFinishClicked() = finish()
+
+    private fun needsNotificationPermission(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun finish() {
         val ctx = requireContext().applicationContext

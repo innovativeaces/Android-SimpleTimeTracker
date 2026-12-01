@@ -64,10 +64,12 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         val privacy = ui.card(container, "Privacy")
         privacy.addView(ui.muted("Everything is stored only on this phone. Nothing is uploaded or shared unless you export a report."))
         privacy.addView(ui.textButton("View consent") { (activity as PhoneInsightsActivity).open(ConsentFragment.readOnly()) })
-        privacy.addView(ui.textButton("Permission setup") { (activity as PhoneInsightsActivity).open(WizardFragment()) })
+        privacy.addView(ui.textButton("Permissions") { (activity as PhoneInsightsActivity).open(PermissionListFragment()) })
         privacy.addView(ui.textButton("Withdraw consent") { confirmWithdraw() })
         privacy.addView(ui.textButton("Delete location and activity data") { deleteTracking() })
         privacy.addView(ui.textButton("Delete all my data") { confirmDelete(withdraw = false) })
+
+        container.addView(RestrictedHelp.card(ui, container))
 
         val about = ui.card(container, "About")
         about.addView(ui.muted("Sutra by iTechFixr. Open-source (GPL-3.0); full licence and credits are in the source repository."))
@@ -79,6 +81,9 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         card.addView(toggle("Daily reminder", data.reminderEnabled) { on ->
             data.reminderEnabled = on
             syncReminder()
+            if (on && !PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATIONS)) {
+                (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(PermissionItem.NOTIFICATIONS))
+            }
         })
         card.addView(ui.muted("One gentle nudge a day, only if you have not tracked anything yet."))
         card.addView(ui.textButton("Reminder time: ${"%02d:00".format(data.reminderHour)}") {

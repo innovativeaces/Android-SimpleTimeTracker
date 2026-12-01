@@ -1,0 +1,342 @@
+package com.example.util.simpletimetracker.feature_phone_insights.ui
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.Fragment
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureController
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+import com.example.util.simpletimetracker.feature_phone_insights.R
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
+
+/**
+ * One permission, one full page: icon, one-line benefit, "Continue" and "Not now".
+ * "Continue" fires exactly ONE system request or opens ONE settings page. Two system prompts are never chained:
+ * a feature that needs a second permission shows it as a new page the user opens with a new tap.
+ *
+ * For Usage Access and notification access on a sideloaded Android 13+ install, a 3-step unlock page comes first,
+ * so the user never meets the greyed-out switch without knowing why.
+ */
+class PermissionStepFragment : Fragment() {
+
+    private lateinit var ui: Ui
+    private lateinit var checker: PermissionChecker
+    private lateinit var holder: LinearLayout
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val item: PermissionItem get() = PermissionItem.valueOf(requireArguments().getString(ARG_ITEM).orEmpty())
+    private val flag: FeatureFlag? get() = requireArguments().getString(ARG_FLAG)?.let(FeatureFlag::valueOf)
+    private val isRoot: Boolean get() = requireArguments().getBoolean(ARG_ROOT)
+
+    /** 0 = normal page, 1..3 = the restricted-settings unlock steps. */
+    private var unlockStep = 0
+    private var awaitingReturn = false
+    private var finished = false
+
+    private val singleRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { onRequestDone() }
+    private val locationRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onRequestDone() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        unlockStep = savedInstanceState?.getInt(STATE_STEP) ?: 0
+        awaitingReturn = savedInstanceState?.getBoolean(STATE_AWAITING) ?: false
+        Motion.applyScreenTransitions(this)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_STEP, unlockStep)
+        outState.putBoolean(STATE_AWAITING, awaitingReturn)
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        ui = Ui(requireContext())
+        checker = PermissionChecker(requireContext())
+        holder = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        return ScrollView(requireContext()).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(holder)
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        if (unlockStep == 0 && checker.needsRestrictedUnlock(item)) unlockStep = 1
+        render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (activity as? PhoneInsightsActivity)?.setScreenTitle("")
+        if (!awaitingReturn) return
+        awaitingReturn = false
+        // Settings can report the new state a moment after the page closes, so look again shortly.
+        handler.postDelayed({ if (isAdded) onReturnedFromSettings() }, RETURN_DELAY_MS)
+    }
+
+    override fun onDestroyView() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroyView()
+    }
+
+    // ---- UI ----
+
+    private fun render() {
+        holder.removeAllViews()
+        holder.addView(hero())
+        val body = ui.card(holder)
+        if (unlockStep > 0) renderUnlock(body) else renderExplainer(body)
+        ui.staggerIn(holder)
+    }
+
+    private fun hero(): View {
+        val box = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(ui.dp(24), ui.dp(Ui.SPACE_3 * 2), ui.dp(24), ui.dp(Ui.SPACE_3 * 2))
+            background = ui.heroGradient().apply {
+                val r = ui.dp(28).toFloat()
+                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
+            }
+        }
+        box.addView(ui.badge(iconFor(item), Color.WHITE, 80))
+        box.addView(ui.spacer(Ui.SPACE_3))
+        val title = if (unlockStep > 0) "Android blocks this for apps installed from a file" else titleFor(item, flag)
+        box.addView(ui.text(title, Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
+        if (unlockStep > 0) {
+            box.addView(ui.spacer(Ui.SPACE_2))
+            box.addView(ui.text("One-time unlock, 3 steps", Ui.BODY, color = Color.argb(215, 255, 255, 255)).apply { gravity = Gravity.CENTER })
+        }
+        return box
+    }
+
+    private fun renderExplainer(body: LinearLayout) {
+        body.addView(ui.text(benefitFor(item, flag), Ui.BODY + 1, bold = true))
+        body.addView(ui.spacer(Ui.SPACE_2))
+        body.addView(ui.muted(item.reason, Ui.BODY))
+        body.addView(ui.spacer(Ui.SPACE_3))
+        body.addView(ui.primaryButton("Continue") { onContinue() })
+        body.addView(ui.textButton("Not now") { onNotNow() })
+        if (checker.isSpecialAccess(item)) {
+            body.addView(ui.textButton("The switch is greyed out?") { unlockStep = 2; render() })
+        }
+    }
+
+    private fun renderUnlock(body: LinearLayout) {
+        body.addView(ui.muted(UNLOCK_INTRO, Ui.BODY))
+        body.addView(ui.spacer(Ui.SPACE_3))
+        UNLOCK_STEPS.forEachIndexed { index, text ->
+            val number = index + 1
+            val active = number == unlockStep
+            val done = number < unlockStep
+            body.addView(
+                ui.text("${if (done) "Done  " else ""}Step $number: ${UNLOCK_TITLES[index]}", Ui.BODY, bold = active, color = if (active) ui.textPrimary else ui.textMuted),
+            )
+            if (active) body.addView(ui.muted(text, Ui.BODY))
+            body.addView(ui.spacer(Ui.SPACE_2))
+        }
+        body.addView(ui.primaryButton(UNLOCK_BUTTONS[unlockStep - 1]) { onUnlockClicked() })
+        body.addView(ui.textButton("Not now") { onNotNow() })
+    }
+
+    // ---- actions ----
+
+    private fun onContinue() {
+        when (item) {
+            PermissionItem.LOCATION -> locationRequest.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            )
+            PermissionItem.NOTIFICATIONS -> requestOne(Manifest.permission.POST_NOTIFICATIONS, Build.VERSION_CODES.TIRAMISU)
+            PermissionItem.ACTIVITY_RECOGNITION -> requestOne(Manifest.permission.ACTIVITY_RECOGNITION, Build.VERSION_CODES.Q)
+            PermissionItem.BACKGROUND_LOCATION -> continueBackgroundLocation()
+            PermissionItem.USAGE_ACCESS, PermissionItem.NOTIFICATION_ACCESS, PermissionItem.BATTERY -> openSettingsPage()
+        }
+    }
+
+    /** Below the Android version that has the permission it is already granted, so just move on. */
+    private fun requestOne(permission: String, sinceSdk: Int) {
+        if (Build.VERSION.SDK_INT < sinceSdk) onRequestDone() else singleRequest.launch(permission)
+    }
+
+    private fun continueBackgroundLocation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Android 11+ has no popup for "All the time": the user picks it on the app's Location page.
+            toast("Choose Permissions, then Location, then Allow all the time.")
+            startFirst(listOf(checker.appDetailsIntent()))
+        } else {
+            requestOne(Manifest.permission.ACCESS_BACKGROUND_LOCATION, Build.VERSION_CODES.Q)
+        }
+    }
+
+    private fun openSettingsPage() {
+        startFirst(checker.settingsChain(item))
+    }
+
+    private fun onUnlockClicked() {
+        when (unlockStep) {
+            1, 3 -> openSettingsPage()
+            else -> startFirst(listOf(checker.appDetailsIntent()))
+        }
+    }
+
+    private fun onReturnedFromSettings() {
+        if (checker.isGranted(item)) {
+            if (checker.isSpecialAccess(item)) checker.confirmUnlocked()
+            complete()
+            return
+        }
+        if (unlockStep in 1..2) {
+            unlockStep += 1
+            render()
+        } else if (unlockStep == 0 && checker.isSpecialAccess(item)) {
+            // Came back without the permission: most likely the switch was greyed out.
+            unlockStep = 2
+            render()
+        } else if (unlockStep == 3) {
+            toast("Still off. Turn the Sutra switch on, then come back.")
+        }
+    }
+
+    private fun onRequestDone() {
+        if (isAdded) complete()
+    }
+
+    private fun onNotNow() {
+        // A feature that cannot work without this permission goes back to OFF, so the switch never lies.
+        val f = flag
+        if (f != null && item in f.required) switchFlagOff(f)
+        close()
+    }
+
+    /** The step is over: start the feature if it can work, offer the next page of the same feature, or close. */
+    private fun complete() {
+        if (finished) return
+        val f = flag
+        if (f != null) {
+            val next = FeatureFlags.nextStep(f, item, checker::isGranted)
+            if (FeatureFlags.isUsable(f, checker::isGranted)) {
+                FeatureController.apply(requireContext().applicationContext, f, true)
+                if (next != null) {
+                    openNext(next, f)
+                    return
+                }
+            } else {
+                switchFlagOff(f)
+            }
+        }
+        close()
+    }
+
+    private fun switchFlagOff(f: FeatureFlag) {
+        InsightsPrefs.get(requireContext()).gate.setEnabled(f, false)
+        FeatureController.apply(requireContext().applicationContext, f, false)
+    }
+
+    private fun openNext(next: PermissionItem, f: FeatureFlag) {
+        finished = true
+        (activity as? PhoneInsightsActivity)?.openStep(of(next, f))
+    }
+
+    private fun close() {
+        finished = true
+        val host = activity as? PhoneInsightsActivity ?: return
+        if (isRoot) host.showRoot() else host.closeSteps()
+    }
+
+    private fun startFirst(chain: List<Intent>) {
+        chain.forEachIndexed { index, intent ->
+            try {
+                startActivity(intent)
+                awaitingReturn = true
+                if (index > 0) toast(checker.fallbackHint(item))
+                return
+            } catch (e: ActivityNotFoundException) {
+                // Page missing on this phone: try the next one.
+            } catch (e: SecurityException) {
+                // Phone maker blocks this page: try the next one.
+            } catch (e: RuntimeException) {
+                // Some builds throw other errors for protected pages.
+            }
+        }
+        toast("Could not open the settings page. Open Settings, Apps, this app, and allow it there.")
+    }
+
+    private fun toast(text: String) {
+        if (isAdded) android.widget.Toast.makeText(requireContext(), text, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    companion object {
+        private const val ARG_ITEM = "item"
+        private const val ARG_FLAG = "flag"
+        private const val ARG_ROOT = "root"
+        private const val STATE_STEP = "unlock_step"
+        private const val STATE_AWAITING = "awaiting"
+        private const val RETURN_DELAY_MS = 350L
+
+        const val UNLOCK_INTRO = "Android blocks this for apps installed from a file. Do these 3 steps once. " +
+            "After that it works like any other app."
+        val UNLOCK_TITLES = listOf("Try the switch", "Unlock", "Turn it on")
+        val UNLOCK_STEPS = listOf(
+            "Open the page, tap the Sutra switch (it says access is denied), then come back here.",
+            "Tap ⋮ (top right) > Allow restricted settings > confirm with your PIN. Then come back here.",
+            "Open the page again and switch Sutra on. We notice it and move on by ourselves.",
+        )
+        val UNLOCK_BUTTONS = listOf("Step 1: Try the switch", "Step 2: Unlock", "Step 3: Turn it on")
+
+        /** [flag] is the feature being switched on (null for setup). [root] replaces the whole screen instead of stacking. */
+        fun of(item: PermissionItem, flag: FeatureFlag? = null, root: Boolean = false) = PermissionStepFragment().apply {
+            arguments = Bundle().apply {
+                putString(ARG_ITEM, item.name)
+                flag?.let { putString(ARG_FLAG, it.name) }
+                putBoolean(ARG_ROOT, root)
+            }
+        }
+
+        fun iconFor(item: PermissionItem): Int = when (item) {
+            PermissionItem.NOTIFICATIONS, PermissionItem.NOTIFICATION_ACCESS -> R.drawable.ic_notifications_24px
+            PermissionItem.LOCATION, PermissionItem.BACKGROUND_LOCATION -> R.drawable.ic_place_24px
+            PermissionItem.ACTIVITY_RECOGNITION -> R.drawable.ic_directions_walk_24px
+            PermissionItem.USAGE_ACCESS -> R.drawable.ic_analytics_24px
+            PermissionItem.BATTERY -> R.drawable.ic_battery_full_24px
+        }
+
+        fun titleFor(item: PermissionItem, flag: FeatureFlag? = null): String = when (item) {
+            PermissionItem.USAGE_ACCESS -> "See your screen time"
+            PermissionItem.NOTIFICATIONS -> if (flag == FeatureFlag.PLACES) "Show the tracking note" else "Allow notifications"
+            PermissionItem.LOCATION -> "Turn on Places"
+            PermissionItem.BACKGROUND_LOCATION -> "Keep Places running in the background"
+            PermissionItem.ACTIVITY_RECOGNITION -> "Count your steps"
+            PermissionItem.BATTERY -> "Keep Sutra running"
+            PermissionItem.NOTIFICATION_ACCESS -> "Count notifications per app"
+        }
+
+        fun benefitFor(item: PermissionItem, flag: FeatureFlag? = null): String = when (item) {
+            PermissionItem.USAGE_ACCESS -> "Sutra reads which apps you used and for how long. This is what powers your dashboard."
+            PermissionItem.NOTIFICATIONS -> if (flag == FeatureFlag.PLACES) {
+                "A small note shows while Places runs, so you always know it is on."
+            } else {
+                "Lets Sutra show your daily reminder."
+            }
+            PermissionItem.LOCATION -> "See how long you spend at Home, Office and other places. Stays on this phone."
+            PermissionItem.BACKGROUND_LOCATION -> "Places keeps working when the app is closed. Choose \"Allow all the time\"."
+            PermissionItem.ACTIVITY_RECOGNITION -> "Counts your steps and tells walking from sitting. Stays on this phone."
+            PermissionItem.BATTERY -> "Stops the phone from putting Sutra to sleep, so your day has no gaps."
+            PermissionItem.NOTIFICATION_ACCESS -> "See which apps send the most notifications. Only the app name and time are kept, never the message."
+        }
+    }
+}

@@ -10,6 +10,8 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import java.time.Instant
 
 data class CategoriesData(val apps: List<AppUsage>, val info: AppInfoProvider)
@@ -112,8 +114,11 @@ class NotificationsFragment : ScreenFragment<NotificationsData>() {
     override fun render(data: NotificationsData, container: LinearLayout) {
         if (!data.listenerOn) {
             val body = ui.card(container, "Turn on notification counts", "Optional. Only the app name and time are saved, never the message.")
-            body.addView(ui.primaryButton("Open settings") {
-                (activity as PhoneInsightsActivity).open(WizardFragment.focusOn(PermissionItem.NOTIFICATION_ACCESS))
+            body.addView(ui.primaryButton("Turn on") {
+                InsightsPrefs.get(requireContext()).gate.setEnabled(FeatureFlag.NOTIFICATION_COUNTS, true)
+                (activity as PhoneInsightsActivity).openStep(
+                    PermissionStepFragment.of(PermissionItem.NOTIFICATION_ACCESS, FeatureFlag.NOTIFICATION_COUNTS),
+                )
             })
         }
         if (data.items.isEmpty()) {

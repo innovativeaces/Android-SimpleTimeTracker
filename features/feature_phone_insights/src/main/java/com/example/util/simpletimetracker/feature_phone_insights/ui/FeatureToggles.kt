@@ -3,12 +3,13 @@ package com.example.util.simpletimetracker.feature_phone_insights.ui
 import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureController
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.google.android.material.switchmaterial.SwitchMaterial
 
-/** One switch per heavy feature. All start on; a feature that keeps failing turns itself off. */
+/** One switch per heavy feature. Sensitive ones start off; turning one on asks for exactly what it needs, one page at a time. */
 object FeatureToggles {
 
     /**
@@ -20,9 +21,9 @@ object FeatureToggles {
         val prefs = InsightsPrefs.get(ctx)
         val gate = prefs.gate
         val card = if (beforeConsent) {
-            ui.card(container, "Choose what Sutra may collect", "All of these start ON so Sutra can show the full picture. Switch off anything you do not want before you tap Start. You can change this any time in Settings.")
+            ui.card(container, "Choose what Sutra may collect", "Only app usage is needed. Everything below is optional and starts OFF (data usage reuses usage access, so it starts on). Nothing asks for a permission until you switch it on here or later in Settings.")
         } else {
-            ui.card(container, "Optional features", "On by default so Sutra can show the full picture. Turn off anything you do not want.")
+            ui.card(container, "Optional features", "Switch one on and Sutra asks for just the permission it needs, on its own page. Turn it off any time.")
         }
         FeatureFlag.values().forEach { flag ->
             val parentOff = flag.dependsOn?.let { !gate.isEnabled(it) } ?: false
@@ -37,19 +38,23 @@ object FeatureToggles {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                     gate.setEnabled(flag, checked)
                     if (!beforeConsent) {
-                        FeatureController.apply(ctx, flag, checked)
-                        val missing = if (checked) firstMissing(ctx, flag) else null
-                        if (missing != null) (fragment.activity as? PhoneInsightsActivity)?.open(WizardFragment.focusOn(missing))
+                        val missing = if (checked) FeatureFlags.firstStep(flag, PermissionChecker(ctx)::isGranted) else null
+                        if (missing != null) {
+                            // The feature starts only after its permission page succeeds.
+                            (fragment.activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(missing, flag))
+                        } else {
+                            FeatureController.apply(ctx, flag, checked)
+                        }
                     }
                     onChanged()
                 }
             }
             card.addView(toggle)
             card.addView(ui.muted(flag.description))
-            val needs = if (!beforeConsent && gate.isEnabled(flag)) firstMissing(ctx, flag) else null
+            val needs = if (!beforeConsent && gate.isEnabled(flag)) firstMissingRequired(ctx, flag) else null
             if (needs != null) {
                 card.addView(ui.textButton("Needs permission - tap to allow") {
-                    (fragment.activity as? PhoneInsightsActivity)?.open(WizardFragment.focusOn(needs))
+                    (fragment.activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(needs, flag))
                 })
             }
             if (gate.wasAutoDisabled(flag)) {
@@ -58,6 +63,6 @@ object FeatureToggles {
         }
     }
 
-    private fun firstMissing(ctx: android.content.Context, flag: FeatureFlag) =
-        flag.permissions.firstOrNull { !PermissionChecker(ctx).isGranted(it) }
+    private fun firstMissingRequired(ctx: android.content.Context, flag: FeatureFlag) =
+        flag.required.firstOrNull { !PermissionChecker(ctx).isGranted(it) }
 }

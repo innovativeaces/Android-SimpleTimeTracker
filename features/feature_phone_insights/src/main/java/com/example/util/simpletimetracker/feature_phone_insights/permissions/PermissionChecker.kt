@@ -12,6 +12,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsNotificationListener
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 
 /** The permissions the feature can use. Every one is optional: the feature works partially without it. */
 enum class PermissionItem(
@@ -20,17 +22,17 @@ enum class PermissionItem(
     val required: Boolean,
 ) {
     NOTIFICATIONS(
-        "Notifications",
+        "Tracking note (notifications)",
         "Lets the app show its small \"tracking is on\" note so you always know what is running.",
         false,
     ),
     LOCATION(
-        "Location while using the app",
+        "Places (while using)",
         "Needed only for Places: it works out how long you spend at Home, Office and other places you save. Precise is best, approximate also works.",
         false,
     ),
     BACKGROUND_LOCATION(
-        "Location all the time",
+        "Places in background",
         "Lets Places keep working when the app is closed. Choose \"Allow all the time\" on the next page.",
         false,
     ),
@@ -50,7 +52,7 @@ enum class PermissionItem(
         false,
     ),
     NOTIFICATION_ACCESS(
-        "Notification counts",
+        "Count notifications per app",
         "Optional. Counts how many notifications each app sends. Only the app name and time are kept, never the message.",
         false,
     ),
@@ -108,10 +110,7 @@ class PermissionChecker(context: Context) {
     }
 
     fun isListenerComponent(): ComponentName {
-        return ComponentName(
-            context.packageName,
-            "com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsNotificationListener",
-        )
+        return ComponentName(context, InsightsNotificationListener::class.java)
     }
 
     // ---- Intents to the right system page ----
@@ -164,15 +163,89 @@ class PermissionChecker(context: Context) {
             .setData(Uri.parse("package:${context.packageName}"))
     }
 
-    /** Runtime permissions the wizard asks for together in a single system request. */
-    fun runtimePermissionsToRequest(): Array<String> {
-        val list = mutableListOf<String>()
-        if (!isGranted(PermissionItem.NOTIFICATIONS)) list += Manifest.permission.POST_NOTIFICATIONS
-        if (!isGranted(PermissionItem.LOCATION)) {
-            list += Manifest.permission.ACCESS_FINE_LOCATION
-            list += Manifest.permission.ACCESS_COARSE_LOCATION
+    // ---- Android 13+ "restricted settings" for apps installed from a file ----
+
+    /** Which special-access pages Android may grey out for a sideloaded app. */
+    fun isSpecialAccess(item: PermissionItem): Boolean =
+        item == PermissionItem.USAGE_ACCESS || item == PermissionItem.NOTIFICATION_ACCESS
+
+    /**
+     * Best guess that Android will block the switch of a special-access page ("App was denied access").
+     * Source of truth is the install source; the hidden app-op is only a best-effort refinement.
+     */
+    fun isLikelyRestricted(): Boolean {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK) return false
+        if (InsightsPrefs.get(context).restrictedUnlockedConfirmed) return false
+        return RestrictedSettings.isLikelyRestricted(
+            sdk = Build.VERSION.SDK_INT,
+            packageSource = installPackageSource(),
+            appOpMode = restrictedAppOpMode(),
+        )
+    }
+
+    private fun installPackageSource(): Int? {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK) return null
+        return try {
+            context.packageManager.getInstallSourceInfo(context.packageName).packageSource
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        } catch (e: RuntimeException) {
+            null
         }
-        if (!isGranted(PermissionItem.ACTIVITY_RECOGNITION)) list += Manifest.permission.ACTIVITY_RECOGNITION
-        return list.toTypedArray()
+    }
+
+    /** The app-op is hidden API. Any failure means "unknown" (null), never a crash. */
+    private fun restrictedAppOpMode(): Int? {
+        return try {
+            val ops = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return null
+            ops.unsafeCheckOpNoThrow(RESTRICTED_SETTINGS_OP, android.os.Process.myUid(), context.packageName)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * True when [item] is not granted yet and Android will probably grey out its switch, so the 3-step unlock
+     * screen must come first. Also remembers once a special access has really been granted: after that the
+     * phone has clearly lifted the restriction.
+     */
+    fun needsRestrictedUnlock(item: PermissionItem): Boolean {
+        if (!isSpecialAccess(item)) return false
+        if (isGranted(item)) {
+            confirmUnlocked()
+            return false
+        }
+        return isLikelyRestricted()
+    }
+
+    fun confirmUnlocked() {
+        val prefs = InsightsPrefs.get(context)
+        if (!prefs.restrictedUnlockedConfirmed) prefs.restrictedUnlockedConfirmed = true
+    }
+
+    private companion object {
+        const val RESTRICTED_SETTINGS_OP = "android:access_restricted_settings"
+    }
+}
+
+/** Pure decision for the restricted-settings detector. */
+object RestrictedSettings {
+
+    const val MIN_SDK = 33
+
+    /** PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE and PACKAGE_SOURCE_DOWNLOADED_FILE (API 33). */
+    private const val SOURCE_LOCAL_FILE = 3
+    private const val SOURCE_DOWNLOADED_FILE = 4
+    private const val MODE_ALLOWED = 0
+
+    /**
+     * [packageSource] null means unknown. [appOpMode] null means the hidden op could not be read.
+     * An install from a file is restricted unless the op says it is already allowed.
+     */
+    fun isLikelyRestricted(sdk: Int, packageSource: Int?, appOpMode: Int?): Boolean {
+        if (sdk < MIN_SDK) return false
+        val fromFile = packageSource == SOURCE_LOCAL_FILE || packageSource == SOURCE_DOWNLOADED_FILE
+        if (!fromFile) return false
+        return appOpMode == null || appOpMode != MODE_ALLOWED
     }
 }
