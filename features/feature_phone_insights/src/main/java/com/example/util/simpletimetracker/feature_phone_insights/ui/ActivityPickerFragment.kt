@@ -98,6 +98,7 @@ class ActivityPickerFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply { marginEnd = ui.dp(12) }
             })
             row.addView(CheckBox(requireContext()).apply {
+                buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
                 text = item.name
                 textSize = Ui.BODY
                 setTextColor(ui.textPrimary)

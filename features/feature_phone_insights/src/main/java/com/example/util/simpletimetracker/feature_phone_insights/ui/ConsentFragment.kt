@@ -117,6 +117,7 @@ class ConsentFragment : Fragment() {
     private fun actions(ui: Ui, column: LinearLayout) {
         val box = ui.card(column)
         val check = MaterialCheckBox(requireContext()).apply {
+                buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
             text = getString(R.string.pi_t_i_understand_and_agree)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
