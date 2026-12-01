@@ -216,6 +216,25 @@ class SutraV142Test : BaseUiTest() {
         blocks.zipWithNext().forEach { (a, b) -> assertTrue("no overlap", a.endMs <= b.startMs) }
     }
 
+    // ---- default activities ----
+
+    @Test
+    fun defaultActivitiesIncludeWashroomLunchAndTeaBreak() {
+        val names = com.example.util.simpletimetracker.sutra.SutraPresets.groups.flatMap { g -> g.activities.map { it.name } }
+        listOf("Washroom / Break", "Lunch", "Tea break", "Break").forEach { assertTrue(it, names.contains(it)) }
+    }
+
+    @Test
+    fun peopleWhoAlreadyHadTheFirstSetGetTheExtrasOnce() {
+        testUtils.addActivity("Meeting")
+        context.getSharedPreferences("sutra_starter", Context.MODE_PRIVATE).edit()
+            .putBoolean("presets_seeded", true).putBoolean("extras_v142", false).commit()
+        val first = runBlocking { HabitBridge.pickerActivities() }.map { it.name }
+        listOf("Washroom / Break", "Lunch", "Tea break").forEach { assertTrue(it, first.contains(it)) }
+        val second = runBlocking { HabitBridge.pickerActivities() }.map { it.name }
+        assertEquals("added only once", first.size, second.size)
+    }
+
     private fun recordNames(): List<String> = runBlocking {
         val now = System.currentTimeMillis()
         HabitBridge.blocks(now - DAY_MS, now).map { it.name }
