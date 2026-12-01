@@ -26,12 +26,12 @@ object ConsentText {
         Triple(R.drawable.ic_timer_24px, "Your timers", "The activities you time in the Timers tab, so the report can show your whole day in order."),
         Triple(
             R.drawable.ic_place_24px,
-            "Places (optional, off until you turn it on)",
+            "Places (on, you can switch it off)",
             "Saves your position on this phone every few minutes and keeps it for the days you choose. " +
                 "Only the time at places you named, like Home and Office, can appear in a report.",
         ),
-        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (optional, off until you turn it on)", "Walking, sitting and daily steps."),
-        Triple(R.drawable.ic_notifications_24px, "Notification counts (optional, off until you turn it on)", "How many each app sends. Only the app name and time, never the message."),
+        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (on, you can switch it off)", "Walking, sitting and daily steps."),
+        Triple(R.drawable.ic_notifications_24px, "Notification counts (on, you can switch it off)", "How many each app sends. Only the app name and time, never the message."),
     )
     val promises = listOf(
         "Everything is stored only on this phone. Sutra has no internet access at all.",

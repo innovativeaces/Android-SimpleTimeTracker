@@ -27,6 +27,9 @@ for mode in light dark; do
 done
 adb shell wm size 1080x2400; adb shell wm density 420; adb shell cmd uimode night no
 
+# The consent page is long: scroll to the bottom so the checkbox and Start button are on screen before tapping them.
+scroll_bottom() { for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 300 250; done; sleep 1; }
+
 # Normal runtime permissions are granted up front in the screenshot job, so the chain starts at the Settings pages.
 grant_runtime() {
   for perm in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACTIVITY_RECOGNITION POST_NOTIFICATIONS; do
@@ -40,7 +43,7 @@ adb shell pm clear $PKG >/dev/null
 adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS ignore || echo "appops op not available on this image"
 launch
 shot "sutra-1-consent-all-on"
-adb shell input swipe 540 1800 540 600 400; sleep 1; shot "sutra-1b-consent-toggles"
+scroll_bottom; shot "sutra-1b-consent-toggles-and-start"
 $TAP "I understand and agree"
 $TAP "Start" exact
 grant_runtime
@@ -65,6 +68,7 @@ for mode in light dark; do
   $TAP "Next" exact; shot "setup-$mode-2-welcome-2"
   $TAP "Skip" exact || $TAP "go" ; sleep 2
   shot "setup-$mode-3-consent-all-on"
+  scroll_bottom; shot "setup-$mode-3b-consent-bottom"
   $TAP "I understand and agree"; $TAP "Start" exact
   sleep 3; shot "setup-$mode-4-granted-goes-straight-on"
   sleep 3
