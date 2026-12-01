@@ -55,7 +55,6 @@ class ChangeRunningRecordTest : BaseUiTest() {
     fun changeRunningRecord() {
         val name1 = "Test1"
         val name2 = "Test2"
-        val firstGoalTime = TimeUnit.MINUTES.toSeconds(10)
         val comment = "comment"
         val tag2 = "Tag2"
         val fullName2 = "$name2 - $tag2"
@@ -65,15 +64,6 @@ class ChangeRunningRecordTest : BaseUiTest() {
             name = name1,
             color = firstColor,
             icon = firstIcon,
-            goals = listOf(
-                RecordTypeGoal(
-                    idData = RecordTypeGoal.IdData.Type(0),
-                    range = RecordTypeGoal.Range.Session,
-                    type = RecordTypeGoal.Type.Duration(firstGoalTime),
-                    subtype = RecordTypeGoal.Subtype.Goal,
-                    daysOfWeek = emptySet(),
-                ),
-            ),
         )
         testUtils.addActivity(name = name2, color = lastColor, text = lastEmoji)
         testUtils.addRecordTag(tag2, name2)
@@ -88,14 +78,12 @@ class ChangeRunningRecordTest : BaseUiTest() {
         )
         var timeStartedPreview = timeStartedTimestamp
             .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
-        val goalString = getString(coreR.string.change_record_type_session_goal_time).lowercase() + " 9$minuteString"
 
         checkRunningRecordDisplayed(
             name = name1,
             color = firstColor,
             icon = firstIcon,
             timeStarted = timeStartedPreview,
-            goalTime = goalString,
             comment = "",
         )
 
@@ -118,7 +106,6 @@ class ChangeRunningRecordTest : BaseUiTest() {
         checkPreviewUpdated(withCardColor(firstColor))
         checkPreviewUpdated(hasDescendant(withTag(firstIcon)))
         checkPreviewUpdated(hasDescendant(withText(timeStartedPreview)))
-        checkPreviewUpdated(hasDescendant(withSubstring(goalString)))
 
         // Change item
         clickOnViewWithText(coreR.string.change_record_type_field)
@@ -530,44 +517,12 @@ class ChangeRunningRecordTest : BaseUiTest() {
         }
     }
 
-    @Test
-    fun statisticsNavigation() {
-        val name = "Test"
-
-        // Add activities
-        testUtils.addActivity(name)
-        Thread.sleep(1000)
-        tryAction { clickOnViewWithText(name) }
-
-        // Check statistics navigation
-        longClickOnView(allOf(isDescendantOfA(withId(changeRecordR.id.viewRunningRecordItem)), withText(name)))
-        clickOnViewWithId(changeRunningRecordR.id.btnChangeRecordStatistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        pressBack()
-        pressBack()
-
-        // From quick actions
-        NavUtils.openRecordsScreen()
-        longClickOnView(allOf(withText(name), isCompletelyDisplayed()))
-        clickOnViewWithText(R.string.shortcut_navigation_statistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-    }
-
     private fun checkAfterTimeAdjustment(timeStarted: String) {
+        val shown = timeStarted.asAppClockTime()
         checkPreviewUpdated(
-            hasDescendant(allOf(withId(changeRecordR.id.tvRunningRecordItemTimeStarted), withText(timeStarted))),
+            hasDescendant(allOf(withId(changeRecordR.id.tvRunningRecordItemTimeStarted), withText(shown))),
         )
-        checkViewIsDisplayed(allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedTime), withSubstring(timeStarted)))
+        checkViewIsDisplayed(allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedTime), withSubstring(shown)))
     }
 
     private fun checkPreviewUpdated(matcher: Matcher<View>) =

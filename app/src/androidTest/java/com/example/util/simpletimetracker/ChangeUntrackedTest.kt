@@ -92,40 +92,6 @@ class ChangeUntrackedTest : BaseUiTest() {
         checkViewIsDisplayed(allOf(withText(coreR.string.untracked_time_name), isCompletelyDisplayed()))
     }
 
-    @Test
-    fun statisticsNavigation() {
-        val name = "Test"
-
-        // Add activities
-        runBlocking { prefsInteractor.setShowUntrackedInRecords(true) }
-        testUtils.addActivity(name)
-        val yesterday = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
-        testUtils.addRecord(typeName = name, timeStarted = yesterday, timeEnded = yesterday)
-
-        // Check statistics navigation
-        NavUtils.openRecordsScreen()
-        clickOnView(allOf(withText(coreR.string.untracked_time_name), isCompletelyDisplayed()))
-        clickOnViewWithId(changeRecordR.id.btnChangeRecordStatistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(coreR.string.untracked_time_name)),
-            ),
-        )
-        pressBack()
-        pressBack()
-
-        // From quick actions
-        longClickOnView(allOf(withText(coreR.string.untracked_time_name), isCompletelyDisplayed()))
-        clickOnViewWithText(R.string.shortcut_navigation_statistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(coreR.string.untracked_time_name)),
-            ),
-        )
-    }
-
     private fun checkPreviewUpdated(matcher: Matcher<View>) =
         checkViewIsDisplayed(allOf(withId(changeRecordR.id.previewChangeRecord), matcher))
 }

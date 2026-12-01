@@ -59,7 +59,8 @@ object NavUtils {
     }
 
     fun openSettingsScreen() {
-        onView(withId(mainR.id.mainTabs)).perform(selectTabAtPosition(3))
+        // Tabs are Timers, Records, Settings (statistics and goals are hidden).
+        onView(withId(mainR.id.mainTabs)).perform(selectTabAtPosition(2))
         Thread.sleep(1000)
     }
 

@@ -131,15 +131,10 @@ class AddRecordTypeTest : BaseUiTest() {
         tryAction { clickOnViewWithText(coreR.string.running_records_add_type) }
         closeSoftKeyboard()
 
-        // No goals are added by default
-        openGoals()
-        checkViewDoesNotExist(withId(changeGoalsR.id.containerChangeRecordTypeGoalCard))
-        checkViewIsDisplayed(withText(coreR.string.running_records_add_type))
-        openGoals()
-
-        // Open category chooser
-        clickOnViewWithText(coreR.string.category_hint)
-        checkViewIsDisplayed(withText(coreR.string.categories_record_type_hint))
+        // The editor opens empty, with nothing hidden-feature related on it
+        checkViewIsDisplayed(withText(coreR.string.change_record_type_save))
+        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeArchive))
+        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeStatistics))
     }
 
     @Test

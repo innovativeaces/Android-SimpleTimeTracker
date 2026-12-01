@@ -98,7 +98,10 @@ open class BaseUiTest {
     @get:Rule(order = 3)
     val sutraFirstOffRule: TestRule = object : TestWatcher() {
         override fun starting(description: Description?) {
-            InsightsPrefs.get(ApplicationProvider.getApplicationContext<Context>()).openSutraFirst = false
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            InsightsPrefs.get(context).openSutraFirst = false
+            // No ready-made activities either: the tests start from an empty tracker.
+            context.getSharedPreferences("sutra_starter", Context.MODE_PRIVATE).edit().putBoolean("presets_seeded", true).commit()
         }
     }
 
@@ -134,6 +137,17 @@ open class BaseUiTest {
     val secondString: String by lazy { getString(R.string.time_second) }
 
     val calendar: Calendar = Calendar.getInstance()
+
+    /** The app always shows 12-hour AM/PM clock times. Turns an "HH:mm" test literal into that text; other text is unchanged. */
+    fun String.asAppClockTime(): String {
+        val match = Regex("^([0-9]{2}):([0-9]{2})$").find(this) ?: return this
+        val (hour, minute) = match.destructured
+        val time = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour.toInt())
+            set(Calendar.MINUTE, minute.toInt())
+        }.timeInMillis
+        return timeMapper.formatTime(time = time, useMilitaryTime = false, showSeconds = false)
+    }
 
     init {
         val app = ApplicationProvider.getApplicationContext() as Context

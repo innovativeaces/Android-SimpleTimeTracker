@@ -53,9 +53,9 @@ class ChangeRecordTypeTest : BaseUiTest() {
         longClickOnView(withText(name))
 
         // View is set up
-        checkViewIsDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeArchive))
+        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeArchive))
         checkViewIsDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeDelete))
-        checkViewIsDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeStatistics))
+        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.btnChangeRecordTypeStatistics))
         checkViewIsNotDisplayed(withId(changeRecordTypeR.id.rvChangeRecordTypeColor))
         checkViewIsNotDisplayed(withId(changeRecordTypeR.id.rvIconSelection))
         checkViewIsDisplayed(allOf(withId(changeRecordTypeR.id.etChangeRecordTypeName), withText(name)))
@@ -64,16 +64,6 @@ class ChangeRecordTypeTest : BaseUiTest() {
         checkPreviewUpdated(hasDescendant(withText(name)))
         checkPreviewUpdated(hasDescendant(withCardColor(firstColor)))
         checkPreviewUpdated(hasDescendant(withTag(firstIcon)))
-
-        // Check statistics navigation
-        clickOnViewWithId(changeRecordTypeR.id.btnChangeRecordTypeStatistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        pressBack()
 
         // Change item
         typeTextIntoView(changeRecordTypeR.id.etChangeRecordTypeName, newName)

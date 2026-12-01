@@ -348,38 +348,6 @@ class ChangeRecordTest : BaseUiTest() {
         checkViewDoesNotExist(withText(R.string.types_filter_show_all))
     }
 
-    @Test
-    fun statisticsNavigation() {
-        val name = "Test"
-
-        // Add activities
-        testUtils.addActivity(name)
-        testUtils.addRecord(name)
-
-        // Check statistics navigation
-        NavUtils.openRecordsScreen()
-        clickOnView(allOf(withText(name), isCompletelyDisplayed()))
-        clickOnViewWithId(changeRecordR.id.btnChangeRecordStatistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        pressBack()
-        pressBack()
-
-        // From quick actions
-        longClickOnView(allOf(withText(name), isCompletelyDisplayed()))
-        clickOnViewWithText(R.string.shortcut_navigation_statistics)
-        checkViewIsDisplayed(
-            allOf(
-                withId(statisticsDetailR.id.viewStatisticsDetailItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-    }
-
     private fun checkPreviewUpdated(matcher: Matcher<View>) =
         checkViewIsDisplayed(allOf(withId(changeRecordR.id.previewChangeRecord), matcher))
 }

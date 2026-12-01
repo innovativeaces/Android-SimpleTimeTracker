@@ -38,22 +38,12 @@ class StartRecordTest : BaseUiTest() {
     fun startRecord() {
         val name = "Test1"
         val newName = "Test2"
-        val firstGoalTime = TimeUnit.MINUTES.toSeconds(10)
 
         // Add activities
         testUtils.addActivity(
             name = name,
             color = firstColor,
             icon = firstIcon,
-            goals = listOf(
-                RecordTypeGoal(
-                    idData = RecordTypeGoal.IdData.Type(0),
-                    range = RecordTypeGoal.Range.Session,
-                    type = RecordTypeGoal.Type.Duration(firstGoalTime),
-                    subtype = RecordTypeGoal.Subtype.Goal,
-                    daysOfWeek = emptySet(),
-                ),
-            ),
         )
         testUtils.addActivity(name = newName, color = lastColor, icon = lastIcon)
         Thread.sleep(1000)
@@ -63,7 +53,6 @@ class StartRecordTest : BaseUiTest() {
 
         var currentTime = System.currentTimeMillis()
         var timeStarted = timeMapper.formatTime(time = currentTime, useMilitaryTime = false, showSeconds = false)
-        val goalString = getString(coreR.string.change_record_type_session_goal_time).lowercase() + " 9$minuteString"
         checkViewIsDisplayed(
             allOf(
                 withId(baseR.id.viewRunningRecordItem),
@@ -71,7 +60,6 @@ class StartRecordTest : BaseUiTest() {
                 hasDescendant(withText(name)),
                 hasDescendant(withTag(firstIcon)),
                 hasDescendant(withText(timeStarted)),
-                hasDescendant(withSubstring(goalString)),
             ),
         )
 

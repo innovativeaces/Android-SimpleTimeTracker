@@ -784,20 +784,22 @@ class AddRecordTest : BaseUiTest() {
         timeEndedField: String = timeEnded,
         duration: String,
     ) {
+        val shownStarted = timeStarted.asAppClockTime()
+        val shownEnded = timeEnded.asAppClockTime()
         checkPreviewUpdated(
-            hasDescendant(allOf(withId(changeRecordR.id.tvRecordItemTimeStarted), withText(timeStarted))),
+            hasDescendant(allOf(withId(changeRecordR.id.tvRecordItemTimeStarted), withText(shownStarted))),
         )
         checkPreviewUpdated(
-            hasDescendant(allOf(withId(changeRecordR.id.tvRecordItemTimeFinished), withText(timeEnded))),
+            hasDescendant(allOf(withId(changeRecordR.id.tvRecordItemTimeFinished), withText(shownEnded))),
         )
         checkPreviewUpdated(
             hasDescendant(allOf(withId(changeRecordR.id.tvRecordItemDuration), withText(duration))),
         )
         checkViewIsDisplayed(
-            allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedTime), withSubstring(timeStartedField)),
+            allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedTime), withSubstring(timeStartedField.asAppClockTime())),
         )
         checkViewIsDisplayed(
-            allOf(withId(changeRecordR.id.tvChangeRecordTimeEndedTime), withSubstring(timeEndedField)),
+            allOf(withId(changeRecordR.id.tvChangeRecordTimeEndedTime), withSubstring(timeEndedField.asAppClockTime())),
         )
     }
 

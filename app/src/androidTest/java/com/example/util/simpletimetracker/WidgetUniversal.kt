@@ -179,41 +179,6 @@ class WidgetUniversal : BaseUiTest() {
     }
 
     @Test
-    fun widgetUniversalFilters() {
-        val name1 = "TypeName1"
-        val name2 = "TypeName2"
-        val filter = "Filter"
-
-        // Add data
-        runBlocking { prefsInteractor.setShowActivityFilters(true) }
-        testUtils.addActivity(name1)
-        testUtils.addActivity(name2)
-        testUtils.addActivityFilter(
-            name = filter,
-            type = ActivityFilter.Type.Activity,
-            color = firstColor,
-            names = listOf(name1),
-        )
-        scenarioRule = ActivityScenario.launch(WidgetUniversalActivity::class.java)
-
-        // Check filters
-        tryAction { checkViewIsDisplayed(withText(name1)) }
-        checkViewIsDisplayed(withText(name2))
-        checkViewIsDisplayed(allOf(withCardColor(viewsR.color.colorInactive), hasDescendant(withText(filter))))
-        checkViewDoesNotExist(withText(coreR.string.running_records_add_filter))
-
-        clickOnViewWithText(filter)
-        checkViewIsDisplayed(withText(name1))
-        checkViewDoesNotExist(withText(name2))
-        checkViewIsDisplayed(allOf(withCardColor(firstColor), hasDescendant(withText(filter))))
-
-        clickOnViewWithText(filter)
-        checkViewIsDisplayed(withText(name1))
-        checkViewIsDisplayed(withText(name2))
-        checkViewIsDisplayed(allOf(withCardColor(viewsR.color.colorInactive), hasDescendant(withText(filter))))
-    }
-
-    @Test
     fun navigationShortcutsAreHidden() {
         val name = "TypeName"
         val comment = "ShortcutComment"

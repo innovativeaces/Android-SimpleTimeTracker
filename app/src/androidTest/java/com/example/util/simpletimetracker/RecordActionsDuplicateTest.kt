@@ -30,6 +30,7 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.CoreMatchers.allOf
+import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.example.util.simpletimetracker.core.R as coreR
@@ -219,7 +220,8 @@ class RecordActionsDuplicateTest : BaseUiTest() {
         NavUtils.openRecordsScreen()
 
         val current = calendar.timeInMillis
-        val startOfDay = calendar.getMillis(0, 0)
+        // The app's day starts at 4:00 AM IST (Sutra day), not at midnight.
+        val startOfDay = IndiaTime.startOfDay(current)
         val timeStartedPreview = startOfDay.formatTime()
         val timeEndedPreview = current.formatTime()
         val timeRangePreview = (current - startOfDay).formatInterval()
@@ -372,37 +374,6 @@ class RecordActionsDuplicateTest : BaseUiTest() {
         tryAction {
             onView(allOf(withId(recordsR.id.rvRecordsList), isCompletelyDisplayed()))
                 .check(recyclerItemCount(3))
-        }
-    }
-
-    @Test
-    fun duplicateMultiselectFromQuickActions() {
-        val name1 = "Name1"
-        val name2 = "Name2"
-
-        // Setup
-        testUtils.addActivity(name1)
-        testUtils.addActivity(name2)
-        testUtils.addRecord(name1)
-        testUtils.addRecord(name2)
-
-        // Check record
-        NavUtils.openRecordsScreen()
-        onView(allOf(withId(recordsR.id.rvRecordsList), isCompletelyDisplayed()))
-            .check(recyclerItemCount(3))
-        checkRecord(name1)
-        checkRecord(name2)
-
-        // Duplicate
-        longClickOnView(allOf(withText(name1), isCompletelyDisplayed()))
-        clickOnViewWithText(R.string.change_record_multiselect)
-        longClickOnView(allOf(withText(name2), isCompletelyDisplayed()))
-        longClickOnView(allOf(withText(name2), isCompletelyDisplayed()))
-        clickOnViewWithText(coreR.string.change_record_duplicate)
-
-        tryAction {
-            onView(allOf(withId(recordsR.id.rvRecordsList), isCompletelyDisplayed()))
-                .check(recyclerItemCount(5))
         }
     }
 

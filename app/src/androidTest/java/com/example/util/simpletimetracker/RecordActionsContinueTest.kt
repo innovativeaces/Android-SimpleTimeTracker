@@ -26,6 +26,7 @@ import com.example.util.simpletimetracker.utils.withTag
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.CoreMatchers.allOf
+import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Calendar
@@ -98,7 +99,8 @@ class RecordActionsContinueTest : BaseUiTest() {
 
         // Setup
         val current = calendar.timeInMillis
-        val startOfDay = calendar.getMillis(0, 0)
+        // The app's day starts at 4:00 AM IST (Sutra day), not at midnight.
+        val startOfDay = IndiaTime.startOfDay(current)
         val timeStartedPreview = startOfDay.formatTime()
         val timeEndedPreview = current.formatTime()
         val timeRangePreview = (current - startOfDay).formatInterval()

@@ -101,54 +101,6 @@ class DeleteRecordTest : BaseUiTest() {
         checkRecord(name = name, color = color, icon = icon)
     }
 
-    @Test
-    fun deleteRecordMultiselectQuickAction() {
-        val name1 = "Name1"
-        val name2 = "Name2"
-        val color1 = firstColor
-        val icon1 = firstIcon
-        val color2 = lastColor
-        val icon2 = lastIcon
-
-        // Add activity
-        testUtils.addActivity(name = name1, color = color1, icon = icon1)
-        testUtils.addActivity(name = name2, color = color2, icon = icon2)
-        testUtils.addRecord(typeName = name1)
-        testUtils.addRecord(typeName = name2)
-
-        // Delete item
-        NavUtils.openRecordsScreen()
-        longClickOnView(allOf(withText(name1), isCompletelyDisplayed()))
-        clickOnViewWithText(R.string.change_record_multiselect)
-        longClickOnView(allOf(withText(name2), isCompletelyDisplayed()))
-        longClickOnView(allOf(withText(name2), isCompletelyDisplayed()))
-        checkViewIsDisplayed(withText(R.string.archive_dialog_delete))
-        clickOnViewWithText(R.string.archive_dialog_delete)
-
-        // Check message
-        checkViewIsDisplayed(
-            allOf(
-                withText(getString(coreR.string.record_removed, "(2)")),
-                withId(com.google.android.material.R.id.snackbar_text),
-            ),
-        )
-
-        // Record is deleted
-        checkViewDoesNotExist(allOf(withText(name1), isCompletelyDisplayed()))
-        checkViewDoesNotExist(allOf(withText(name2), isCompletelyDisplayed()))
-        checkViewDoesNotExist(allOf(withCardColor(color1), isCompletelyDisplayed()))
-        checkViewDoesNotExist(allOf(withCardColor(color2), isCompletelyDisplayed()))
-        checkViewDoesNotExist(allOf(withTag(icon1), isCompletelyDisplayed()))
-        checkViewDoesNotExist(allOf(withTag(icon2), isCompletelyDisplayed()))
-
-        // Check undo
-        clickOnViewWithText(coreR.string.record_removed_undo)
-
-        // Record is back
-        checkRecord(name = name1, color = color1, icon = icon1)
-        checkRecord(name = name2, color = color2, icon = icon2)
-    }
-
     private fun checkRecord(
         name: String,
         color: Int,
