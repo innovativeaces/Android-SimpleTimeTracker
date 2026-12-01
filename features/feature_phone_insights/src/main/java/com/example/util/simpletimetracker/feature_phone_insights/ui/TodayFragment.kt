@@ -64,11 +64,11 @@ class TodayFragment : ScreenFragment<TodayData>() {
         }
 
         val timeline = ui.card(container, "Timeline", "Timers, phone use, places and gaps, in order")
-        if (!report.hasContent) {
+        val state = data.offPhone
+        val gaps = if (state == null) emptyList() else OffPhone.gaps(data.report.timeline, data.report.fromMs, state.nowMs)
+        if (!report.hasContent && gaps.isEmpty()) {
             ui.emptyState(timeline, R.drawable.ic_smartphone_24px, "Nothing recorded yet today. Use your phone and it will appear here.")
         } else {
-            val state = data.offPhone
-            val gaps = if (state == null) emptyList() else OffPhone.gaps(data.report.timeline, data.report.fromMs, state.nowMs)
             val rows: List<Pair<Long, Any>> = (report.timeline.map { it.startMs to (it as Any) } + gaps.map { it.startMs to (it as Any) }).sortedBy { it.first }
             rows.forEachIndexed { index, (_, item) ->
                 if (index > 0) timeline.addView(ui.divider())

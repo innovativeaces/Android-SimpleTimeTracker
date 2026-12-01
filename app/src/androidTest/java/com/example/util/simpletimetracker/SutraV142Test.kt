@@ -199,7 +199,8 @@ class SutraV142Test : BaseUiTest() {
 
     @Test
     fun savingOverAnExistingRecordIsTrimmedNotOverlapped() {
-        val now = System.currentTimeMillis()
+        // Records are stored in whole seconds.
+        val now = System.currentTimeMillis() / 1000 * 1000
         testUtils.addActivity("Meeting")
         testUtils.addActivity("Lunch")
         testUtils.addRecord("Meeting", timeStarted = now - 3 * HOUR_MS, timeEnded = now - 2 * HOUR_MS)

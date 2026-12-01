@@ -564,40 +564,8 @@ class SettingsTest : BaseUiTest() {
             ),
         )
         checkViewDoesNotExist(withId(R.id.viewRunningRecordItem))
-        // Retroactive
+        // (Retroactive tracking is not part of Sutra, so its checks are gone.)
         NavUtils.openSettingsScreen()
-        scrollSettingsRecyclerToText(coreR.string.settings_retroactive_tracking_mode)
-        clickOnSettingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode)
-        checkCheckboxIsChecked(settingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode))
-        NavUtils.openRunningRecordsScreen()
-        // Untracked
-        clickOnView(withText(R.string.untracked_time_name))
-        checkViewDoesNotExist(withText(R.string.duration_dialog_save))
-        longClickOnView(withText(R.string.untracked_time_name))
-        checkViewIsDisplayed(withText(R.string.duration_dialog_save))
-        pressBack()
-        // Last record
-        clickOnView(
-            allOf(
-                withId(R.id.viewRecordItem),
-                hasDescendant(withText(name)),
-                isCompletelyDisplayed(),
-            ),
-        )
-        checkViewDoesNotExist(withText(R.string.duration_dialog_save))
-        longClickOnView(
-            allOf(
-                withId(R.id.viewRecordItem),
-                hasDescendant(withText(name)),
-                isCompletelyDisplayed(),
-            ),
-        )
-        checkViewIsDisplayed(withText(R.string.duration_dialog_save))
-        pressBack()
-        NavUtils.openSettingsScreen()
-        scrollSettingsRecyclerToText(coreR.string.settings_retroactive_tracking_mode)
-        clickOnSettingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode)
-        checkCheckboxIsNotChecked(settingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode))
 
         // Check enabled
         scrollSettingsRecyclerToText(coreR.string.settings_start_timer_by_long_click)
@@ -649,41 +617,6 @@ class SettingsTest : BaseUiTest() {
             ),
         )
         checkViewDoesNotExist(withId(R.id.viewRunningRecordItem))
-        // Retroactive
-        NavUtils.openSettingsScreen()
-        scrollSettingsRecyclerToText(coreR.string.settings_retroactive_tracking_mode)
-        clickOnSettingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode)
-        checkCheckboxIsChecked(settingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode))
-        NavUtils.openRunningRecordsScreen()
-        // Untracked
-        longClickOnView(withText(R.string.untracked_time_name))
-        checkViewDoesNotExist(withText(R.string.duration_dialog_save))
-        clickOnView(withText(R.string.untracked_time_name))
-        checkViewIsDisplayed(withText(R.string.duration_dialog_save))
-        pressBack()
-        // Last record
-        longClickOnView(
-            allOf(
-                withId(R.id.viewRecordItem),
-                hasDescendant(withText(name)),
-                isCompletelyDisplayed(),
-            ),
-        )
-        checkViewDoesNotExist(withText(R.string.duration_dialog_save))
-        Thread.sleep(500)
-        clickOnView(
-            allOf(
-                withId(R.id.viewRecordItem),
-                hasDescendant(withText(name)),
-                isCompletelyDisplayed(),
-            ),
-        )
-        checkViewIsDisplayed(withText(R.string.duration_dialog_save))
-        pressBack()
-        NavUtils.openSettingsScreen()
-        scrollSettingsRecyclerToText(coreR.string.settings_retroactive_tracking_mode)
-        clickOnSettingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode)
-        checkCheckboxIsNotChecked(settingsCheckboxBesideText(coreR.string.settings_retroactive_tracking_mode))
     }
 
     private fun openReminderOptions(reminderTitleResId: Int) {

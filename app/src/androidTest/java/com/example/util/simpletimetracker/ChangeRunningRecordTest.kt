@@ -255,6 +255,7 @@ class ChangeRunningRecordTest : BaseUiTest() {
         val hourStarted = 0
         val minutesStarted = 0
 
+        Thread.sleep(1000)
         tryAction { clickOnViewWithText(name) }
         longClickOnView(allOf(isDescendantOfA(withId(changeRecordR.id.viewRunningRecordItem)), withText(name)))
         clickOnViewWithId(changeRecordR.id.fieldChangeRecordTimeStarted)

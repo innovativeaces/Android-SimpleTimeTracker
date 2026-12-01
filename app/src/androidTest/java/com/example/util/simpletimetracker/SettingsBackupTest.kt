@@ -78,6 +78,13 @@ import com.example.util.simpletimetracker.test.R as testR
 @RunWith(AndroidJUnit4::class)
 class SettingsBackupTest : BaseUiTest() {
 
+    // The expected times in this file were written for a UTC+3 phone (the backup holds absolute timestamps).
+    // The rule in BaseUiTest restores the zone after the test.
+    @org.junit.Before
+    fun backupTimeZone() {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT+03:00"))
+    }
+
     // TODO shortcuts, tag values.
     @Test
     fun restore23() {

@@ -60,6 +60,7 @@ class MainScreenEmptyTest : BaseUiTest() {
         checkViewIsDisplayed(withText(coreR.string.running_records_empty))
 
         // Start timer
+        Thread.sleep(1000)
         clickOnViewWithText(name)
         checkViewDoesNotExist(withText(coreR.string.running_records_empty))
         clickOnView(allOf(isDescendantOfA(withId(baseR.id.viewRunningRecordItem)), withText(name)))
