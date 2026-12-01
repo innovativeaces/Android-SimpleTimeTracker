@@ -31,9 +31,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Run tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
