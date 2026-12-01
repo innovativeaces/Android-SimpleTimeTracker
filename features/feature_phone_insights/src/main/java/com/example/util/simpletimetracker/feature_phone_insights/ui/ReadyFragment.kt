@@ -12,7 +12,7 @@ import androidx.fragment.app.Fragment
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 
-/** Last setup step: Sutra is recording. Pick activities in Timers, then go to Today. */
+/** Last setup step: Sutra is recording. Pick activities, then go to Today. */
 class ReadyFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,10 +38,10 @@ class ReadyFragment : Fragment() {
         hero.addView(ui.text("Sutra is recording", Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
         column.addView(hero)
         val body = ui.card(column)
-        body.addView(ui.text("Your phone use is now recorded on this phone only. Open Timers and pick the activities you do " +
+        body.addView(ui.text("Your phone use is now recorded on this phone only. Choose the activities you do " +
             "(Office Work, Study, Gym). Then Today shows your whole day in order, and you can share it on WhatsApp.", Ui.BODY + 1))
         body.addView(ui.spacer(Ui.SPACE_3))
-        body.addView(ui.primaryButton("Pick my activities") { finish { it.openTimers() } })
+        body.addView(ui.primaryButton("Pick my activities") { finish { it.replaceRoot(ActivityPickerFragment()) } })
         body.addView(ui.textButton("Go to Today") { finish { it.showRoot() } })
         return ScrollView(requireContext()).apply { addView(column) }
     }

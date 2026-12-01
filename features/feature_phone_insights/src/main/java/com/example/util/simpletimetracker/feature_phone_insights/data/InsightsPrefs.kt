@@ -154,6 +154,11 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getBoolean(KEY_EXPRESS_OFFERED, false)
         set(value) = prefs.edit().putBoolean(KEY_EXPRESS_OFFERED, value).apply()
 
+    /** True once the setup "pick activities" step has been completed or skipped. */
+    var activitiesPicked: Boolean
+        get() = prefs.getBoolean(KEY_ACTIVITIES_PICKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ACTIVITIES_PICKED, value).apply()
+
     /** True once the 2-screen welcome has been seen. */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDED, false)
@@ -215,6 +220,7 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val FILE_NAME = "phone_insights_prefs"
         private const val KEY_CONSENT_TIME = "consent_time"
         private const val KEY_CONSENT_VERSION = "consent_version"
+        private const val KEY_ACTIVITIES_PICKED = "activities_picked"
         private const val KEY_PAUSED = "paused"
         private const val KEY_PAUSE_START = "pause_start"
         private const val KEY_NO_DATA = "no_data_log"

@@ -50,6 +50,8 @@ grant_runtime
 shot "sutra-2-chain-setup-progress"
 sleep 3; shot "sutra-2a-system-page-opened-by-chain"
 for n in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 4; shot "sutra-2b-chain-after-back-$n"; done
+shot "sutra-2c-activity-picker"
+$TAP "Keep these"; sleep 2
 shot "sutra-3-today-after-chain"
 
 # Sutra flow 2 (light and dark): every grant already present, so there is no setup page at all, then every main screen.
@@ -70,7 +72,9 @@ for mode in light dark; do
   shot "setup-$mode-3-consent-all-on"
   scroll_bottom; shot "setup-$mode-3b-consent-bottom"
   $TAP "I understand and agree"; $TAP "Start" exact
-  sleep 3; shot "setup-$mode-4-granted-goes-straight-on"
+  sleep 5; shot "setup-$mode-4-activity-picker"
+  adb shell input swipe 540 1700 540 700 300; sleep 1; shot "setup-$mode-4b-activity-picker-scrolled"
+  $TAP "Keep these"
   sleep 3
   shot "main-$mode-1-today"
   $TAP "Preview and share report"

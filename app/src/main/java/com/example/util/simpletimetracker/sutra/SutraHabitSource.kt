@@ -13,6 +13,7 @@ import com.example.util.simpletimetracker.domain.recordType.interactor.RecordTyp
 import com.example.util.simpletimetracker.feature_phone_insights.domain.TimerBlock
 import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitDataSource
 import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitSpan
+import com.example.util.simpletimetracker.feature_phone_insights.habit.PickerActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -26,6 +27,7 @@ class SutraHabitSource @Inject constructor(
     private val colorMapper: AppColorMapper,
     private val recordRepo: RecordRepo,
     private val runningRecordRepo: RunningRecordRepo,
+    private val starter: SutraStarter,
 ) : HabitDataSource {
 
     override suspend fun spans(fromMs: Long, toMs: Long): List<HabitSpan> = withContext(Dispatchers.IO) {
@@ -70,5 +72,16 @@ class SutraHabitSource @Inject constructor(
         recordRepo.getFromRange(Range(0L, beforeMs))
             .filter { it.timeEnded < beforeMs }
             .forEach { recordRepo.remove(it.id) }
+    }
+
+    override suspend fun pickerActivities(): List<PickerActivity> = withContext(Dispatchers.IO) {
+        // The ready-made set is added once on the very first run; make sure it is there before listing.
+        starter.seedIfFirstRun()
+        recordTypeInteractor.getAll().filterNot { it.hidden }
+            .map { PickerActivity(it.id, it.name, colorMapper.mapToColorInt(it.color)) }
+    }
+
+    override suspend fun removeActivities(ids: List<Long>) = withContext(Dispatchers.IO) {
+        ids.forEach { recordTypeInteractor.remove(it) }
     }
 }

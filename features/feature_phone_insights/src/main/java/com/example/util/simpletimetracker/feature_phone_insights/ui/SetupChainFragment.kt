@@ -84,7 +84,7 @@ class SetupChainFragment : Fragment() {
             startReadyFeatures()
             InsightsPrefs.get(requireContext().applicationContext).onboardingDone = true
             finished = true
-            handler.post { (activity as? PhoneInsightsActivity)?.showRoot() }
+            handler.post { afterSetup() }
             return
         }
         drawProgress()
@@ -252,6 +252,12 @@ class SetupChainFragment : Fragment() {
             .forEach { FeatureController.apply(ctx, it, true) }
     }
 
+    /** First setup ends on the activity picker; later runs go straight to Today. */
+    private fun afterSetup() {
+        val host = activity as? PhoneInsightsActivity ?: return
+        if (InsightsPrefs.get(requireContext().applicationContext).activitiesPicked) host.showRoot() else host.replaceRoot(ActivityPickerFragment())
+    }
+
     private fun finishSetup() {
         if (finished) return
         finished = true
@@ -274,7 +280,7 @@ class SetupChainFragment : Fragment() {
             badge.scaleY = 0f
             badge.animate().scaleX(1f).scaleY(1f).setDuration(SUCCESS_MS).setInterpolator(OvershootInterpolator()).start()
         }
-        handler.postDelayed({ (activity as? PhoneInsightsActivity)?.showRoot() }, SUCCESS_HOLD_MS)
+        handler.postDelayed({ afterSetup() }, SUCCESS_HOLD_MS)
     }
 
     private companion object {

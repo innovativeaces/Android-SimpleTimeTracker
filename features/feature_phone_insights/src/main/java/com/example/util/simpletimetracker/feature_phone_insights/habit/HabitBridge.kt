@@ -2,6 +2,9 @@ package com.example.util.simpletimetracker.feature_phone_insights.habit
 
 import com.example.util.simpletimetracker.feature_phone_insights.domain.TimerBlock
 
+/** One activity in the setup picker. */
+data class PickerActivity(val id: Long, val name: String, val colorArgb: Int)
+
 /** Gives Sutra read access to the time tracker's records without a code dependency on the tracker. */
 interface HabitDataSource {
     /** Tracked blocks between the two times, including a timer that is still running. Called off the main thread. */
@@ -15,6 +18,12 @@ interface HabitDataSource {
 
     /** Removes finished timer records that ended before [beforeMs]. Running timers are never touched. Retention uses this. */
     suspend fun deleteTimerRecordsBefore(beforeMs: Long)
+
+    /** Activities the person can keep or drop during setup. Makes sure the ready-made set exists first. */
+    suspend fun pickerActivities(): List<PickerActivity>
+
+    /** Removes the given activities (and their records). Only used by the setup picker. */
+    suspend fun removeActivities(ids: List<Long>)
 }
 
 object HabitBridge {
@@ -69,6 +78,30 @@ object HabitBridge {
         val source = runCatching { provider?.invoke() }.getOrNull() ?: return false
         return try {
             source.deleteTimerRecordsBefore(beforeMs)
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun pickerActivities(): List<PickerActivity> {
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return emptyList()
+        return try {
+            source.pickerActivities()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun removeActivities(ids: List<Long>): Boolean {
+        if (ids.isEmpty()) return true
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return false
+        return try {
+            source.removeActivities(ids)
             true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

@@ -169,7 +169,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
             is TodayFragment -> navBar.show(SutraNavBar.TODAY)
             is ReportTabFragment -> navBar.show(SutraNavBar.REPORT)
             is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
-            is ScreenFragment<*>, is ReadyFragment, is SetupChainFragment, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
+            is ScreenFragment<*>, is ReadyFragment, is ActivityPickerFragment, is SetupChainFragment, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
             else -> Unit
         }
     }
