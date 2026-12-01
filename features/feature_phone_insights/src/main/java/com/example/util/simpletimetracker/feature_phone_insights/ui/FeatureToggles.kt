@@ -28,7 +28,7 @@ object FeatureToggles {
         FeatureFlag.values().forEach { flag ->
             val parentOff = flag.dependsOn?.let { !gate.isEnabled(it) } ?: false
             val toggle = SwitchMaterial(ctx).apply {
-        Ui(context).tintSwitch(this)
+                Ui(context).tintSwitch(this)
                 text = flag.title
                 textSize = Ui.BODY
                 setTextColor(ui.textPrimary)
@@ -54,9 +54,11 @@ object FeatureToggles {
             card.addView(ui.muted(flag.description))
             val needs = if (!beforeConsent && gate.isEnabled(flag)) firstMissingRequired(ctx, flag) else null
             if (needs != null) {
-                card.addView(ui.textButton("Needs permission - tap to allow") {
-                    (fragment.activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(needs, flag))
-                })
+                card.addView(
+                    ui.textButton("Needs permission - tap to allow") {
+                        (fragment.activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(needs, flag))
+                    },
+                )
             }
             if (gate.wasAutoDisabled(flag)) {
                 card.addView(ui.muted("Turned off automatically after repeated errors. You can try again."))

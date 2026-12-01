@@ -14,8 +14,6 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpli
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneId
 
 /** Per-app mobile and Wi-Fi bytes per day, from the OS network statistics. */
 class NetworkUsageCollector(context: Context) {
@@ -28,7 +26,7 @@ class NetworkUsageCollector(context: Context) {
         val manager = appContext.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             ?: return@withContext
         val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
-                val today = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(nowMs)
+        val today = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(nowMs)
         val rows = mutableListOf<DataUsageRow>()
         val since = InsightsPrefs.get(appContext).dataSinceMs
         for (offset in 0 until days) {

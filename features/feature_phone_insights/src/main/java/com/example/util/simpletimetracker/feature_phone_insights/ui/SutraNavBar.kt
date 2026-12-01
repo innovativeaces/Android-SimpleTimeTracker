@@ -58,11 +58,13 @@ class SutraNavBar(
             addView(ui.icon(icon, ICON_DP, ui.textMuted))
         }
         row.addView(pill)
-        row.addView(ui.text(activity.getString(label), Ui.CAPTION, bold = true, color = ui.textMuted).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER
-        })
+        row.addView(
+            ui.text(activity.getString(label), Ui.CAPTION, bold = true, color = ui.textMuted).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER
+            },
+        )
         ui.makeTappable(row, onClick)
         items += row
         return row

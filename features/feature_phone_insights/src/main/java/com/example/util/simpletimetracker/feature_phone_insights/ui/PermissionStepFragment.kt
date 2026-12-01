@@ -148,7 +148,12 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) getString(R.string.pi_t_i_understand_continue) else continueLabel()) { onContinue() })
         body.addView(ui.textButton(if (isExpress) getString(R.string.pi_t_skip_this_one) else getString(R.string.pi_t_not_now)) { onNotNow() })
         if (checker.isSpecialAccess(item)) {
-            body.addView(ui.textButton(getString(R.string.pi_t_the_switch_is_greyed_out)) { unlockStep = 2; render() })
+            body.addView(
+                ui.textButton(getString(R.string.pi_t_the_switch_is_greyed_out)) {
+                    unlockStep = 2
+                    render()
+                },
+            )
         }
     }
 

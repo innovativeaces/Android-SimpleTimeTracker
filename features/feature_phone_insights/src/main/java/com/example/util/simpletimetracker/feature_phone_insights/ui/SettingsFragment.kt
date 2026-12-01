@@ -31,7 +31,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         habitCard(container, data)
         val tracking = ui.card(container, getString(R.string.pi_t_tracking))
         val pause = SwitchMaterial(ctx).apply {
-        Ui(context).tintSwitch(this)
+            Ui(context).tintSwitch(this)
             text = getString(R.string.pi_t_pause_tracking)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
@@ -52,15 +52,17 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         val row = LinearLayout(ctx)
         RETENTION_OPTIONS.forEach { days ->
             val active = data.retentionDays == days
-            row.addView(ui.textButton(if (days == 365) "1 year" else "$days days") {
-                data.retentionDays = days
-                refresh()
-            }.apply {
-                if (active) {
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(ui.accent)
-                    setTextColor(ui.onAccent)
-                }
-            })
+            row.addView(
+                ui.textButton(if (days == 365) "1 year" else "$days days") {
+                    data.retentionDays = days
+                    refresh()
+                }.apply {
+                    if (active) {
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(ui.accent)
+                        setTextColor(ui.onAccent)
+                    }
+                },
+            )
         }
         keep.addView(row)
         keep.addView(ui.muted(getString(R.string.pi_t_older_data_is_removed_automatically)))
@@ -83,27 +85,33 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
     private fun habitCard(container: LinearLayout, data: InsightsPrefs) {
         val ctx = requireContext()
         val card = ui.card(container, "Report reminder")
-        card.addView(toggle("Remind me to share my report", data.reminderEnabled) { on ->
-            data.reminderEnabled = on
-            syncReminder()
-            if (on && !PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATIONS)) {
-                (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(PermissionItem.NOTIFICATIONS))
-            }
-        })
-        card.addView(ui.muted("One reminder a day. It stays silent once today's report has been shared."))
-        card.addView(toggle("Daily recap", data.recapEnabled) { on ->
-            data.recapEnabled = on
-            syncReminder()
-        })
-        card.addView(ui.muted("A short summary of your day, shown on this phone only: " + recapTimeText(data) + "."))
-        card.addView(ui.textButton("Reminder time: " + reminderTimeText(data)) {
-            android.app.TimePickerDialog(ctx, { _, hour, minute ->
-                data.reminderHour = hour
-                data.reminderMinute = minute
+        card.addView(
+            toggle("Remind me to share my report", data.reminderEnabled) { on ->
+                data.reminderEnabled = on
                 syncReminder()
-                refresh()
-            }, data.reminderHour, data.reminderMinute, false).show()
-        })
+                if (on && !PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATIONS)) {
+                    (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(PermissionItem.NOTIFICATIONS))
+                }
+            },
+        )
+        card.addView(ui.muted("One reminder a day. It stays silent once today's report has been shared."))
+        card.addView(
+            toggle("Daily recap", data.recapEnabled) { on ->
+                data.recapEnabled = on
+                syncReminder()
+            },
+        )
+        card.addView(ui.muted("A short summary of your day, shown on this phone only: " + recapTimeText(data) + "."))
+        card.addView(
+            ui.textButton("Reminder time: " + reminderTimeText(data)) {
+                android.app.TimePickerDialog(ctx, { _, hour, minute ->
+                    data.reminderHour = hour
+                    data.reminderMinute = minute
+                    syncReminder()
+                    refresh()
+                }, data.reminderHour, data.reminderMinute, false).show()
+            },
+        )
     }
 
     private fun reminderTimeText(data: InsightsPrefs): String {

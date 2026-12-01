@@ -8,11 +8,7 @@ import com.example.util.simpletimetracker.feature_settings.api.SettingsBlock
 import com.example.util.simpletimetracker.feature_settings.mapper.SettingsMapper
 import com.example.util.simpletimetracker.feature_settings.viewData.AutomaticSaveIntervalViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsBottomViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCollapseViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsHintViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsSelectorViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsSpinnerViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsTextColor
 import com.example.util.simpletimetracker.feature_settings.views.SettingsTextViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsTopViewData

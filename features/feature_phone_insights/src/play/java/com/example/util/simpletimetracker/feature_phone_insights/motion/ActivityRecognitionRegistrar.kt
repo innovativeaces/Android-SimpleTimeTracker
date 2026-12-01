@@ -15,7 +15,7 @@ import com.google.android.gms.location.DetectedActivity
 /** Play build: Activity Recognition Transition API (still, walking, running, cycling, vehicle). */
 object ActivityRecognitionRegistrar {
 
-    const val isSupported = true
+    const val IS_SUPPORTED = true
 
     private val trackedTypes = listOf(
         DetectedActivity.STILL,

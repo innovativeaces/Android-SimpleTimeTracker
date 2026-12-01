@@ -64,7 +64,10 @@ class PermissionListFragment : Fragment() {
         row.addView(ui.badge(PermissionStepFragment.iconFor(item), if (granted) ui.good else ui.accent, 48))
         val texts = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3); marginEnd = ui.dp(Ui.SPACE_2) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                marginStart = ui.dp(Ui.SPACE_3)
+                marginEnd = ui.dp(Ui.SPACE_2)
+            }
         }
         texts.addView(ui.text(item.title + if (item.required) "" else "  (optional)", Ui.BODY, bold = true))
         texts.addView(ui.spacer(Ui.SPACE_1))

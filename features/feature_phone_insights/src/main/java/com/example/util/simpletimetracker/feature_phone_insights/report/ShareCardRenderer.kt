@@ -91,7 +91,10 @@ object ShareCardRenderer {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         text(c, p, "What stands out", PAD.toFloat(), top + 70f, 40f, pal.ink, bold = true)
         var y = top + TITLE_H
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.ink; textSize = 32f }
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = pal.ink
+            textSize = 32f
+        }
         insights.forEach { line ->
             p.color = pal.accent
             c.drawCircle(PAD + 10f, y + 24f, 8f, p)
@@ -165,6 +168,7 @@ object ShareCardRenderer {
     private const val TITLE_H = 120
     private const val ROW_H = 120
     private const val FOOTER_H = 130
+
     /** Memory guard for the long weekly picture only. The daily report uses paged output with no app cap. */
     const val MAX_APPS = 40
     const val ICON_PX = 72

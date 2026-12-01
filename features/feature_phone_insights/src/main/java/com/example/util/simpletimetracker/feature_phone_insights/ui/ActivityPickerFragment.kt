@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge
 import com.example.util.simpletimetracker.feature_phone_insights.habit.PickerActivity
@@ -93,22 +92,26 @@ class ActivityPickerFragment : Fragment() {
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = ui.dp(48)
             }
-            row.addView(View(requireContext()).apply {
-                background = ui.rounded(item.colorArgb or ALPHA_OPAQUE, 6)
-                layoutParams = LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply { marginEnd = ui.dp(12) }
-            })
-            row.addView(CheckBox(requireContext()).apply {
-                buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
-                text = item.name
-                textSize = Ui.BODY
-                setTextColor(ui.textPrimary)
-                isChecked = item.id !in unchecked
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                setOnCheckedChangeListener { v, on ->
-                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                    if (on) unchecked.remove(item.id) else unchecked.add(item.id)
-                }
-            })
+            row.addView(
+                View(requireContext()).apply {
+                    background = ui.rounded(item.colorArgb or ALPHA_OPAQUE, 6)
+                    layoutParams = LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply { marginEnd = ui.dp(12) }
+                },
+            )
+            row.addView(
+                CheckBox(requireContext()).apply {
+                    buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
+                    text = item.name
+                    textSize = Ui.BODY
+                    setTextColor(ui.textPrimary)
+                    isChecked = item.id !in unchecked
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    setOnCheckedChangeListener { v, on ->
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                        if (on) unchecked.remove(item.id) else unchecked.add(item.id)
+                    }
+                },
+            )
             list.addView(row)
         }
         ui.staggerIn(list)

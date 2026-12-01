@@ -77,10 +77,12 @@ object Widgets {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, ui.dp(Ui.SPACE_1 + 2), 0, ui.dp(Ui.SPACE_1 + 2))
         }
-        row.addView(View(ui.context).apply {
-            layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { marginEnd = ui.dp(Ui.SPACE_3) }
-            background = ui.rounded(color, 5)
-        })
+        row.addView(
+            View(ui.context).apply {
+                layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { marginEnd = ui.dp(Ui.SPACE_3) }
+                background = ui.rounded(color, 5)
+            },
+        )
         row.addView(ui.text(name, Ui.BODY).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         row.addView(ui.muted(percent, Ui.BODY).apply { setPadding(0, 0, ui.dp(Ui.SPACE_3), 0) })
         row.addView(ui.text(time, Ui.BODY, bold = true))
@@ -108,9 +110,17 @@ object Widgets {
         info.bindIcon(icon, app.packageName, scope)
         val names = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3); marginEnd = ui.dp(Ui.SPACE_2) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                marginStart = ui.dp(Ui.SPACE_3)
+                marginEnd = ui.dp(Ui.SPACE_2)
+            }
         }
-        names.addView(ui.text(info.label(app.packageName), Ui.BODY, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        names.addView(
+            ui.text(info.label(app.packageName), Ui.BODY, bold = true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            },
+        )
         names.addView(categoryLine(ui, category, "${app.opens} opens"))
         top.addView(icon)
         top.addView(names)
@@ -124,10 +134,15 @@ object Widgets {
 
     private fun categoryLine(ui: Ui, category: AppCategory, extra: String): View {
         val row = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(View(ui.context).apply {
-            layoutParams = LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { marginEnd = ui.dp(6); topMargin = ui.dp(1) }
-            background = ui.rounded(ui.categoryColor(category), 4)
-        })
+        row.addView(
+            View(ui.context).apply {
+                layoutParams = LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply {
+                    marginEnd = ui.dp(6)
+                    topMargin = ui.dp(1)
+                }
+                background = ui.rounded(ui.categoryColor(category), 4)
+            },
+        )
         row.addView(ui.muted("${category.label}  ·  $extra"))
         return row
     }
@@ -152,9 +167,17 @@ object Widgets {
         info.bindIcon(icon, packageName, scope)
         val names = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3); marginEnd = ui.dp(Ui.SPACE_2) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                marginStart = ui.dp(Ui.SPACE_3)
+                marginEnd = ui.dp(Ui.SPACE_2)
+            }
         }
-        names.addView(ui.text(info.label(packageName), Ui.BODY, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        names.addView(
+            ui.text(info.label(packageName), Ui.BODY, bold = true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            },
+        )
         names.addView(ui.muted(secondary))
         row.addView(icon)
         row.addView(names)

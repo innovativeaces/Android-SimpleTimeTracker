@@ -38,8 +38,13 @@ class ReadyFragment : Fragment() {
         hero.addView(ui.text("Sutra is recording", Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
         column.addView(hero)
         val body = ui.card(column)
-        body.addView(ui.text("Your phone use is now recorded on this phone only. Choose the activities you do " +
-            "(Office Work, Study, Gym). Then Today shows your whole day in order, and you can share it on WhatsApp.", Ui.BODY + 1))
+        body.addView(
+            ui.text(
+                "Your phone use is now recorded on this phone only. Choose the activities you do " +
+                    "(Office Work, Study, Gym). Then Today shows your whole day in order, and you can share it on WhatsApp.",
+                Ui.BODY + 1,
+            ),
+        )
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(ui.primaryButton("Pick my activities") { finish { it.replaceRoot(ActivityPickerFragment()) } })
         body.addView(ui.textButton("Go to Today") { finish { it.showRoot() } })

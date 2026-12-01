@@ -13,6 +13,7 @@ import com.example.util.simpletimetracker.utils.checkViewIsDisplayed
 import com.example.util.simpletimetracker.utils.clickOnViewWithId
 import com.example.util.simpletimetracker.utils.clickOnViewWithText
 import com.example.util.simpletimetracker.utils.longClickOnView
+import com.example.util.simpletimetracker.utils.ensureTypeAdditionalFieldsShown
 import com.example.util.simpletimetracker.utils.nestedScrollTo
 import com.example.util.simpletimetracker.utils.tryAction
 import com.example.util.simpletimetracker.utils.typeTextIntoView
@@ -37,6 +38,7 @@ class RecordTypeDefaultDurationTest : BaseUiTest() {
         clickOnViewWithText(R.string.running_records_add_type)
         typeTextIntoView(changeRecordTypeR.id.etChangeRecordTypeName, type1)
         closeSoftKeyboard()
+        ensureTypeAdditionalFieldsShown()
         tryAction { onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo()) }
         checkViewIsDisplayed(
             allOf(

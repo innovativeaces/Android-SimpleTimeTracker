@@ -95,11 +95,13 @@ class PreviewFragment : ScreenFragment<DayReport>() {
         if (suggested.isEmpty()) return
         val card = ui.card(container, "Some apps look personal", suggested.joinToString(", ") { it.name })
         card.addView(ui.muted("Banking, health and similar apps are often better left out of a report."))
-        card.addView(ui.primaryButton("Hide these apps") {
-            suggested.forEach { settings = settings.withVisibility(it.packageName, AppVisibility.HIDE) }
-            changed()
-            rebuildAll()
-        })
+        card.addView(
+            ui.primaryButton("Hide these apps") {
+                suggested.forEach { settings = settings.withVisibility(it.packageName, AppVisibility.HIDE) }
+                changed()
+                rebuildAll()
+            },
+        )
     }
 
     /** Draws the whole screen again from the data already loaded (no new collection), e.g. after "Hide these apps". */
@@ -112,9 +114,24 @@ class PreviewFragment : ScreenFragment<DayReport>() {
 
     private fun hideCard(container: LinearLayout, data: DayReport) {
         val card = ui.card(container, "Choose what to show", "Hidden time still counts in the totals")
-        card.addView(switchRow("Hide clock times", settings.hideTimes) { settings = settings.copy(hideTimes = it); changed() })
-        card.addView(switchRow("Hide places", settings.hidePlaces) { settings = settings.copy(hidePlaces = it); changed() })
-        card.addView(switchRow("Hide notes and tags", settings.hideNotes) { settings = settings.copy(hideNotes = it); changed() })
+        card.addView(
+            switchRow("Hide clock times", settings.hideTimes) {
+                settings = settings.copy(hideTimes = it)
+                changed()
+            },
+        )
+        card.addView(
+            switchRow("Hide places", settings.hidePlaces) {
+                settings = settings.copy(hidePlaces = it)
+                changed()
+            },
+        )
+        card.addView(
+            switchRow("Hide notes and tags", settings.hideNotes) {
+                settings = settings.copy(hideNotes = it)
+                changed()
+            },
+        )
         val activityNames = data.timeline.filter { it.kind == com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind.ACTIVITY }
             .map { it.title }.distinct()
         if (activityNames.isNotEmpty()) {
@@ -132,7 +149,10 @@ class PreviewFragment : ScreenFragment<DayReport>() {
 
     private fun activityAliasRow(name: String): android.view.View {
         val shown = settings.aliasOf(name)
-        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2)) }
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2))
+        }
         row.addView(ui.text(name, Ui.BODY, bold = true))
         row.addView(ui.muted(if (shown == name) "Shown as $name" else "Shown as $shown"))
         ui.makeTappable(row) {
@@ -194,11 +214,13 @@ class PreviewFragment : ScreenFragment<DayReport>() {
             AppVisibility.CATEGORY_ONLY to "Category only",
             AppVisibility.HIDE to "Hide",
         ).forEach { (value, label) ->
-            options.addView(optionChip(label, value == current) {
-                settings = settings.withVisibility(app.packageName, value)
-                fillOptions(options, app)
-                changed()
-            })
+            options.addView(
+                optionChip(label, value == current) {
+                    settings = settings.withVisibility(app.packageName, value)
+                    fillOptions(options, app)
+                    changed()
+                },
+            )
         }
     }
 
@@ -253,9 +275,11 @@ class PreviewFragment : ScreenFragment<DayReport>() {
     private fun showPreparing(box: LinearLayout) {
         keepHeader(box)
         box.addView(ui.muted("Drawing your report pages..."))
-        box.addView(ShimmerView(requireContext(), ui.textPrimary, ui.dp(8).toFloat()).apply {
-            layoutParams = ui.lp(height = ui.dp(PLACEHOLDER_DP))
-        })
+        box.addView(
+            ShimmerView(requireContext(), ui.textPrimary, ui.dp(8).toFloat()).apply {
+                layoutParams = ui.lp(height = ui.dp(PLACEHOLDER_DP))
+            },
+        )
     }
 
     /** Keeps the card title and subtitle (first two children) and drops the old pictures. */
@@ -266,15 +290,17 @@ class PreviewFragment : ScreenFragment<DayReport>() {
     private fun pageView(bitmap: Bitmap, index: Int, count: Int): View {
         val column = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         column.addView(ui.muted("Page ${index + 1} of $count").apply { setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_1)) })
-        column.addView(ImageView(requireContext()).apply {
-            setImageBitmap(bitmap)
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Report page ${index + 1} of $count"
-            layoutParams = LinearLayout.LayoutParams(ui.dp(PAGE_WIDTH_DP), LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { gravity = Gravity.CENTER_HORIZONTAL }
-            background = ui.rounded(ui.backgroundColor, CHIP_RADIUS_DP)
-        })
+        column.addView(
+            ImageView(requireContext()).apply {
+                setImageBitmap(bitmap)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Report page ${index + 1} of $count"
+                layoutParams = LinearLayout.LayoutParams(ui.dp(PAGE_WIDTH_DP), LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { gravity = Gravity.CENTER_HORIZONTAL }
+                background = ui.rounded(ui.backgroundColor, CHIP_RADIUS_DP)
+            },
+        )
         return column
     }
 
@@ -318,7 +344,10 @@ class PreviewFragment : ScreenFragment<DayReport>() {
             val ok = withContext(Dispatchers.IO) {
                 val pages = ReportShare.renderPages(appCtx, report, isDark)
                 try {
-                    appCtx.contentResolver.openOutputStream(uri)?.use { ReportShare.writePdf(pages, it); true } ?: false
+                    appCtx.contentResolver.openOutputStream(uri)?.use {
+                        ReportShare.writePdf(pages, it)
+                        true
+                    } ?: false
                 } catch (e: java.io.IOException) {
                     false
                 } finally {

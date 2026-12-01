@@ -158,7 +158,12 @@ object OffPhoneUi {
         startBtn.setOnClickListener { pick(start) { start = it } }
         endBtn.setOnClickListener { pick(end) { end = it } }
         refreshButtons()
-        root.addView(LinearLayout(ui.context).apply { addView(startBtn); addView(endBtn) })
+        root.addView(
+            LinearLayout(ui.context).apply {
+                addView(startBtn)
+                addView(endBtn)
+            },
+        )
         saveAction = {
             val typed = field.findViewWithTag<EditText>(FIELD_TAG).text.toString()
             fragment.viewLifecycleOwner.lifecycleScope.launch {

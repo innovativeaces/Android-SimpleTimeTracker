@@ -9,7 +9,6 @@ import com.example.util.simpletimetracker.feature_base_adapter.dayOfWeek.DayOfWe
 import com.example.util.simpletimetracker.feature_settings.R
 import com.example.util.simpletimetracker.feature_settings.api.SettingsBlock
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxWithRangeViewData.RangeViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsSpinnerEvenViewData
 import com.example.util.simpletimetracker.feature_settings.mapper.SettingsMapper
 import com.example.util.simpletimetracker.feature_settings.viewData.CalendarTypeViewData
 import com.example.util.simpletimetracker.feature_settings.viewData.DaysInCalendarViewData
@@ -18,14 +17,11 @@ import com.example.util.simpletimetracker.feature_settings.viewData.RepeatButton
 import com.example.util.simpletimetracker.feature_settings.viewData.WidgetTransparencyViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsBottomViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxWithButtonViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxWithRangeViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCollapseViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsHintViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsSelectorViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsSpinnerViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsSpinnerWithButtonViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsTextViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsTopViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsWeekdaysViewData
 import com.example.util.simpletimetracker.navigation.params.screen.CardOrderDialogParams

@@ -14,7 +14,9 @@ class RetentionPurgeTest {
         var failing = false
         override suspend fun spans(fromMs: Long, toMs: Long): List<HabitSpan> = emptyList()
         override suspend fun blocks(fromMs: Long, toMs: Long): List<TimerBlock> = emptyList()
-        override suspend fun deleteTimerRecords() { ends.clear() }
+        override suspend fun deleteTimerRecords() {
+            ends.clear()
+        }
         override suspend fun pickerActivities(): List<PickerActivity> = emptyList()
         override suspend fun removeActivities(ids: List<Long>) = Unit
         override suspend fun deleteTimerRecordsBefore(beforeMs: Long) {

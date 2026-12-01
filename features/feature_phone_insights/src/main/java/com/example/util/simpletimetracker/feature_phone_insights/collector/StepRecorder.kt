@@ -16,7 +16,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
-import java.time.ZoneId
 
 /** Turns the since-boot step counter into daily step totals. */
 class StepRecorder(context: Context) {

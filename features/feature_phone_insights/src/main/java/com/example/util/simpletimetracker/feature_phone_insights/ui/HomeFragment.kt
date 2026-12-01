@@ -125,10 +125,12 @@ class HomeFragment : ScreenFragment<HomeData>() {
         if (PermissionChecker(ctx).isGranted(battery) || battery.name in prefs.wizardSkipped) return
         val body = ui.card(container, getString(R.string.pi_t_keep_sutra_running), getString(R.string.pi_t_phones_put_apps_to_sleep_to))
         body.addView(ui.primaryButton(getString(R.string.pi_t_continue)) { (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(battery)) })
-        body.addView(ui.textButton(getString(R.string.pi_t_not_now)) {
-            prefs.wizardSkipped = prefs.wizardSkipped + battery.name
-            refresh()
-        })
+        body.addView(
+            ui.textButton(getString(R.string.pi_t_not_now)) {
+                prefs.wizardSkipped = prefs.wizardSkipped + battery.name
+                refresh()
+            },
+        )
     }
 
     /** Optional shortcut for people who want everything on in one sitting. The quick start stays the default. */
@@ -136,9 +138,11 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val checker = PermissionChecker(requireContext())
         if (data.missingCount > 0 || FeatureFlags.expressPending(checker::isGranted).isEmpty()) return
         val body = ui.card(container, getString(R.string.pi_t_want_full_tracking), getString(R.string.pi_t_places_steps_activity_and_notification_c))
-        body.addView(ui.primaryButton(getString(R.string.pi_t_turn_on_full_tracking)) {
-            (activity as PhoneInsightsActivity).openStep(ExpressIntroFragment.of(root = false))
-        })
+        body.addView(
+            ui.primaryButton(getString(R.string.pi_t_turn_on_full_tracking)) {
+                (activity as PhoneInsightsActivity).openStep(ExpressIntroFragment.of(root = false))
+            },
+        )
     }
 
     /** Android can stop Places after a restart or update. Say so and give a one-tap resume. */
@@ -148,10 +152,12 @@ class HomeFragment : ScreenFragment<HomeData>() {
         if (!prefs.hasConsent || prefs.isPaused || !prefs.placesEnabled) return
         if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION) || PlaceTrackingService.isRunning) return
         val body = ui.card(container, getString(R.string.pi_t_places_paused), getString(R.string.pi_t_places_is_not_running_right_now))
-        body.addView(ui.primaryButton(getString(R.string.pi_t_resume_places)) {
-            PlaceTrackingService.ensureRunning(ctx)
-            view?.postDelayed({ if (isAdded) refresh() }, RESUME_REFRESH_MS)
-        })
+        body.addView(
+            ui.primaryButton(getString(R.string.pi_t_resume_places)) {
+                PlaceTrackingService.ensureRunning(ctx)
+                view?.postDelayed({ if (isAdded) refresh() }, RESUME_REFRESH_MS)
+            },
+        )
     }
 
     /** A feature the safety gate switched off after repeated errors: say so here, with a one-tap way back. */
@@ -196,9 +202,11 @@ class HomeFragment : ScreenFragment<HomeData>() {
         row.addView(texts)
         body.addView(row)
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton(getString(R.string.pi_t_continue_setup)) {
-            (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
-        })
+        body.addView(
+            ui.primaryButton(getString(R.string.pi_t_continue_setup)) {
+                (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
+            },
+        )
     }
 
     private fun hero(container: LinearLayout, data: HomeData) {
@@ -226,12 +234,14 @@ class HomeFragment : ScreenFragment<HomeData>() {
         body.addView(chips)
         body.addView(ui.spacer(Ui.SPACE_3))
         val s = data.current.screen
-        body.addView(Widgets.tileRow(
-            ui,
-            heroTile(getString(R.string.pi_t_unlocks), s.unlocks.toString(), countUpFrom = shownUnlocks),
-            heroTile(getString(R.string.pi_t_first_use), s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
-            heroTile(getString(R.string.pi_t_last_use), s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
-        ))
+        body.addView(
+            Widgets.tileRow(
+                ui,
+                heroTile(getString(R.string.pi_t_unlocks), s.unlocks.toString(), countUpFrom = shownUnlocks),
+                heroTile(getString(R.string.pi_t_first_use), s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
+                heroTile(getString(R.string.pi_t_last_use), s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
+            ),
+        )
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(statusPill(data.status))
         shownUnlocks = s.unlocks.toLong()
@@ -270,9 +280,11 @@ class HomeFragment : ScreenFragment<HomeData>() {
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         val max = data.current.apps.firstOrNull()?.totalMs ?: 1L
         data.current.apps.take(TOP_APPS).forEach { app ->
-            body.addView(Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
-                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
-            })
+            body.addView(
+                Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
+                    (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
+                },
+            )
         }
         body.addView(ui.textButton("See all ${data.current.apps.size} apps") { (activity as PhoneInsightsActivity).open(AppsFragment()) })
     }
@@ -306,9 +318,11 @@ class HomeFragment : ScreenFragment<HomeData>() {
 
     private fun moreFeaturesHint(body: LinearLayout) {
         body.addView(ui.divider())
-        body.addView(ui.text(getString(R.string.pi_t_more_tools), Ui.CAPTION, bold = true, color = ui.accent).apply {
-            setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
-        })
+        body.addView(
+            ui.text(getString(R.string.pi_t_more_tools), Ui.CAPTION, bold = true, color = ui.accent).apply {
+                setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
+            },
+        )
         val gate = InsightsPrefs.get(requireContext()).gate
         val off = FeatureFlag.values().filter { !gate.isEnabled(it) }.joinToString(", ") { it.title.lowercase() }
         body.addView(ui.muted("Switched off: $off. Turn them on in Settings and privacy."))
@@ -321,9 +335,11 @@ class HomeFragment : ScreenFragment<HomeData>() {
         }
         ui.makeTappable(row, onClick)
         row.addView(ui.icon(icon, 24, ui.accent))
-        row.addView(ui.text(title, Ui.BODY, bold = true).apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
-        })
+        row.addView(
+            ui.text(title, Ui.BODY, bold = true).apply {
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
+            },
+        )
         row.addView(ui.muted("›", Ui.TITLE))
         return row
     }

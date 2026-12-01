@@ -10,7 +10,6 @@ import com.example.util.simpletimetracker.core.utils.SHORTCUT_NAVIGATION_STATIST
 import com.example.util.simpletimetracker.domain.extension.orZero
 import com.example.util.simpletimetracker.domain.prefs.interactor.PrefsInteractor
 import com.example.util.simpletimetracker.feature_main.R
-import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 class MainTabsProvider @Inject constructor(

@@ -122,8 +122,11 @@ object HistoryViews {
                 canvas.drawText(dayName(history.firstDayStartMs + d * DAY_MS), 0f, y + cellH * 0.75f, text)
                 for (h in 0 until cols) {
                     val level = UsageHistory.level(history.heat[d][h], maxMs)
-                    cell.color = if (level == 0) ColorUtils.setAlphaComponent(ui.textPrimary, EMPTY_ALPHA)
-                    else ColorUtils.setAlphaComponent(ui.accent, (LEVEL_ALPHA[level] * progress).toInt().coerceAtLeast(EMPTY_ALPHA))
+                    cell.color = if (level == 0) {
+                        ColorUtils.setAlphaComponent(ui.textPrimary, EMPTY_ALPHA)
+                    } else {
+                        ColorUtils.setAlphaComponent(ui.accent, (LEVEL_ALPHA[level] * progress).toInt().coerceAtLeast(EMPTY_ALPHA))
+                    }
                     val x = labelW + h * (cellW + gap)
                     rect.set(x, y, x + cellW, y + cellH)
                     canvas.drawRoundRect(rect, radius, radius, cell)

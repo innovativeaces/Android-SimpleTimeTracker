@@ -41,10 +41,12 @@ object TimelineViews {
         val row = LinearLayout(ui.context).apply {
             setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2))
         }
-        row.addView(View(ui.context).apply {
-            background = ui.rounded(barColor(ui, entry), BAR_DP / 2)
-            layoutParams = LinearLayout.LayoutParams(ui.dp(BAR_DP), LinearLayout.LayoutParams.MATCH_PARENT)
-        })
+        row.addView(
+            View(ui.context).apply {
+                background = ui.rounded(barColor(ui, entry), BAR_DP / 2)
+                layoutParams = LinearLayout.LayoutParams(ui.dp(BAR_DP), LinearLayout.LayoutParams.MATCH_PARENT)
+            },
+        )
         val col = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }

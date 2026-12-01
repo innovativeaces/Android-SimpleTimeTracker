@@ -17,7 +17,7 @@ import com.google.android.gms.location.Priority
  */
 object FusedUpdates {
 
-    const val isSupported = true
+    const val IS_SUPPORTED = true
 
     private const val STILL_INTERVAL_MS = 15 * 60_000L
     private const val MOVING_INTERVAL_MS = 3 * 60_000L

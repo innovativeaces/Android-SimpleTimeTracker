@@ -46,6 +46,9 @@ object HabitBridge {
     @Volatile
     private var provider: (() -> HabitDataSource)? = null
 
+    /** True once the tracker is connected, even when it has no activities yet. */
+    val isConnected: Boolean get() = provider != null
+
     fun install(provider: () -> HabitDataSource) {
         this.provider = provider
     }
@@ -136,9 +139,15 @@ object HabitBridge {
         }
     }
 
-    suspend fun switchTo(typeId: Long): Boolean = guarded(false) { it.switchTo(typeId); true }
+    suspend fun switchTo(typeId: Long): Boolean = guarded(false) {
+        it.switchTo(typeId)
+        true
+    }
 
-    suspend fun stopAll(): Boolean = guarded(false) { it.stopAll(); true }
+    suspend fun stopAll(): Boolean = guarded(false) {
+        it.stopAll()
+        true
+    }
 
     /**
      * Saves [startMs, endMs) as [typeId] without overlapping the manual blocks in [existing]: only the free parts are
@@ -156,7 +165,10 @@ object HabitBridge {
             com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan(it.startMs, if (it.running) nowMs else it.endMs)
         }
         val parts = com.example.util.simpletimetracker.feature_phone_insights.domain.OffPhone.freeParts(wanted, taken)
-        val saved = guarded(false) { source -> parts.forEach { source.saveRecord(typeId, it.startMs, it.endMs) }; true }
+        val saved = guarded(false) { source ->
+            parts.forEach { source.saveRecord(typeId, it.startMs, it.endMs) }
+            true
+        }
         return if (saved) parts else emptyList()
     }
 
@@ -167,7 +179,10 @@ object HabitBridge {
     }
 
     suspend fun updateRecord(recordId: Long, typeId: Long, startMs: Long, endMs: Long): Boolean =
-        guarded(false) { it.updateRecord(recordId, typeId, startMs, endMs); true }
+        guarded(false) {
+            it.updateRecord(recordId, typeId, startMs, endMs)
+            true
+        }
 
     private const val LOOKBACK_DAYS = 60L
     private const val DAY_MS = 86_400_000L

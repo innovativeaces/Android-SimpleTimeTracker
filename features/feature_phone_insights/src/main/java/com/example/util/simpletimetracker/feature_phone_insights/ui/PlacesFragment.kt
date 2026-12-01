@@ -83,21 +83,23 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
         )
         if (data.enabled && data.lastFixMs > 0) body.addView(ui.muted("Last location saved at ${Formatters.time(data.lastFixMs)}"))
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton(if (data.enabled) getString(R.string.pi_t_turn_off) else getString(R.string.pi_t_turn_on)) {
-            val prefs = InsightsPrefs.get(ctx)
-            if (data.enabled) {
-                prefs.placesEnabled = false
-                PlaceTrackingService.stop(ctx)
-                refresh()
-            } else if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION)) {
-                prefs.placesEnabled = true
-                (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.LOCATION, FeatureFlag.PLACES))
-            } else {
-                prefs.placesEnabled = true
-                PlaceTrackingService.ensureRunning(ctx)
-                refresh()
-            }
-        })
+        body.addView(
+            ui.primaryButton(if (data.enabled) getString(R.string.pi_t_turn_off) else getString(R.string.pi_t_turn_on)) {
+                val prefs = InsightsPrefs.get(ctx)
+                if (data.enabled) {
+                    prefs.placesEnabled = false
+                    PlaceTrackingService.stop(ctx)
+                    refresh()
+                } else if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION)) {
+                    prefs.placesEnabled = true
+                    (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.LOCATION, FeatureFlag.PLACES))
+                } else {
+                    prefs.placesEnabled = true
+                    PlaceTrackingService.ensureRunning(ctx)
+                    refresh()
+                }
+            },
+        )
     }
 
     private fun savedPlacesCard(container: LinearLayout, data: PlacesData) {
@@ -105,12 +107,19 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
         data.places.forEach { place ->
             val row = LinearLayout(requireContext()).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             row.addView(ui.icon(R.drawable.ic_place_24px, 24, ui.accent))
-            row.addView(ui.text("${place.name}  ·  ${place.radiusM.toInt()} m", Ui.BODY, bold = true).apply {
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
-            })
-            row.addView(ui.textButton(getString(R.string.pi_t_remove)) {
-                viewLifecycleOwner.lifecycleScope.launch { repo.deletePlace(place); refresh() }
-            })
+            row.addView(
+                ui.text("${place.name}  ·  ${place.radiusM.toInt()} m", Ui.BODY, bold = true).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
+                },
+            )
+            row.addView(
+                ui.textButton(getString(R.string.pi_t_remove)) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        repo.deletePlace(place)
+                        refresh()
+                    }
+                },
+            )
             body.addView(row)
         }
         val quick = LinearLayout(requireContext())
@@ -126,8 +135,16 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(24), ui.dp(Ui.SPACE_2), ui.dp(24), 0)
         }
-        val name = EditText(ctx).apply { hint = getString(R.string.pi_t_name); setText(defaultName); setSingleLine() }
-        val radius = EditText(ctx).apply { hint = getString(R.string.pi_t_radius_in_metres); setText(DEFAULT_RADIUS.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
+        val name = EditText(ctx).apply {
+            hint = getString(R.string.pi_t_name)
+            setText(defaultName)
+            setSingleLine()
+        }
+        val radius = EditText(ctx).apply {
+            hint = getString(R.string.pi_t_radius_in_metres)
+            setText(DEFAULT_RADIUS.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
         form.addView(name)
         form.addView(radius)
         AlertDialog.Builder(ctx)
@@ -197,10 +214,12 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
         }
         data.stays.take(MAX_STAYS).forEachIndexed { i, s ->
             if (i > 0) body.addView(ui.divider())
-            body.addView(Widgets.labelValueRow(
-                ui, "${placeName(data, s.placeId)}  ·  ${Formatters.date(s.startMs)} ${Formatters.time(s.startMs)}-${Formatters.time(s.endMs)}",
-                Formatters.duration(s.durationMs),
-            ))
+            body.addView(
+                Widgets.labelValueRow(
+                    ui, "${placeName(data, s.placeId)}  ·  ${Formatters.date(s.startMs)} ${Formatters.time(s.startMs)}-${Formatters.time(s.endMs)}",
+                    Formatters.duration(s.durationMs),
+                ),
+            )
         }
     }
 

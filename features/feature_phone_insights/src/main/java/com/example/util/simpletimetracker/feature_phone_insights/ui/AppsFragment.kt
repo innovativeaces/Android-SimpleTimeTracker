@@ -40,9 +40,21 @@ class AppsFragment : ScreenFragment<AppsData>() {
         head.addView(ui.muted("${data.apps.size} apps · ${Formatters.duration(data.totalMs)} in total"))
         head.addView(ui.spacer(Ui.SPACE_2))
         val list = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        head.addView(searchField { text -> query = text; shown = PAGE; fill(list, data) })
+        head.addView(
+            searchField { text ->
+                query = text
+                shown = PAGE
+                fill(list, data)
+            },
+        )
         head.addView(ui.spacer(Ui.SPACE_2))
-        head.addView(sortChips { s -> sort = s; shown = PAGE; fill(list, data) })
+        head.addView(
+            sortChips { s ->
+                sort = s
+                shown = PAGE
+                fill(list, data)
+            },
+        )
         val listCard = ui.card(container)
         listCard.setPadding(0, listCard.paddingTop, 0, listCard.paddingBottom)
         listCard.addView(list)
@@ -108,15 +120,19 @@ class AppsFragment : ScreenFragment<AppsData>() {
         val max = data.apps.firstOrNull()?.totalMs ?: 1L
         sorted.take(shown).forEachIndexed { index, app ->
             if (index > 0) list.addView(ui.divider())
-            list.addView(Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
-                (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
-            })
+            list.addView(
+                Widgets.appRow(ui, data.info, viewLifecycleOwner.lifecycleScope, app, max) {
+                    (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName), it)
+                },
+            )
         }
         if (sorted.size > shown) {
-            list.addView(ui.textButton("Show more (${sorted.size - shown} left)") {
-                shown += PAGE
-                fill(list, data)
-            })
+            list.addView(
+                ui.textButton("Show more (${sorted.size - shown} left)") {
+                    shown += PAGE
+                    fill(list, data)
+                },
+            )
         }
     }
 

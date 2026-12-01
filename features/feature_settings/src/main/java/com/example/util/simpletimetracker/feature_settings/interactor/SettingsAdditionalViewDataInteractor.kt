@@ -12,14 +12,8 @@ import com.example.util.simpletimetracker.feature_settings.viewData.FirstDayOfWe
 import com.example.util.simpletimetracker.feature_settings.viewData.SettingsStartOfDayViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsBottomViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsCheckboxWithButtonViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsCollapseViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsHintViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsSelectorViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsSelectorWithButtonViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsSpinnerViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsTextViewData
-import com.example.util.simpletimetracker.feature_settings.views.SettingsTextWithButtonViewData
 import com.example.util.simpletimetracker.feature_settings.views.SettingsTopViewData
 import java.util.Calendar
 import javax.inject.Inject

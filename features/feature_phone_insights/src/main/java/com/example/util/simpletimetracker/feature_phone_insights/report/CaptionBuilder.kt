@@ -77,8 +77,11 @@ object CaptionBuilder {
             e.kind == EntryKind.PHONE -> "Phone " + Formatters.duration(e.durationMs)
             else -> e.title
         }
-        return if (showTimes) IndiaTime.timeShort(e.startMs) + "-" + IndiaTime.timeShort(e.endMs) + " " + label
-        else label + " " + Formatters.duration(e.durationMs)
+        return if (showTimes) {
+            IndiaTime.timeShort(e.startMs) + "-" + IndiaTime.timeShort(e.endMs) + " " + label
+        } else {
+            label + " " + Formatters.duration(e.durationMs)
+        }
     }
 
     private const val RESERVE = 16

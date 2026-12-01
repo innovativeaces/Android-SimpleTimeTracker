@@ -8,7 +8,6 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.MotionFr
 import com.example.util.simpletimetracker.feature_phone_insights.domain.MotionType
 import com.example.util.simpletimetracker.feature_phone_insights.motion.ActivityRecognitionRegistrar
 import java.time.Instant
-import java.util.Locale
 
 data class ActivityData(
     val stepsPerDay: List<Pair<Long, Long>>,
@@ -62,7 +61,7 @@ class ActivityFragment : ScreenFragment<ActivityData>() {
             motion.addView(Widgets.labelValueRow(ui, type.label, Formatters.duration(ms)))
             motion.addView(ui.progressBar(ms.toFloat() / max, ui.accent))
         }
-        if (!ActivityRecognitionRegistrar.isSupported) {
+        if (!ActivityRecognitionRegistrar.IS_SUPPORTED) {
             motion.addView(ui.spacer(Ui.SPACE_3))
             motion.addView(ui.muted(getString(R.string.pi_t_this_build_has_no_google_play)))
         }

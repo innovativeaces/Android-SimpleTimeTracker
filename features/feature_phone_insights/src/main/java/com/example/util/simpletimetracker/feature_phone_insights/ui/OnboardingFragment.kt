@@ -100,7 +100,7 @@ class OnboardingFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(
             SwitchMaterial(requireContext()).apply {
-        Ui(context).tintSwitch(this)
+                Ui(context).tintSwitch(this)
                 text = getString(R.string.pi_onb_reminder)
                 textSize = Ui.BODY
                 setTextColor(ui.textPrimary)
@@ -126,7 +126,10 @@ class OnboardingFragment : Fragment() {
             row.addView(
                 View(requireContext()).apply {
                     background = ui.rounded(if (index == page) ui.accent else ui.textMuted, 5)
-                    layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) }
+                    layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                        marginStart = ui.dp(4)
+                        marginEnd = ui.dp(4)
+                    }
                 },
             )
         }
@@ -141,13 +144,22 @@ class OnboardingFragment : Fragment() {
         val last = page == PAGES - 1
         box.addView(
             ui.primaryButton(getString(if (last) R.string.pi_onb_start else R.string.pi_onb_next)) {
-                if (last) onFinishClicked() else {
+                if (last) {
+                    onFinishClicked()
+                } else {
                     page++
                     render(animate = true)
                 }
             },
         )
-        if (!last) box.addView(ui.textButton(getString(R.string.pi_onb_skip)) { reminderOn = false; finish() })
+        if (!last) {
+            box.addView(
+                ui.textButton(getString(R.string.pi_onb_skip)) {
+                    reminderOn = false
+                    finish()
+                },
+            )
+        }
         return box
     }
 

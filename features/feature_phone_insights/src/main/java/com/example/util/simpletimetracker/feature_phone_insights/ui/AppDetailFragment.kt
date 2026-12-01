@@ -12,7 +12,6 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.AppUsage
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.domain.UsageAggregator
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 
 data class AppDetailData(
     val packageName: String,
@@ -49,12 +48,14 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
             return
         }
         val stats = ui.card(container)
-        stats.addView(Widgets.tileRow(
-            ui,
-            Widgets.statTile(ui, getString(R.string.pi_t_time), Formatters.duration(usage.totalMs)),
-            Widgets.statTile(ui, getString(R.string.pi_t_opens), usage.opens.toString()),
-            Widgets.statTile(ui, getString(R.string.pi_t_last_used), Formatters.time(usage.lastUsedMs)),
-        ))
+        stats.addView(
+            Widgets.tileRow(
+                ui,
+                Widgets.statTile(ui, getString(R.string.pi_t_time), Formatters.duration(usage.totalMs)),
+                Widgets.statTile(ui, getString(R.string.pi_t_opens), usage.opens.toString()),
+                Widgets.statTile(ui, getString(R.string.pi_t_last_used), Formatters.time(usage.lastUsedMs)),
+            ),
+        )
         hourly(container, usage)
         history(container, usage)
         extras(container, data)
@@ -73,10 +74,15 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
         names.addView(ui.text(data.info.label(data.packageName), Ui.TITLE, bold = true))
         val category = data.info.category(data.packageName)
         names.addView(ui.spacer(Ui.SPACE_1))
-        names.addView(ui.chip("${category.label}  ·  change", ui.categoryColor(category)).apply {
-            minimumHeight = ui.dp(32)
-            setOnClickListener { Motion.haptic(it); pickCategory(data.packageName, data.info.hasOverride(data.packageName)) }
-        })
+        names.addView(
+            ui.chip("${category.label}  ·  change", ui.categoryColor(category)).apply {
+                minimumHeight = ui.dp(32)
+                setOnClickListener {
+                    Motion.haptic(it)
+                    pickCategory(data.packageName, data.info.hasOverride(data.packageName))
+                }
+            },
+        )
         row.addView(names)
         body.addView(row)
     }

@@ -44,10 +44,12 @@ class Ui(val context: Context) {
 
     val textPrimary: Int get() = attr(R.attr.appTextPrimaryColor)
     val textMuted: Int get() = ColorUtils.setAlphaComponent(textPrimary, MUTED_ALPHA)
+
     /** Page and card surfaces for Sutra screens: tinted light, navy dark, so cards never vanish into the page. */
     val backgroundColor: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_bg_dark else R.color.pi_bg_light)
     val cardColor: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_card_dark else R.color.pi_card_light)
     val isDark: Boolean get() = ColorUtils.calculateLuminance(attr(R.attr.appBackgroundColor)) < DARK_LUMINANCE
+
     /** Warm streak colour, readable on cards in light and dark. */
     val streakColor: Int get() = if (isDark) Color.parseColor("#FFB74D") else Color.parseColor("#B45309")
     val good: Int get() = ContextCompat.getColor(context, R.color.pi_good)
@@ -311,9 +313,11 @@ class Ui(val context: Context) {
         track.weightSum = 1f
         Motion.drawIn(fill, index)
         track.addView(fill)
-        track.addView(View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - fraction.coerceIn(MIN_FILL, 1f))
-        })
+        track.addView(
+            View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - fraction.coerceIn(MIN_FILL, 1f))
+            },
+        )
         return track
     }
 
@@ -329,13 +333,15 @@ class Ui(val context: Context) {
         val bar = LinearLayout(context).apply { gravity = Gravity.CENTER }
         repeat(total) { index ->
             val alpha = if (index < step) FULL_ALPHA else DIM_ALPHA
-            bar.addView(View(context).apply {
-                background = rounded(ColorUtils.setAlphaComponent(Color.WHITE, alpha), 2)
-                layoutParams = LinearLayout.LayoutParams(dp(STEP_SEGMENT_DP), dp(4)).apply {
-                    marginStart = dp(2)
-                    marginEnd = dp(2)
-                }
-            })
+            bar.addView(
+                View(context).apply {
+                    background = rounded(ColorUtils.setAlphaComponent(Color.WHITE, alpha), 2)
+                    layoutParams = LinearLayout.LayoutParams(dp(STEP_SEGMENT_DP), dp(4)).apply {
+                        marginStart = dp(2)
+                        marginEnd = dp(2)
+                    }
+                },
+            )
         }
         box.addView(bar)
         box.addView(spacer(SPACE_2))

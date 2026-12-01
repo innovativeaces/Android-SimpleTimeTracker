@@ -1,7 +1,6 @@
 package com.example.util.simpletimetracker.feature_phone_insights.habit
 
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
-import java.time.Instant
 import java.time.ZoneId
 
 /** One tracked block of time from the time tracker, already named. */

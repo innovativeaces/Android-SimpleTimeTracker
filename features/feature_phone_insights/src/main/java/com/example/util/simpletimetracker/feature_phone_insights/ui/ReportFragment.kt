@@ -37,11 +37,25 @@ class ReportFragment : ScreenFragment<ReportData>() {
     private var current: ReportData? = null
 
     private val savePdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        uri?.let { write(it) { out -> current?.let { d -> ReportExporter.writePdf(d.content, out); true } ?: false } }
+        uri?.let {
+            write(it) { out ->
+                current?.let { d ->
+                    ReportExporter.writePdf(d.content, out)
+                    true
+                } ?: false
+            }
+        }
     }
 
     private val saveCsv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { write(it) { out -> current?.let { d -> out.write(ReportExporter.csv(d.csvRows).toByteArray()); true } ?: false } }
+        uri?.let {
+            write(it) { out ->
+                current?.let { d ->
+                    out.write(ReportExporter.csv(d.csvRows).toByteArray())
+                    true
+                } ?: false
+            }
+        }
     }
 
     override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): ReportData {
@@ -106,25 +120,31 @@ class ReportFragment : ScreenFragment<ReportData>() {
     override fun render(data: ReportData, container: LinearLayout) {
         current = data
         val today = ui.card(container, getString(R.string.pi_t_today))
-        today.addView(Widgets.tileRow(
-            ui,
-            Widgets.statTile(ui, getString(R.string.pi_t_screen_time), data.todayText),
-            Widgets.statTile(ui, getString(R.string.pi_t_unlocks), data.todayUnlocks.toString()),
-        ))
+        today.addView(
+            Widgets.tileRow(
+                ui,
+                Widgets.statTile(ui, getString(R.string.pi_t_screen_time), data.todayText),
+                Widgets.statTile(ui, getString(R.string.pi_t_unlocks), data.todayUnlocks.toString()),
+            ),
+        )
         val week = ui.card(container, getString(R.string.pi_t_this_week), data.content.periodText)
-        week.addView(Widgets.tileRow(
-            ui,
-            Widgets.statTile(ui, getString(R.string.pi_t_screen_time), data.content.totalScreenText),
-            Widgets.statTile(ui, getString(R.string.pi_t_unlocks), data.content.unlocks.toString()),
-        ))
+        week.addView(
+            Widgets.tileRow(
+                ui,
+                Widgets.statTile(ui, getString(R.string.pi_t_screen_time), data.content.totalScreenText),
+                Widgets.statTile(ui, getString(R.string.pi_t_unlocks), data.content.unlocks.toString()),
+            ),
+        )
         val insights = ui.card(container, getString(R.string.pi_t_what_stands_out))
         data.content.insights.forEachIndexed { i, line ->
             if (i > 0) insights.addView(ui.spacer(Ui.SPACE_2))
             val row = LinearLayout(requireContext())
             row.addView(ui.icon(R.drawable.ic_sentiment_satisfied_24px, 20, ui.accent))
-            row.addView(ui.text(line, Ui.BODY).apply {
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_2 + 4) }
-            })
+            row.addView(
+                ui.text(line, Ui.BODY).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_2 + 4) }
+                },
+            )
             insights.addView(row)
         }
         val export = ui.card(container, getString(R.string.pi_t_share_and_export), getString(R.string.pi_t_everything_is_made_on_this_phone))

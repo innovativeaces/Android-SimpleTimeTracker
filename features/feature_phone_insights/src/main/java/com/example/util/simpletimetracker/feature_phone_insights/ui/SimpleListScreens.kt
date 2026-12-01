@@ -42,10 +42,12 @@ class CategoriesFragment : ScreenFragment<CategoriesData>() {
         val body = ui.card(container, category.label, Formatters.duration(apps.sumOf { it.totalMs }))
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         apps.take(TOP).forEach { app ->
-            body.addView(Widgets.simpleAppRow(
-                ui, data.info, viewLifecycleOwner.lifecycleScope, app.packageName,
-                "${app.opens} opens", Formatters.duration(app.totalMs),
-            ) { (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName)) })
+            body.addView(
+                Widgets.simpleAppRow(
+                    ui, data.info, viewLifecycleOwner.lifecycleScope, app.packageName,
+                    "${app.opens} opens", Formatters.duration(app.totalMs),
+                ) { (activity as PhoneInsightsActivity).open(AppDetailFragment.of(app.packageName)) },
+            )
         }
         if (apps.size > TOP) body.addView(ui.muted("+ ${apps.size - TOP} more in All apps").apply { setPadding(ui.dp(Ui.SPACE_3), 0, 0, ui.dp(Ui.SPACE_2)) })
     }
@@ -74,19 +76,23 @@ class DataUsageFragment : ScreenFragment<DataUsageData>() {
             return
         }
         val totals = ui.card(container)
-        totals.addView(Widgets.tileRow(
-            ui,
-            Widgets.statTile(ui, getString(R.string.pi_t_mobile), Formatters.bytes(data.rows.sumOf { it.second })),
-            Widgets.statTile(ui, getString(R.string.pi_t_wi_fi), Formatters.bytes(data.rows.sumOf { it.third })),
-        ))
+        totals.addView(
+            Widgets.tileRow(
+                ui,
+                Widgets.statTile(ui, getString(R.string.pi_t_mobile), Formatters.bytes(data.rows.sumOf { it.second })),
+                Widgets.statTile(ui, getString(R.string.pi_t_wi_fi), Formatters.bytes(data.rows.sumOf { it.third })),
+            ),
+        )
         val body = ui.card(container, getString(R.string.pi_t_per_app))
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         data.rows.take(MAX_ROWS).forEachIndexed { i, (pkg, mobile, wifi) ->
             if (i > 0) body.addView(ui.divider())
-            body.addView(Widgets.simpleAppRow(
-                ui, data.info, viewLifecycleOwner.lifecycleScope, pkg,
-                "Mobile ${Formatters.bytes(mobile)}  ·  Wi-Fi ${Formatters.bytes(wifi)}", Formatters.bytes(mobile + wifi),
-            ) { (activity as PhoneInsightsActivity).open(AppDetailFragment.of(pkg)) })
+            body.addView(
+                Widgets.simpleAppRow(
+                    ui, data.info, viewLifecycleOwner.lifecycleScope, pkg,
+                    "Mobile ${Formatters.bytes(mobile)}  ·  Wi-Fi ${Formatters.bytes(wifi)}", Formatters.bytes(mobile + wifi),
+                ) { (activity as PhoneInsightsActivity).open(AppDetailFragment.of(pkg)) },
+            )
         }
     }
 
@@ -114,12 +120,14 @@ class NotificationsFragment : ScreenFragment<NotificationsData>() {
     override fun render(data: NotificationsData, container: LinearLayout) {
         if (!data.listenerOn) {
             val body = ui.card(container, getString(R.string.pi_t_turn_on_notification_counts), getString(R.string.pi_t_optional_only_the_app_name_and))
-            body.addView(ui.primaryButton(getString(R.string.pi_t_turn_on)) {
-                InsightsPrefs.get(requireContext()).gate.setEnabled(FeatureFlag.NOTIFICATION_COUNTS, true)
-                (activity as PhoneInsightsActivity).openStep(
-                    PermissionStepFragment.of(PermissionItem.NOTIFICATION_ACCESS, FeatureFlag.NOTIFICATION_COUNTS),
-                )
-            })
+            body.addView(
+                ui.primaryButton(getString(R.string.pi_t_turn_on)) {
+                    InsightsPrefs.get(requireContext()).gate.setEnabled(FeatureFlag.NOTIFICATION_COUNTS, true)
+                    (activity as PhoneInsightsActivity).openStep(
+                        PermissionStepFragment.of(PermissionItem.NOTIFICATION_ACCESS, FeatureFlag.NOTIFICATION_COUNTS),
+                    )
+                },
+            )
         }
         if (data.items.isEmpty()) {
             if (data.listenerOn) ui.emptyState(ui.card(container), R.drawable.ic_notifications_24px, getString(R.string.pi_t_no_notifications_counted_in_this_period))

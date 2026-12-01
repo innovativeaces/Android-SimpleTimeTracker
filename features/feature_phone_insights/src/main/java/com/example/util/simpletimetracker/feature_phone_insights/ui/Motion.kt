@@ -139,7 +139,10 @@ class ShimmerView(context: Context, @ColorInt private val base: Int, radiusPx: F
             duration = SWEEP_MS
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
-            addUpdateListener { shift = it.animatedValue as Float; invalidate() }
+            addUpdateListener {
+                shift = it.animatedValue as Float
+                invalidate()
+            }
             start()
         }
     }

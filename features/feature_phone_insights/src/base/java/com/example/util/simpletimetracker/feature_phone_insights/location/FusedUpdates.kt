@@ -7,7 +7,7 @@ import android.location.Location
 @Suppress("UNUSED_PARAMETER")
 object FusedUpdates {
 
-    const val isSupported = false
+    const val IS_SUPPORTED = false
 
     fun start(context: Context, moving: Boolean, onLocation: (Location) -> Unit): Boolean = false
 

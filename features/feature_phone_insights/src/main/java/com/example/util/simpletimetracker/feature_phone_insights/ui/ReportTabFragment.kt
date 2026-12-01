@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import androidx.core.graphics.ColorUtils
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
@@ -69,20 +68,24 @@ class ReportTabFragment : ScreenFragment<ReportTabData>() {
         val card = ui.card(container, title, subtitle)
         card.addView(ui.muted(note))
         card.addView(ui.spacer(Ui.SPACE_3))
-        card.addView(ui.primaryButton("Share report") {
-            host.open(
-                when (choice) {
-                    Choice.TODAY -> PreviewFragment.today()
-                    Choice.YESTERDAY -> PreviewFragment.day(yesterday)
-                    Choice.WEEKLY -> PreviewFragment.week()
-                },
-            )
-        })
-        if (choice == Choice.WEEKLY) history?.let { h ->
-            val week = ui.card(container, "Phone use per day", "Average " + com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters.duration(h.averageMs) + " a day")
-            week.addView(HistoryViews.weekStrip(ui, h))
-            val heat = ui.card(container, "When you use your phone", "Darker means more use. Each row is a day, each column an hour from 4 AM")
-            heat.addView(HistoryViews.heatmap(ui, h))
+        card.addView(
+            ui.primaryButton("Share report") {
+                host.open(
+                    when (choice) {
+                        Choice.TODAY -> PreviewFragment.today()
+                        Choice.YESTERDAY -> PreviewFragment.day(yesterday)
+                        Choice.WEEKLY -> PreviewFragment.week()
+                    },
+                )
+            },
+        )
+        if (choice == Choice.WEEKLY) {
+            history?.let { h ->
+                val week = ui.card(container, "Phone use per day", "Average " + com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters.duration(h.averageMs) + " a day")
+                week.addView(HistoryViews.weekStrip(ui, h))
+                val heat = ui.card(container, "When you use your phone", "Darker means more use. Each row is a day, each column an hour from 4 AM")
+                heat.addView(HistoryViews.heatmap(ui, h))
+            }
         }
         container.addView(ui.textButton("Pick another date") { pickDay(host) })
     }
@@ -96,21 +99,23 @@ class ReportTabFragment : ScreenFragment<ReportTabData>() {
         }
         Choice.values().forEach { option ->
             val selected = choice == option
-            track.addView(ui.text(option.label, Ui.BODY, bold = true, color = if (selected) ui.onAccent else ui.textPrimary).apply {
-                gravity = Gravity.CENTER
-                minHeight = ui.dp(44)
-                if (selected) background = ui.rounded(ui.accent, TRACK_RADIUS_DP)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                isClickable = true
-                contentDescription = option.label
-                setOnClickListener {
-                    Motion.haptic(it)
-                    if (choice != option) {
-                        choice = option
-                        holder?.let(::draw)
+            track.addView(
+                ui.text(option.label, Ui.BODY, bold = true, color = if (selected) ui.onAccent else ui.textPrimary).apply {
+                    gravity = Gravity.CENTER
+                    minHeight = ui.dp(44)
+                    if (selected) background = ui.rounded(ui.accent, TRACK_RADIUS_DP)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    isClickable = true
+                    contentDescription = option.label
+                    setOnClickListener {
+                        Motion.haptic(it)
+                        if (choice != option) {
+                            choice = option
+                            holder?.let(::draw)
+                        }
                     }
-                }
-            })
+                },
+            )
         }
         return LinearLayout(requireContext()).apply {
             setPadding(ui.dp(Ui.SPACE_2), ui.dp(Ui.SPACE_2), ui.dp(Ui.SPACE_2), ui.dp(Ui.SPACE_2))

@@ -39,7 +39,7 @@ class TodayFragment : ScreenFragment<TodayData>() {
         val history = runCatching { ReportLoader.history(ctx, nowMs) }.getOrNull()
         val activities = com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.pickerActivities()
         val blocks = com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.blocks(report.fromMs, nowMs)
-        val offPhone = if (activities.isEmpty()) null else OffPhoneState(activities, blocks, report.fromMs, nowMs)
+        val offPhone = if (!com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.isConnected) null else OffPhoneState(activities, blocks, report.fromMs, nowMs)
         return TodayData(report, missing, revoked, history, offPhone)
     }
 
@@ -90,7 +90,10 @@ class TodayFragment : ScreenFragment<TodayData>() {
     }
 
     private fun gapRow(span: TimeSpan, state: OffPhoneState?): android.view.View {
-        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2)) }
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2))
+        }
         row.addView(ui.text("What were you doing? Tap to add", Ui.BODY, bold = true, color = ui.accent))
         row.addView(ui.muted(IndiaTime.timeShort(span.startMs) + " - " + IndiaTime.timeShort(span.endMs) + "  (" + Formatters.duration(span.durationMs) + ")"))
         if (state != null) ui.makeTappable(row) { OffPhoneUi.openSheet(this, ui, state, span, null, ::refresh) }
@@ -128,8 +131,10 @@ class TodayFragment : ScreenFragment<TodayData>() {
         row.addView(texts)
         body.addView(row)
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton(getString(R.string.pi_t_continue_setup)) {
-            host.openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
-        })
+        body.addView(
+            ui.primaryButton(getString(R.string.pi_t_continue_setup)) {
+                host.openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
+            },
+        )
     }
 }

@@ -25,7 +25,6 @@ import com.example.util.simpletimetracker.feature_phone_insights.collector.StepR
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.data.LocationFixEntity
-import com.example.util.simpletimetracker.feature_phone_insights.domain.Geo
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
@@ -141,7 +140,7 @@ class PlaceTrackingService : Service() {
     private fun requestUpdates(fast: Boolean) {
         fastMode = fast
         // Play build: Google's fused provider at balanced / low power. If it cannot start, the platform provider below runs.
-        if (FusedUpdates.isSupported) {
+        if (FusedUpdates.IS_SUPPORTED) {
             locationManager.removeUpdates(listener)
             if (FusedUpdates.start(this, fast, ::handleLocation)) return
         }
@@ -290,6 +289,5 @@ class PlaceTrackingService : Service() {
 
         private fun stopIntent(context: Context): Intent =
             Intent(context, PlaceTrackingService::class.java).setAction(ACTION_STOP)
-
     }
 }

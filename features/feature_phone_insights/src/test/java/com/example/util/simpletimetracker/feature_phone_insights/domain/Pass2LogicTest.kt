@@ -67,7 +67,10 @@ class FeatureGateTest {
     fun `guard returns null and does not run a disabled feature`() = runBlocking {
         gate.setEnabled(FeatureFlag.STEPS, false)
         var ran = false
-        val result = gate.guard(FeatureFlag.STEPS) { ran = true; 1 }
+        val result = gate.guard(FeatureFlag.STEPS) {
+            ran = true
+            1
+        }
         assertNull(result)
         assertFalse(ran)
     }

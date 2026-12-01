@@ -9,10 +9,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.fragment.app.Fragment
-import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.R
-import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
-import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
@@ -117,13 +114,16 @@ class ConsentFragment : Fragment() {
     private fun actions(ui: Ui, column: LinearLayout) {
         val box = ui.card(column)
         val check = MaterialCheckBox(requireContext()).apply {
-                buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Ui(context).accent)
             text = getString(R.string.pi_t_i_understand_and_agree)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
             minHeight = ui.dp(48)
         }
-        val start = ui.primaryButton(getString(R.string.pi_t_start)) { accept() }.apply { isEnabled = false; alpha = DISABLED_ALPHA }
+        val start = ui.primaryButton(getString(R.string.pi_t_start)) { accept() }.apply {
+            isEnabled = false
+            alpha = DISABLED_ALPHA
+        }
         check.setOnCheckedChangeListener { v, checked ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             start.isEnabled = checked

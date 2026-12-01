@@ -5,7 +5,7 @@ import android.content.Context
 /** F-Droid build: no Play Services, so motion is estimated from location fixes instead. */
 object ActivityRecognitionRegistrar {
 
-    const val isSupported = false
+    const val IS_SUPPORTED = false
 
     fun register(context: Context) = Unit
 
