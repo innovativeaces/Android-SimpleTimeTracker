@@ -43,3 +43,41 @@ jobs:
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
             if [ "${{ inputs.scope }}" = "full" ]; then ./gradlew app:connectedPlayDebugAndroidTest --stacktrace; else ./gradlew app:connectedPlayDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.example.util.simpletimetracker.SutraSmokeTest; fi
+
+  screens:
+    # Emulator screenshots of the main tabs (light/dark, 411dp and 360dp) and the Sutra consent / permission flow.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install debug build and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew installPlayDebug --stacktrace && bash .github/scripts/sutra_screens.sh screens
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-screens
+          path: screens
+          if-no-files-found: warn
+
