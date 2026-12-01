@@ -21,19 +21,19 @@ object TestZone {
     }
 
     /**
-     * A whole-hour zone in which it is about noon right now. The app's day starts at 4 AM, so a test that runs between
-     * midnight and 4 AM local time would see "today" as yesterday and fail by the clock alone; noon keeps it stable.
+     * A whole-hour zone in which it is about 4 PM right now. The app's day starts at 4 AM, so a test that runs between
+     * midnight and 4 AM local time would see "today" as yesterday and fail by the clock alone; the afternoon is far from the 4 AM boundary and after the 12:00-13:00 records some tests create.
      */
-    fun useAroundNoon() {
+    fun useAfternoon() {
         val utcHour = ((System.currentTimeMillis() / MS_PER_HOUR) % HOURS_PER_DAY).toInt()
-        val offset = ((NOON - utcHour + HOURS_PER_DAY + HOURS_PER_DAY / 2) % HOURS_PER_DAY) - HOURS_PER_DAY / 2
+        val offset = ((AFTERNOON - utcHour + HOURS_PER_DAY + HOURS_PER_DAY / 2) % HOURS_PER_DAY) - HOURS_PER_DAY / 2
         val sign = if (offset < 0) "-" else "+"
         use("GMT" + sign + String.format("%02d", kotlin.math.abs(offset)) + ":00")
     }
 
     private const val MS_PER_HOUR = 3_600_000L
     private const val HOURS_PER_DAY = 24
-    private const val NOON = 12
+    private const val AFTERNOON = 16
 }
 
 /** Start of the app's day (4:00 AM local, like the real tracker) that contains [nowMs], in the current default zone. */

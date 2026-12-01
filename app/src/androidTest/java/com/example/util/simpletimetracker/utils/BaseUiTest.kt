@@ -104,10 +104,10 @@ open class BaseUiTest {
         }
 
         override fun starting(description: Description?) {
-            // The real app forces India time (TimeTrackerApp); the test application does not. Use a zone where it is about noon,
+            // The real app forces India time (TimeTrackerApp); the test application does not. Use a zone where it is about 4 PM,
             // so the app's 4 AM day start never makes the result depend on the hour the CI job happens to run.
             previousZone = TestZone.current()
-            TestZone.useAroundNoon()
+            TestZone.useAfternoon()
             val context = ApplicationProvider.getApplicationContext<Context>()
             InsightsPrefs.get(context).openSutraFirst = false
             // No ready-made activities either: the tests start from an empty tracker.
