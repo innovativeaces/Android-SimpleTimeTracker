@@ -8,6 +8,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,7 +70,7 @@ class SutraSmokeTest {
             Thread.sleep(SETTLE_MS)
             onView(withText(label("pi_nav_settings"))).perform(click())
             Thread.sleep(SETTLE_MS)
-            onView(withText(label("pi_nav_today"))).perform(click())
+            onView(withContentDescription(label("pi_nav_today"))).perform(click())
             Thread.sleep(SETTLE_MS)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }
@@ -86,7 +87,7 @@ class SutraSmokeTest {
             assertEquals(true, scenario.state.isAtLeast(Lifecycle.State.RESUMED))
             onView(withText(label("pi_nav_settings"))).check(matches(isDisplayed()))
             // Consent given and nothing left to ask: the first screen is Today, not a setup page.
-            onView(withText(label("pi_nav_today"))).check(matches(isDisplayed()))
+            onView(withContentDescription(label("pi_nav_today"))).check(matches(isDisplayed()))
         }
     }
 
