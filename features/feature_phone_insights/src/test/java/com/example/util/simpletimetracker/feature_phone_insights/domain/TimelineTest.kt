@@ -183,3 +183,31 @@ class TimelineTest {
         assertEquals("Today so far — Tue, 1 Dec 2026 (4:00 AM – 2:35 PM)", IndiaTime.todaySoFarTitle(now))
     }
 }
+
+class NoDataLogTest {
+
+    @Test
+    fun `log round trips and ignores junk`() {
+        val raw = NoDataLog.append(NoDataLog.append("", TimeSpan(1_000, 5_000)), TimeSpan(9_000, 12_000))
+        assertEquals(listOf(TimeSpan(1_000, 5_000), TimeSpan(9_000, 12_000)), NoDataLog.parse(raw))
+        assertEquals(listOf(TimeSpan(1_000, 5_000)), NoDataLog.parse("1000-5000;bad;5-"))
+    }
+
+    @Test
+    fun `tiny spans are not stored and old spans are pruned`() {
+        assertEquals("", NoDataLog.append("", TimeSpan(10, 20)))
+        val raw = NoDataLog.serialize(listOf(TimeSpan(1_000, 2_000), TimeSpan(50_000, 60_000)))
+        assertEquals(listOf(TimeSpan(50_000, 60_000)), NoDataLog.parse(NoDataLog.prune(raw, 10_000)))
+    }
+
+    @Test
+    fun `shutdown makes a gap until the next event`() {
+        val events = listOf(
+            RawEvent(1_000, RawEventType.SCREEN_ON),
+            RawEvent(2_000, RawEventType.SHUTDOWN),
+            RawEvent(9_000, RawEventType.SCREEN_ON),
+        )
+        assertEquals(listOf(TimeSpan(2_000, 9_000)), NoDataLog.shutdownGaps(events, 20_000))
+        assertEquals(listOf(TimeSpan(2_000, 20_000)), NoDataLog.shutdownGaps(events.take(2), 20_000))
+    }
+}

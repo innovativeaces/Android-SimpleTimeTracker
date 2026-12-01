@@ -108,3 +108,26 @@ object PersonalAppHints {
         (report.apps + report.alsoOpened)
             .filter { settings.visibility(it.packageName) == AppVisibility.SHOW && looksPersonal(it) }
 }
+
+/** Saves and loads the hide choices as plain text in the settings. */
+object ReportChoices {
+
+    fun decode(apps: String, hideTimes: Boolean, hidePlaces: Boolean, hideNotes: Boolean): ReportSettings {
+        val map = apps.split(';').mapNotNull { part ->
+            val bits = part.split('=')
+            if (bits.size != 2 || bits[0].isEmpty()) return@mapNotNull null
+            val value = when (bits[1]) {
+                "H" -> AppVisibility.HIDE
+                "C" -> AppVisibility.CATEGORY_ONLY
+                else -> return@mapNotNull null
+            }
+            bits[0] to value
+        }.toMap()
+        return ReportSettings(map, hideTimes, hidePlaces, hideNotes)
+    }
+
+    fun encodeApps(settings: ReportSettings): String =
+        settings.appVisibility.entries.joinToString(";") { (pkg, v) ->
+            pkg + "=" + if (v == AppVisibility.HIDE) "H" else "C"
+        }
+}

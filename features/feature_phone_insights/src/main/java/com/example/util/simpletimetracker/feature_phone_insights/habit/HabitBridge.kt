@@ -1,9 +1,17 @@
 package com.example.util.simpletimetracker.feature_phone_insights.habit
 
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimerBlock
+
 /** Gives Sutra read access to the time tracker's records without a code dependency on the tracker. */
 interface HabitDataSource {
     /** Tracked blocks between the two times, including a timer that is still running. Called off the main thread. */
     suspend fun spans(fromMs: Long, toMs: Long): List<HabitSpan>
+
+    /** Same range as [spans] but with colour, tags, comment and running state. Called off the main thread. */
+    suspend fun blocks(fromMs: Long, toMs: Long): List<TimerBlock>
+
+    /** Removes every timer record and running timer (activity types stay). Used by "Delete everything". */
+    suspend fun deleteTimerRecords()
 }
 
 object HabitBridge {
@@ -26,6 +34,31 @@ object HabitBridge {
             return null
         }
         return HabitMath.summarize(spans, nowMs, zone)
+    }
+
+    /** Timer blocks for a report. Empty when the tracker is not reachable, so a report still builds. */
+    suspend fun blocks(fromMs: Long, toMs: Long): List<TimerBlock> {
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return emptyList()
+        return try {
+            source.blocks(fromMs, toMs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Clears timer records. Returns false when the tracker could not be reached. */
+    suspend fun deleteTimerRecords(): Boolean {
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return false
+        return try {
+            source.deleteTimerRecords()
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private const val LOOKBACK_DAYS = 60L

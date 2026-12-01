@@ -2,6 +2,7 @@ package com.example.util.simpletimetracker.feature_phone_insights.data
 
 import android.content.Context
 import com.example.util.simpletimetracker.feature_phone_insights.domain.ActivityEvent
+import com.example.util.simpletimetracker.feature_phone_insights.domain.AppFilter
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppSession
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppUsage
@@ -27,13 +28,19 @@ data class UsageSnapshot(
     val screen: ScreenStats,
 )
 
-class InsightsRepository(private val db: InsightsDatabase) {
+class InsightsRepository(
+    private val db: InsightsDatabase,
+    private val ignoredPackages: () -> Set<String> = { emptySet() },
+) {
 
     private val usage get() = db.usageDao()
     private val places get() = db.placesDao()
 
     suspend fun sessions(fromMs: Long, toMs: Long): List<AppSession> = withContext(Dispatchers.IO) {
+        // Home screen, system UI, keyboards and Sutra are not something the person used.
+        val extra = ignoredPackages()
         usage.sessionsIn(fromMs, toMs).map { AppSession(it.packageName, it.startMs, it.endMs) }
+            .filterNot { AppFilter.isIgnored(it.packageName, extra) }
     }
 
     suspend fun screenEvents(fromMs: Long, toMs: Long): List<RawEvent> = withContext(Dispatchers.IO) {
@@ -142,9 +149,12 @@ class InsightsRepository(private val db: InsightsDatabase) {
 
     suspend fun deleteEverything(context: Context) = withContext(Dispatchers.IO) {
         db.clearAllTables()
-        // Also the shared report images in the cache.
+        // Also the shared report images in the cache, and the timer records of the time tracker.
         java.io.File(context.cacheDir, "shared_reports").deleteRecursively()
+        com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.deleteTimerRecords()
         InsightsPrefs.get(context).apply {
+            clearPauseLog()
+            clearReportChoices()
             startFreshFromNow()
             lastCollectMs = 0L
             lastFixMs = 0L
@@ -160,7 +170,8 @@ class InsightsRepository(private val db: InsightsDatabase) {
 object InsightsGraph {
 
     fun repository(context: Context): InsightsRepository {
-        return InsightsRepository(InsightsDatabase.get(context))
+        val app = context.applicationContext
+        return InsightsRepository(InsightsDatabase.get(context)) { IgnoredApps.get(app) }
     }
 
     fun database(context: Context): InsightsDatabase = InsightsDatabase.get(context)

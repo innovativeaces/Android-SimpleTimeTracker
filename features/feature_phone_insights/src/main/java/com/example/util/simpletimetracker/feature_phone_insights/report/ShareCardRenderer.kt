@@ -165,7 +165,8 @@ object ShareCardRenderer {
     private const val TITLE_H = 120
     private const val ROW_H = 120
     private const val FOOTER_H = 130
-    const val MAX_APPS = 8
+    /** Memory guard for the long weekly picture only. The daily report uses paged output with no app cap. */
+    const val MAX_APPS = 40
     const val ICON_PX = 72
     private const val ICON_GAP = 20
     private const val ICON_RADIUS = 16f

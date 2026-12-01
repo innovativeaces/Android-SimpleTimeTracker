@@ -58,7 +58,9 @@ object InsightsCollection {
         gate.guard(FeatureFlag.DATA_USAGE) { NetworkUsageCollector(context).collect(nowMs) }
         gate.guard(FeatureFlag.STEPS) { StepRecorder(context).recordOnce(nowMs) }
         gate.guardSync(FeatureFlag.ACTIVITY) { FeatureController.apply(context, FeatureFlag.ACTIVITY, true) }
-        InsightsGraph.repository(context).purgeOlderThan(Retention.cutoffMs(nowMs, prefs.retentionDays))
+        val cutoff = Retention.cutoffMs(nowMs, prefs.retentionDays)
+        InsightsGraph.repository(context).purgeOlderThan(cutoff)
+        prefs.prunePauseLog(cutoff)
         // Places is never started from here: this also runs in a background worker, where Android 12+ refuses
         // to start a location foreground service. It starts from the screen (PhoneInsightsActivity) or a user tap.
     }

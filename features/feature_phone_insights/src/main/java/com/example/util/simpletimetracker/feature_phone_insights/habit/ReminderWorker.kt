@@ -19,6 +19,7 @@ import androidx.work.WorkerParameters
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import java.time.Duration
 import java.time.LocalDateTime
@@ -26,39 +27,36 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /**
- * One gentle nudge a day, at a time the user can change or switch off.
- * It stays silent when something is already tracked today, so it never nags.
+ * One nudge a day, at a time the user picks, to preview and share the day report.
+ * It stays silent once today's report has been shared, so it never nags.
  */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         if (!InsightsPrefs.get(ctx).reminderEnabled) return Result.success()
-        val summary = HabitBridge.summary(System.currentTimeMillis(), com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE)
-        // Unknown data means we cannot say anything useful, so stay quiet.
-        if (summary == null || summary.todayMs > 0L) return Result.success()
-        notify(ctx, summary)
+        val prefs = InsightsPrefs.get(ctx)
+        val today = IndiaTime.startOfDay(System.currentTimeMillis())
+        // Silent once today's report has been shared, and when Sutra is not recording at all.
+        if (prefs.lastSharedDayStartMs == today || !prefs.hasConsent) return Result.success()
+        notify(ctx)
         return Result.success()
     }
 
-    private fun notify(ctx: Context, summary: HabitSummary) {
+    private fun notify(ctx: Context) {
         if (!canNotify(ctx)) return
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_ID, "Report reminder", NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val open = Intent(ctx, PhoneInsightsActivity::class.java)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val body = if (summary.streakDays > 0) {
-            "Keep your ${summary.streakDays}-day streak going. One tap is enough."
-        } else {
-            "Take a moment to track your day. One tap is enough."
-        }
+        val body = "Your day is recorded. Open Sutra to preview it and share it on WhatsApp."
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notifications_24px)
-            .setContentTitle("A small step for today")
+            .setContentTitle("Your Sutra report is ready")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
@@ -89,13 +87,16 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 return
             }
             val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
-                .setInitialDelay(delayUntilHour(prefs.reminderHour, LocalDateTime.now()).toMillis(), TimeUnit.MILLISECONDS)
+                .setInitialDelay(
+                    delayUntilHour(prefs.reminderHour, LocalDateTime.now(IndiaTime.ZONE), prefs.reminderMinute).toMillis(),
+                    TimeUnit.MILLISECONDS,
+                )
                 .build()
             manager.enqueueUniquePeriodicWork(UNIQUE_NAME, if (restart) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
-        internal fun delayUntilHour(hour: Int, now: LocalDateTime): Duration {
-            var next = now.toLocalDate().atTime(hour, 0)
+        internal fun delayUntilHour(hour: Int, now: LocalDateTime, minute: Int = 0): Duration {
+            var next = now.toLocalDate().atTime(hour, minute)
             if (!next.isAfter(now)) next = next.plusDays(1)
             return Duration.between(now, next)
         }

@@ -326,7 +326,7 @@ class RetentionTest {
     @Test
     fun `cutoff is the chosen number of days back`() {
         assertEquals(1000 * day - 30 * day, Retention.cutoffMs(1000 * day, 30))
-        assertEquals(1000 * day - 365 * day, Retention.cutoffMs(1000 * day, 365))
+        assertEquals(1000 * day - 14 * day, Retention.cutoffMs(1000 * day, 14))
     }
 
     @Test

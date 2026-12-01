@@ -6,7 +6,9 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureF
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureGate
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FlagState
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FlagStore
+import com.example.util.simpletimetracker.feature_phone_insights.domain.NoDataLog
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan
 
 /** Small local settings. Everything stays on this phone. */
 class InsightsPrefs(context: Context) : FlagStore {
@@ -26,9 +28,43 @@ class InsightsPrefs(context: Context) : FlagStore {
 
     val hasConsent: Boolean get() = consentTimeMs > 0L && consentVersion == CONSENT_VERSION
 
+    /**
+     * Pausing stops recording. The paused time is logged as "no data", and nothing that happened while paused is read
+     * afterwards: the checkpoint jumps to the moment recording resumes.
+     */
     var isPaused: Boolean
         get() = prefs.getBoolean(KEY_PAUSED, false)
-        set(value) = prefs.edit().putBoolean(KEY_PAUSED, value).apply()
+        set(value) {
+            val was = isPaused
+            val now = System.currentTimeMillis()
+            val editor = prefs.edit().putBoolean(KEY_PAUSED, value)
+            if (value && !was) {
+                editor.putLong(KEY_PAUSE_START, now)
+            } else if (!value && was) {
+                val start = prefs.getLong(KEY_PAUSE_START, 0L)
+                if (start > 0L) editor.putString(KEY_NO_DATA, NoDataLog.append(noDataRaw, TimeSpan(start, now)))
+                editor.putLong(KEY_PAUSE_START, 0L).putLong(KEY_CHECKPOINT, now)
+            }
+            editor.apply()
+        }
+
+    private val noDataRaw: String get() = prefs.getString(KEY_NO_DATA, "").orEmpty()
+
+    /** Every time recording was paused, including a pause that is still going on. */
+    fun pausedSpans(nowMs: Long): List<TimeSpan> {
+        val open = prefs.getLong(KEY_PAUSE_START, 0L)
+        val running = if (isPaused && open > 0L && nowMs > open) listOf(TimeSpan(open, nowMs)) else emptyList()
+        return NoDataLog.parse(noDataRaw) + running
+    }
+
+    fun clearPauseLog() {
+        prefs.edit().remove(KEY_NO_DATA).remove(KEY_PAUSE_START).apply()
+    }
+
+    fun prunePauseLog(beforeMs: Long) {
+        val raw = noDataRaw
+        if (raw.isNotEmpty()) prefs.edit().putString(KEY_NO_DATA, NoDataLog.prune(raw, beforeMs)).apply()
+    }
 
     var retentionDays: Int
         get() = Retention.sanitize(prefs.getInt(KEY_RETENTION, Retention.DEFAULT_DAYS))
@@ -132,6 +168,38 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getInt(KEY_REMINDER_HOUR, DEFAULT_REMINDER_HOUR).coerceIn(0, 23)
         set(value) = prefs.edit().putInt(KEY_REMINDER_HOUR, value.coerceIn(0, 23)).apply()
 
+    var reminderMinute: Int
+        get() = prefs.getInt(KEY_REMINDER_MINUTE, 0).coerceIn(0, 59)
+        set(value) = prefs.edit().putInt(KEY_REMINDER_MINUTE, value.coerceIn(0, 59)).apply()
+
+    /** Start of the Sutra day whose report was last shared. The reminder stays silent once today's report went out. */
+    var lastSharedDayStartMs: Long
+        get() = prefs.getLong(KEY_LAST_SHARED_DAY, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_SHARED_DAY, value).apply()
+
+    /** What the person chose to hide in reports: "pkg=H;pkg=C" (H hide, C category only), plus three switches. */
+    var reportAppChoices: String
+        get() = prefs.getString(KEY_REPORT_APPS, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_REPORT_APPS, value).apply()
+
+    var reportHideTimes: Boolean
+        get() = prefs.getBoolean(KEY_REPORT_HIDE_TIMES, false)
+        set(value) = prefs.edit().putBoolean(KEY_REPORT_HIDE_TIMES, value).apply()
+
+    var reportHidePlaces: Boolean
+        get() = prefs.getBoolean(KEY_REPORT_HIDE_PLACES, false)
+        set(value) = prefs.edit().putBoolean(KEY_REPORT_HIDE_PLACES, value).apply()
+
+    /** Comments and tags of timer records. Off (hidden) by default: they are private notes. */
+    var reportHideNotes: Boolean
+        get() = prefs.getBoolean(KEY_REPORT_HIDE_NOTES, true)
+        set(value) = prefs.edit().putBoolean(KEY_REPORT_HIDE_NOTES, value).apply()
+
+    fun clearReportChoices() {
+        prefs.edit().remove(KEY_REPORT_APPS).remove(KEY_REPORT_HIDE_TIMES).remove(KEY_REPORT_HIDE_PLACES)
+            .remove(KEY_REPORT_HIDE_NOTES).remove(KEY_LAST_SHARED_DAY).apply()
+    }
+
     /** Open the Sutra dashboard first when the app is launched. */
     var openSutraFirst: Boolean
         get() = prefs.getBoolean(KEY_LAND, true)
@@ -143,11 +211,13 @@ class InsightsPrefs(context: Context) : FlagStore {
     }
 
     companion object {
-        const val CONSENT_VERSION = 2
+        const val CONSENT_VERSION = 3
         private const val FILE_NAME = "phone_insights_prefs"
         private const val KEY_CONSENT_TIME = "consent_time"
         private const val KEY_CONSENT_VERSION = "consent_version"
         private const val KEY_PAUSED = "paused"
+        private const val KEY_PAUSE_START = "pause_start"
+        private const val KEY_NO_DATA = "no_data_log"
         private const val KEY_RETENTION = "retention_days"
         private const val KEY_CHECKPOINT = "usage_checkpoint"
         private const val KEY_DATA_SINCE = "data_since"
@@ -158,11 +228,17 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_ONBOARDED = "onboarding_done"
         private const val KEY_REMINDER = "reminder_enabled"
         private const val KEY_REMINDER_HOUR = "reminder_hour"
+        private const val KEY_REMINDER_MINUTE = "reminder_minute"
+        private const val KEY_LAST_SHARED_DAY = "last_shared_day"
+        private const val KEY_REPORT_APPS = "report_app_choices"
+        private const val KEY_REPORT_HIDE_TIMES = "report_hide_times"
+        private const val KEY_REPORT_HIDE_PLACES = "report_hide_places"
+        private const val KEY_REPORT_HIDE_NOTES = "report_hide_notes"
         private const val KEY_LAND = "open_sutra_first"
         private const val KEY_EXPRESS_OFFERED = "express_offered"
         private const val KEY_UNLOCKED = "restricted_unlocked_confirmed"
         private const val KEY_DEFAULTS_MIGRATED = "defaults_migrated_v3"
-        private const val DEFAULT_REMINDER_HOUR = 19
+        private const val DEFAULT_REMINDER_HOUR = 21
 
         @Volatile
         private var instance: InsightsPrefs? = null

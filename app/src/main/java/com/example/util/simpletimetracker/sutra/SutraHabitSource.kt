@@ -1,21 +1,31 @@
 package com.example.util.simpletimetracker.sutra
 
-import com.example.util.simpletimetracker.domain.record.interactor.RecordInteractor.GetParam
+import com.example.util.simpletimetracker.domain.color.mapper.AppColorMapper
 import com.example.util.simpletimetracker.domain.record.interactor.RecordInteractor
+import com.example.util.simpletimetracker.domain.record.interactor.RecordInteractor.GetParam
 import com.example.util.simpletimetracker.domain.record.interactor.RunningRecordInteractor
 import com.example.util.simpletimetracker.domain.record.model.Range
+import com.example.util.simpletimetracker.domain.record.model.RecordBase
+import com.example.util.simpletimetracker.domain.record.repo.RecordRepo
+import com.example.util.simpletimetracker.domain.record.repo.RunningRecordRepo
+import com.example.util.simpletimetracker.domain.recordTag.interactor.RecordTagInteractor
 import com.example.util.simpletimetracker.domain.recordType.interactor.RecordTypeInteractor
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimerBlock
 import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitDataSource
 import com.example.util.simpletimetracker.feature_phone_insights.habit.HabitSpan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Feeds Sutra's streak and daily insight from the time tracker's own records. */
+/** Feeds Sutra's streak, daily insight and day report from the time tracker's own records. */
 class SutraHabitSource @Inject constructor(
     private val recordInteractor: RecordInteractor,
     private val runningRecordInteractor: RunningRecordInteractor,
     private val recordTypeInteractor: RecordTypeInteractor,
+    private val recordTagInteractor: RecordTagInteractor,
+    private val colorMapper: AppColorMapper,
+    private val recordRepo: RecordRepo,
+    private val runningRecordRepo: RunningRecordRepo,
 ) : HabitDataSource {
 
     override suspend fun spans(fromMs: Long, toMs: Long): List<HabitSpan> = withContext(Dispatchers.IO) {
@@ -25,5 +35,34 @@ class SutraHabitSource @Inject constructor(
         val running = runningRecordInteractor.getAll()
             .map { HabitSpan(it.timeStarted, toMs, names[it.id].orEmpty()) }
         finished + running
+    }
+
+    override suspend fun blocks(fromMs: Long, toMs: Long): List<TimerBlock> = withContext(Dispatchers.IO) {
+        val types = recordTypeInteractor.getAll().associateBy { it.id }
+        val tagNames = recordTagInteractor.getAll().associate { it.id to it.name }
+
+        fun block(typeId: Long, tags: List<RecordBase.Tag>, comment: String, start: Long, end: Long, running: Boolean): TimerBlock {
+            val type = types[typeId]
+            return TimerBlock(
+                name = type?.name.orEmpty().ifEmpty { "Activity" },
+                colorArgb = type?.let { colorMapper.mapToColorInt(it.color) } ?: 0,
+                tags = tags.mapNotNull { tagNames[it.tagId] },
+                comment = comment,
+                startMs = start,
+                endMs = end,
+                running = running,
+            )
+        }
+
+        val finished = recordInteractor.getWithParams(GetParam.FromRange(Range(fromMs, toMs)))
+            .map { block(it.typeId, it.tags, it.comment, it.timeStarted, it.timeEnded, running = false) }
+        val running = runningRecordInteractor.getAll()
+            .map { block(it.id, it.tags, it.comment, it.timeStarted, toMs, running = true) }
+        finished + running
+    }
+
+    override suspend fun deleteTimerRecords() = withContext(Dispatchers.IO) {
+        recordRepo.clear()
+        runningRecordRepo.clear()
     }
 }

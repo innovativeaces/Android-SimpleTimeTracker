@@ -135,3 +135,20 @@ class DayReportTest {
         assertEquals("Office Work 30m", line)
     }
 }
+
+class ReportChoicesTest {
+
+    @Test
+    fun `choices survive a save and load`() {
+        val settings = ReportSettings(hideTimes = true)
+            .withVisibility("com.a", AppVisibility.HIDE)
+            .withVisibility("com.b", AppVisibility.CATEGORY_ONLY)
+        val back = ReportChoices.decode(ReportChoices.encodeApps(settings), true, false, false)
+        assertEquals(settings.copy(hideTimes = true), back)
+    }
+
+    @Test
+    fun `bad saved text is ignored`() {
+        assertTrue(ReportChoices.decode("junk;x=Z;=H", false, false, false).appVisibility.isEmpty())
+    }
+}
