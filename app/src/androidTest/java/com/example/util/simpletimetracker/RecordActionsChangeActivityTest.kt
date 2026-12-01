@@ -10,13 +10,13 @@ import com.example.util.simpletimetracker.utils.BaseUiTest
 import com.example.util.simpletimetracker.utils.NavUtils
 import com.example.util.simpletimetracker.utils.checkViewIsDisplayed
 import com.example.util.simpletimetracker.utils.clickOnViewWithText
+import com.example.util.simpletimetracker.utils.localSutraDayStart
 import com.example.util.simpletimetracker.utils.longClickOnView
 import com.example.util.simpletimetracker.utils.tryAction
 import com.example.util.simpletimetracker.utils.withCardColor
 import com.example.util.simpletimetracker.utils.withTag
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.hamcrest.CoreMatchers.allOf
-import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Calendar
@@ -141,7 +141,7 @@ class RecordActionsChangeActivityTest : BaseUiTest() {
         testUtils.addRecord(typeName = name1, timeStarted = yesterday, timeEnded = yesterday)
 
         // The app's day starts at 4:00 AM IST (Sutra day), not at midnight.
-        val startOfDay = IndiaTime.startOfDay(current)
+        val startOfDay = localSutraDayStart(current)
         val timeStartedPreview = startOfDay.formatTime()
         val timeEndedPreview = current.formatTime()
         val difference = current - startOfDay
