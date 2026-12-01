@@ -6,13 +6,17 @@ PKG=in.itechfixr.sutra.debug
 mkdir -p "$OUT"
 TAP="python3 .github/scripts/ui_tap.py"
 shot() { sleep 2; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
-launch() { adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6; }
+launch() {
+  adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+  # First run shows the welcome pages: skip them (no-op once done).
+  $TAP "Skip" exact >/dev/null && sleep 3
+}
 
 adb shell settings put global window_animation_scale 0
 for mode in light dark; do
   adb shell cmd uimode night $([ $mode = dark ] && echo yes || echo no)
   for size in wide narrow; do
-    if [ $size = narrow ]; then adb shell wm size 720x1560; adb shell wm density 320; else adb shell wm size reset; adb shell wm density reset; fi
+    if [ $size = narrow ]; then adb shell wm size 720x1560; adb shell wm density 320; else adb shell wm size 1080x2400; adb shell wm density 420; fi
     launch
     shot "tabs-$mode-$size-1-timers"
     $TAP "Records" exact && shot "tabs-$mode-$size-2-records"
@@ -21,7 +25,7 @@ for mode in light dark; do
     $TAP "Timers" exact && shot "tabs-$mode-$size-5-timers-again"
   done
 done
-adb shell wm size reset; adb shell wm density reset; adb shell cmd uimode night no
+adb shell wm size 1080x2400; adb shell wm density 420; adb shell cmd uimode night no
 
 # Sutra flow: pretend the phone applies "restricted settings" so the unlock interstitial is exercised.
 adb shell pm clear $PKG >/dev/null
