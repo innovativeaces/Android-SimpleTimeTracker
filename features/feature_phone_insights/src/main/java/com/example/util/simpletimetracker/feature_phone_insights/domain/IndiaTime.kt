@@ -22,11 +22,23 @@ object IndiaTime {
     val WEEK_START: DayOfWeek = DayOfWeek.MONDAY
 
     private val timeFormat = DateTimeFormatter.ofPattern("hh:mm a", LOCALE)
+    private val shortTimeFormat = DateTimeFormatter.ofPattern("h:mm a", LOCALE)
     private val dateFormat = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", LOCALE)
     private val numericDateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy", LOCALE)
 
     /** "09:12 AM" */
-    fun time(ms: Long): String = timeFormat.format(Instant.ofEpochMilli(ms).atZone(ZONE)).uppercase(LOCALE)
+    fun time(ms: Long): String = plain(timeFormat.format(Instant.ofEpochMilli(ms).atZone(ZONE)))
+
+    /** "9:12 AM" (no leading zero), used in report titles and the timeline. */
+    fun timeShort(ms: Long): String = plain(shortTimeFormat.format(Instant.ofEpochMilli(ms).atZone(ZONE)))
+
+    /** Newer ICU versions put a narrow no-break space before AM/PM; plain spaces keep captions and tests stable. */
+    private fun plain(text: String): String = text.replace('\u202F', ' ').replace('\u00A0', ' ').uppercase(LOCALE)
+
+    /** "Today so far — Tue, 1 Dec 2026 (4:00 AM – 2:35 PM)" for the Sutra day containing [nowMs]. */
+    fun todaySoFarTitle(nowMs: Long): String =
+        "Today so far — " + dateFormat.format(toLocalDate(nowMs)) +
+            " (" + timeShort(startOfDay(nowMs)) + " – " + timeShort(nowMs) + ")"
 
     /** "Tue, 1 Dec 2026" */
     fun date(ms: Long): String = dateFormat.format(Instant.ofEpochMilli(ms).atZone(ZONE))

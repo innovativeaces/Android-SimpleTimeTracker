@@ -47,9 +47,18 @@ object CategoryMapper {
         return packageHints.firstOrNull { (_, hints) -> hints.any { name.contains(it) } }?.first
     }
 
-    /** Priority: user override, package-name hint for messaging, Android category, hint, Other. */
+    /** Messengers that Android files under "social" but that are Communication for a day report. */
+    fun isMessenger(packageName: String): Boolean {
+        val name = packageName.lowercase()
+        return MESSENGER_HINTS.any { name.contains(it) }
+    }
+
+    private val MESSENGER_HINTS = listOf("whatsapp", "telegram", "signal", "viber", "skype", "messaging", "mms")
+
+    /** Priority: user override, messenger hint, Android category, other package hint, Other. */
     fun map(packageName: String, systemCategory: Int, userOverride: AppCategory?): AppCategory {
         return userOverride
+            ?: AppCategory.COMMUNICATION.takeIf { isMessenger(packageName) }
             ?: fromSystemCategory(systemCategory)
             ?: fromPackageName(packageName)
             ?: AppCategory.OTHER
