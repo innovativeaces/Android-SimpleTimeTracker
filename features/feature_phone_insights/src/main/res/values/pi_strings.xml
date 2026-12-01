@@ -20,7 +20,7 @@
     <string name="pi_t_no_steps_counted_yet_allow_physical">No steps counted yet. Allow Physical activity in setup.</string>
     <string name="pi_t_time_by_activity">Time by activity</string>
     <string name="pi_t_estimated_from_your_location_it_is">Estimated from your location. It is a rough guide.</string>
-    <string name="pi_t_from_your_phone_s_activity_recognition">From your phone's activity recognition.</string>
+    <string name="pi_t_from_your_phone_s_activity_recognition">From your phone\'s activity recognition.</string>
     <string name="pi_t_nothing_recorded_yet_turn_on_places">Nothing recorded yet. Turn on Places or Physical activity.</string>
     <string name="pi_t_this_build_has_no_google_play">This build has no Google Play Services, so activity is estimated from location.</string>
     <string name="pi_t_this_app_was_not_used_in">This app was not used in this period.</string>
