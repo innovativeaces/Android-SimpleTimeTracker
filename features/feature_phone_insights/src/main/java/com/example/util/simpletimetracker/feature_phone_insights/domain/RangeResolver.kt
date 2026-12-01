@@ -26,7 +26,7 @@ object RangeResolver {
     fun resolve(selection: RangeSelection, nowMs: Long, zone: ZoneId): ResolvedRange {
         val today = TimeSplit.startOfDay(nowMs, zone)
         val tomorrow = TimeSplit.startOfDay(LocalDate.ofEpochDay(
-            java.time.Instant.ofEpochMilli(today).atZone(zone).toLocalDate().toEpochDay() + 1,
+            IndiaTime.toLocalDate(today).toEpochDay() + 1,
         ), zone)
         return when (selection.type) {
             RangeType.TODAY -> ResolvedRange(today, tomorrow)
@@ -39,7 +39,7 @@ object RangeResolver {
                 ResolvedRange(
                     TimeSplit.startOfDay(from, zone),
                     TimeSplit.startOfDay(LocalDate.ofEpochDay(
-                        java.time.Instant.ofEpochMilli(to).atZone(zone).toLocalDate().toEpochDay() + 1,
+                        IndiaTime.toLocalDate(to).toEpochDay() + 1,
                     ), zone),
                 )
             }
@@ -47,7 +47,7 @@ object RangeResolver {
     }
 
     private fun dayBefore(startOfDayMs: Long, days: Long, zone: ZoneId): Long {
-        val date = java.time.Instant.ofEpochMilli(startOfDayMs).atZone(zone).toLocalDate()
+        val date = IndiaTime.toLocalDate(startOfDayMs)
         return TimeSplit.startOfDay(date.minusDays(days), zone)
     }
 }
