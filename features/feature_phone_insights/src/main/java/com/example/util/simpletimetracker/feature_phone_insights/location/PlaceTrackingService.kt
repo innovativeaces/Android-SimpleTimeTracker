@@ -37,8 +37,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service (type location) that saves a position about every 5 minutes,
- * faster only while you are moving. A persistent notification is always shown.
+ * Foreground service (type location) that saves a position about every 15 minutes (low-power network + passive fixes),
+ * a little faster (3 min) only while you are moving. A persistent notification is always shown.
  * Uses the platform LocationManager, so the same code runs in the Play and F-Droid builds.
  */
 class PlaceTrackingService : Service() {
@@ -145,12 +145,12 @@ class PlaceTrackingService : Service() {
             val interval = if (fast) FAST_INTERVAL_MS else BALANCED_INTERVAL_MS
             if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 locationManager.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
+                    LocationManager.NETWORK_PROVIDER, interval, MIN_UPDATE_DISTANCE_M, listener, Looper.getMainLooper(),
                 )
             }
             if (fast && hasFineLocation() && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
+                    LocationManager.GPS_PROVIDER, interval, MIN_UPDATE_DISTANCE_M, listener, Looper.getMainLooper(),
                 )
             }
             // Free fixes other apps already requested.
@@ -228,10 +228,11 @@ class PlaceTrackingService : Service() {
         private const val ACTION_STOP = "phone_insights.STOP_PLACES"
         private const val CHANNEL_ID = "phone_insights_tracking"
         private const val NOTIFICATION_ID = 7421
-        private const val BALANCED_INTERVAL_MS = 5 * 60_000L
-        private const val FAST_INTERVAL_MS = 60_000L
+        private const val BALANCED_INTERVAL_MS = 15 * 60_000L
+        private const val FAST_INTERVAL_MS = 3 * 60_000L
         private const val FAST_MODE_HOLD_MS = 10 * 60_000L
-        private const val MIN_SAVE_GAP_MS = 45_000L
+        private const val MIN_SAVE_GAP_MS = 2 * 60_000L
+        private const val MIN_UPDATE_DISTANCE_M = 50f
         private const val MOVING_DISTANCE_M = 150f
         private const val MOVING_SPEED_MPS = 1.5f
 

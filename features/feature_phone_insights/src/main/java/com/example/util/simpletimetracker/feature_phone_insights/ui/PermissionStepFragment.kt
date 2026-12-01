@@ -138,12 +138,21 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(ui.muted(item.reason, Ui.BODY))
         body.addView(ui.spacer(Ui.SPACE_3))
+        if (item == PermissionItem.NOTIFICATION_ACCESS) disclosure(body)
         if (isExpress) body.addView(ui.muted(EXPRESS_NOTE, Ui.CAPTION))
-        body.addView(ui.primaryButton("Continue") { onContinue() })
+        body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) "I understand, continue" else "Continue") { onContinue() })
         body.addView(ui.textButton(if (isExpress) "Skip this one" else "Not now") { onNotNow() })
         if (checker.isSpecialAccess(item)) {
             body.addView(ui.textButton("The switch is greyed out?") { unlockStep = 2; render() })
         }
+    }
+
+    /** Prominent disclosure shown before the system page for notification access. */
+    private fun disclosure(body: LinearLayout) {
+        body.addView(ui.text("Before you continue", Ui.BODY + 1, bold = true))
+        body.addView(ui.spacer(Ui.SPACE_2))
+        body.addView(ui.text(NOTIFICATION_DISCLOSURE, Ui.BODY))
+        body.addView(ui.spacer(Ui.SPACE_3))
     }
 
     private fun renderUnlock(body: LinearLayout) {
@@ -334,6 +343,10 @@ class PermissionStepFragment : Fragment() {
         private const val STATE_AWAITING = "awaiting"
         private const val RETURN_DELAY_MS = 350L
 
+        const val NOTIFICATION_DISCLOSURE = "Sutra only counts that a notification arrived: the app name and the time. " +
+            "It never reads the title, the message, the sender or any attachment, and nothing leaves this phone. " +
+            "Android will warn that apps with this access can read notifications; Sutra does not. " +
+            "You can switch it off any time in Settings."
         const val UNLOCK_INTRO = "Android blocks this for apps installed from a file. Do these 3 steps once. " +
             "After that it works like any other app."
         val UNLOCK_TITLES = listOf("Try the switch", "Unlock", "Turn it on")

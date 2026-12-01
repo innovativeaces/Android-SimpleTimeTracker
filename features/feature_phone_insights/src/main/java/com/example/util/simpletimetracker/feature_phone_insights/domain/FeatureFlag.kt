@@ -20,7 +20,7 @@ enum class FeatureFlag(
 ) {
     PLACES(
         "Places (while using)",
-        "Saves where you are every 5 to 10 minutes (more often while moving) to show time at Home, Office and Away. " +
+        "Saves where you are about every 15 minutes (a little more often while moving) to show time at Home, Office and Away. " +
             "Uses some battery. A note stays in your notifications while it runs.",
         listOf(PermissionItem.LOCATION, PermissionItem.NOTIFICATIONS),
         required = listOf(PermissionItem.LOCATION),

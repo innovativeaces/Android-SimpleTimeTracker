@@ -22,37 +22,37 @@ enum class PermissionItem(
     val required: Boolean,
 ) {
     NOTIFICATIONS(
-        "Tracking note (notifications)",
+        "Show the \"tracking is on\" note",
         "Lets the app show its small \"tracking is on\" note so you always know what is running.",
         false,
     ),
     LOCATION(
-        "Places (while using)",
+        "Location while Sutra is open",
         "Needed only for Places: it works out how long you spend at Home, Office and other places you save. Precise is best, approximate also works.",
         false,
     ),
     BACKGROUND_LOCATION(
-        "Places in background",
+        "Location \"All the time\" (sideload build only)",
         "Lets Places keep working when the app is closed. Choose \"Allow all the time\" on the next page.",
         false,
     ),
     ACTIVITY_RECOGNITION(
-        "Physical activity",
+        "Steps and movement",
         "Counts your steps and tells walking from sitting. Used only on this phone.",
         false,
     ),
     USAGE_ACCESS(
-        "Usage access",
+        "App usage access",
         "The core permission. Lets the app read which apps you used and for how long.",
         true,
     ),
     BATTERY(
-        "Run in background",
+        "Battery: do not put Sutra to sleep",
         "Stops the phone from putting the tracker to sleep, so your day has no gaps.",
         false,
     ),
     NOTIFICATION_ACCESS(
-        "Count notifications per app",
+        "Notification counts per app (never the message)",
         "Optional. Counts how many notifications each app sends. Only the app name and time are kept, never the message.",
         false,
     ),
@@ -70,6 +70,7 @@ class PermissionChecker(context: Context) {
         PermissionItem.LOCATION -> runtime(Manifest.permission.ACCESS_FINE_LOCATION) || runtime(Manifest.permission.ACCESS_COARSE_LOCATION)
         PermissionItem.BACKGROUND_LOCATION ->
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                !isDeclared(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ||
                 runtime(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         PermissionItem.ACTIVITY_RECOGNITION ->
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
@@ -79,7 +80,19 @@ class PermissionChecker(context: Context) {
         PermissionItem.NOTIFICATION_ACCESS -> hasNotificationAccess()
     }
 
-    fun missing(): List<PermissionItem> = PermissionItem.values().filter { !isGranted(it) }
+    fun missing(): List<PermissionItem> = PermissionItem.values().filter { isApplicable(it) && !isGranted(it) }
+
+    /** True when this build's manifest declares [permission]. The Play build strips the risky ones. */
+    fun isDeclared(permission: String): Boolean = try {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        info.requestedPermissions?.contains(permission) == true
+    } catch (e: Exception) {
+        true
+    }
+
+    /** False for a permission this build does not ask for at all (nothing to show, nothing to request). */
+    fun isApplicable(item: PermissionItem): Boolean =
+        item != PermissionItem.BACKGROUND_LOCATION || isDeclared(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
     private fun runtime(permission: String): Boolean {
         return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -118,8 +131,7 @@ class PermissionChecker(context: Context) {
     fun settingsIntent(item: PermissionItem): Intent = when (item) {
         PermissionItem.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             .setData(Uri.parse("package:${context.packageName}"))
-        PermissionItem.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-            .setData(Uri.parse("package:${context.packageName}"))
+        PermissionItem.BATTERY -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         PermissionItem.NOTIFICATION_ACCESS -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         else -> appDetailsIntent()
     }
@@ -136,8 +148,11 @@ class PermissionChecker(context: Context) {
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
                 appDetailsIntent(),
             )
-            PermissionItem.BATTERY -> listOf(
-                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(pkg),
+            // The direct "allow ignoring battery optimisation" dialog needs a permission Google Play restricts,
+            // so a build that does not declare it links to the settings list instead.
+            PermissionItem.BATTERY -> listOfNotNull(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(pkg)
+                    .takeIf { isDeclared(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) },
                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                 appDetailsIntent(),
             )
@@ -237,6 +252,7 @@ object RestrictedSettings {
     private const val SOURCE_LOCAL_FILE = 3
     private const val SOURCE_DOWNLOADED_FILE = 4
     private const val MODE_ALLOWED = 0
+    private const val MODE_IGNORED = 1
 
     /**
      * [packageSource] null means unknown. [appOpMode] null means the hidden op could not be read.
@@ -244,8 +260,10 @@ object RestrictedSettings {
      */
     fun isLikelyRestricted(sdk: Int, packageSource: Int?, appOpMode: Int?): Boolean {
         if (sdk < MIN_SDK) return false
-        val fromFile = packageSource == SOURCE_LOCAL_FILE || packageSource == SOURCE_DOWNLOADED_FILE
-        if (!fromFile) return false
-        return appOpMode == null || appOpMode != MODE_ALLOWED
+        // The system's own answer wins when we can read it (file managers and chat apps often report an
+        // "unspecified" install source, so the source alone would miss a restricted phone).
+        if (appOpMode == MODE_ALLOWED) return false
+        if (appOpMode == MODE_IGNORED) return true
+        return packageSource == SOURCE_LOCAL_FILE || packageSource == SOURCE_DOWNLOADED_FILE
     }
 }

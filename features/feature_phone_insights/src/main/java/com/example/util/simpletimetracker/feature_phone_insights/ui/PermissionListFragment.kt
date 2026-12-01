@@ -49,7 +49,8 @@ class PermissionListFragment : Fragment() {
 
     private fun render() {
         column.removeAllViews()
-        PermissionItem.values().forEach { column.addView(itemCard(it)) }
+        val checker = PermissionChecker(requireContext())
+        PermissionItem.values().filter(checker::isApplicable).forEach { column.addView(itemCard(it)) }
         column.addView(RestrictedHelp.card(ui, column))
         column.addView(brandCard())
         ui.staggerIn(column)

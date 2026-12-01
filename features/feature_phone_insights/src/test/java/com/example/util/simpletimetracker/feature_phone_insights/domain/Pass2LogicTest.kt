@@ -150,6 +150,14 @@ class RestrictedSettingsTest {
     }
 
     @Test
+    fun `app op saying ignored is restricted even with unknown install source`() {
+        val r = com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings
+        assertTrue(r.isLikelyRestricted(33, 0, 1))
+        assertTrue(r.isLikelyRestricted(34, null, 1))
+        assertFalse(r.isLikelyRestricted(32, 0, 1))
+    }
+
+    @Test
     fun `app op saying allowed means already unlocked`() {
         assertFalse(com.example.util.simpletimetracker.feature_phone_insights.permissions.RestrictedSettings.isLikelyRestricted(33, 3, 0))
     }
