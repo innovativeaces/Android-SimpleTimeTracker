@@ -81,7 +81,7 @@ for mode in light dark; do
   adb shell input swipe 540 500 540 1500 400; sleep 1
   # Off-phone recording: quick switch card, fill-gap sheet, typed activity saved with Enter (66).
   $TAP "Lab / Practice" exact; sleep 2; shot "main-$mode-1c-now-doing-started"
-  adb shell input swipe 540 1750 540 400 300; sleep 1
+  adb shell input swipe 540 1600 540 300 300; sleep 1
   $TAP "What were you doing"; sleep 2; shot "main-$mode-1d-fill-gap-sheet"
   $TAP "Type what you did"; adb shell input text "Bank%svisit"; shot "main-$mode-1e-fill-gap-typed-text"
   adb shell input keyevent 66; sleep 3; shot "main-$mode-1f-after-typed-save"
