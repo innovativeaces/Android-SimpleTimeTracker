@@ -82,7 +82,7 @@ class SettingsBackupTest : BaseUiTest() {
     // The rule in BaseUiTest restores the zone after the test.
     @org.junit.Before
     fun backupTimeZone() {
-        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT+03:00"))
+        com.example.util.simpletimetracker.utils.TestZone.use("GMT+03:00")
     }
 
     // TODO shortcuts, tag values.

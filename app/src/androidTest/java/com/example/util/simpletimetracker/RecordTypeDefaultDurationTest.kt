@@ -14,6 +14,7 @@ import com.example.util.simpletimetracker.utils.clickOnViewWithId
 import com.example.util.simpletimetracker.utils.clickOnViewWithText
 import com.example.util.simpletimetracker.utils.longClickOnView
 import com.example.util.simpletimetracker.utils.nestedScrollTo
+import com.example.util.simpletimetracker.utils.tryAction
 import com.example.util.simpletimetracker.utils.typeTextIntoView
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.hamcrest.CoreMatchers.allOf
@@ -36,7 +37,7 @@ class RecordTypeDefaultDurationTest : BaseUiTest() {
         clickOnViewWithText(R.string.running_records_add_type)
         typeTextIntoView(changeRecordTypeR.id.etChangeRecordTypeName, type1)
         closeSoftKeyboard()
-        onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo())
+        tryAction { onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo()) }
         checkViewIsDisplayed(
             allOf(
                 withId(changeRecordTypeR.id.tvChangeRecordTypeAdditionalDefaultDurationSelectorValue),

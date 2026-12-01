@@ -109,7 +109,7 @@ class AddRecordTypeTest : BaseUiTest() {
         clickOnViewWithId(changeRecordTypeR.id.fieldChangeRecordTypeIcon)
 
         // Adding note
-        onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo())
+        tryAction { onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo()) }
         typeTextIntoView(changeRecordTypeR.id.etChangeRecordTypeNote, note)
 
         // Save

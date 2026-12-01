@@ -28,6 +28,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.ui.SutraTodayWi
 import com.example.util.simpletimetracker.feature_phone_insights.ui.Ui
 import com.example.util.simpletimetracker.sutra.SutraEntryPoint
 import com.example.util.simpletimetracker.utils.BaseUiTest
+import com.example.util.simpletimetracker.utils.nestedScrollTo
 import com.example.util.simpletimetracker.utils.tryAction
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -175,7 +176,7 @@ class SutraV142Test : BaseUiTest() {
     fun fillGapSheetSavesAChosenActivity() {
         testUtils.addActivity("Office Work")
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use {
-            tryAction { onView(withText("What were you doing? Tap to add")).perform(click()) }
+            tryAction { onView(withText("What were you doing? Tap to add")).perform(nestedScrollTo(), click()) }
             tryAction { onView(withText("What were you doing?")).check(matches(isDisplayed())) }
             tryAction { onView(withText("Office Work")).perform(scrollTo(), click()) }
             onView(withText(OffPhoneUi.SAVE_LABEL)).perform(click())
@@ -186,7 +187,7 @@ class SutraV142Test : BaseUiTest() {
     @Test
     fun typedActivityIsCreatedAndSavedForTheGap() {
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use {
-            tryAction { onView(withText("What were you doing? Tap to add")).perform(click()) }
+            tryAction { onView(withText("What were you doing? Tap to add")).perform(nestedScrollTo(), click()) }
             tryAction { onView(withTagValue(`is`(OffPhoneUi.FIELD_TAG))).perform(replaceText("Bank visit"), closeSoftKeyboard()) }
             onView(withText(OffPhoneUi.SAVE_LABEL)).perform(click())
             assertTrue(waitFor { recordNames().contains("Bank visit") })
