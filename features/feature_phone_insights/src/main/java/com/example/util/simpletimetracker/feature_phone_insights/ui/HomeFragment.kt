@@ -9,6 +9,7 @@ import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import android.widget.LinearLayout
+import com.example.util.simpletimetracker.feature_phone_insights.FeatureController
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
@@ -99,17 +100,18 @@ class HomeFragment : ScreenFragment<HomeData>() {
             setupBanner(container, data.missingCount)
         }
         placesPausedCard(container)
+        autoDisabledCard(container)
         batteryCard(container, data)
         expressCard(container, data)
         data.habit?.let { HabitCard.render(ui, container, it, data.now, zone) { openTimers() } }
         hero(container, data)
         if (data.current.apps.isEmpty()) {
             val body = ui.card(container)
-            ui.emptyState(body, R.drawable.ic_smartphone_24px, "No app usage in this period yet. Use your phone and pull down to refresh.")
+            ui.emptyState(body, R.drawable.ic_smartphone_24px, getString(R.string.pi_t_no_app_usage_in_this_period))
         } else {
             weekCard(container, data)
             topApps(container, data)
-            if (data.categories.isNotEmpty()) Widgets.categoryDonut(ui, ui.card(container, "Where your time goes"), data.categories)
+            if (data.categories.isNotEmpty()) Widgets.categoryDonut(ui, ui.card(container, getString(R.string.pi_t_where_your_time_goes)), data.categories)
         }
         shortcuts(container)
     }
@@ -121,9 +123,9 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val battery = PermissionItem.BATTERY
         if (data.missingCount > 0 || data.current.apps.isEmpty()) return
         if (PermissionChecker(ctx).isGranted(battery) || battery.name in prefs.wizardSkipped) return
-        val body = ui.card(container, "Keep Sutra running", "Phones put apps to sleep to save battery, which leaves gaps in your day. One tap fixes it.")
-        body.addView(ui.primaryButton("Continue") { (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(battery)) })
-        body.addView(ui.textButton("Not now") {
+        val body = ui.card(container, getString(R.string.pi_t_keep_sutra_running), getString(R.string.pi_t_phones_put_apps_to_sleep_to))
+        body.addView(ui.primaryButton(getString(R.string.pi_t_continue)) { (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(battery)) })
+        body.addView(ui.textButton(getString(R.string.pi_t_not_now)) {
             prefs.wizardSkipped = prefs.wizardSkipped + battery.name
             refresh()
         })
@@ -133,8 +135,8 @@ class HomeFragment : ScreenFragment<HomeData>() {
     private fun expressCard(container: LinearLayout, data: HomeData) {
         val checker = PermissionChecker(requireContext())
         if (data.missingCount > 0 || FeatureFlags.expressPending(checker::isGranted).isEmpty()) return
-        val body = ui.card(container, "Want full tracking?", "Places, steps, activity and notification counts each need their own permission. Do them all in one sitting, one page at a time. You tap each one yourself and can skip any.")
-        body.addView(ui.primaryButton("Turn on full tracking") {
+        val body = ui.card(container, getString(R.string.pi_t_want_full_tracking), getString(R.string.pi_t_places_steps_activity_and_notification_c))
+        body.addView(ui.primaryButton(getString(R.string.pi_t_turn_on_full_tracking)) {
             (activity as PhoneInsightsActivity).openStep(ExpressIntroFragment.of(root = false))
         })
     }
@@ -145,11 +147,38 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val prefs = InsightsPrefs.get(ctx)
         if (!prefs.hasConsent || prefs.isPaused || !prefs.placesEnabled) return
         if (!PermissionChecker(ctx).isGranted(PermissionItem.LOCATION) || PlaceTrackingService.isRunning) return
-        val body = ui.card(container, "Places paused", "Places is not running right now, so no new locations are saved. Resume it to carry on.")
-        body.addView(ui.primaryButton("Resume Places") {
+        val body = ui.card(container, getString(R.string.pi_t_places_paused), getString(R.string.pi_t_places_is_not_running_right_now))
+        body.addView(ui.primaryButton(getString(R.string.pi_t_resume_places)) {
             PlaceTrackingService.ensureRunning(ctx)
             view?.postDelayed({ if (isAdded) refresh() }, RESUME_REFRESH_MS)
         })
+    }
+
+    /** A feature the safety gate switched off after repeated errors: say so here, with a one-tap way back. */
+    private fun autoDisabledCard(container: LinearLayout) {
+        val ctx = requireContext()
+        val gate = InsightsPrefs.get(ctx).gate
+        FeatureFlag.values().filter(gate::wasAutoDisabled).forEach { flag ->
+            val body = ui.card(
+                container,
+                getString(R.string.pi_auto_disabled_title, flag.title),
+                getString(R.string.pi_auto_disabled_body),
+            )
+            body.addView(ui.primaryButton(getString(R.string.pi_auto_disabled_action)) { reEnable(flag) })
+        }
+    }
+
+    private fun reEnable(flag: FeatureFlag) {
+        val ctx = requireContext()
+        val gate = InsightsPrefs.get(ctx).gate
+        gate.setEnabled(flag, true)
+        val missing = FeatureFlags.firstStep(flag, PermissionChecker(ctx)::isGranted)
+        if (missing != null) {
+            (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(missing, flag))
+        } else {
+            FeatureController.apply(ctx, flag, true)
+            refresh()
+        }
     }
 
     private fun openTimers() = (activity as? PhoneInsightsActivity)?.openTimers()
@@ -162,12 +191,12 @@ class HomeFragment : ScreenFragment<HomeData>() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
         }
-        texts.addView(ui.text("Finish setup", Ui.HEADLINE, bold = true))
+        texts.addView(ui.text(getString(R.string.pi_t_finish_setup), Ui.HEADLINE, bold = true))
         texts.addView(ui.muted("$missing quick step${if (missing > 1) "s" else ""} left. Sutra works partly until then."))
         row.addView(texts)
         body.addView(row)
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton("Continue setup") {
+        body.addView(ui.primaryButton(getString(R.string.pi_t_continue_setup)) {
             (activity as PhoneInsightsActivity).openStep(PermissionStepFragment.of(PermissionItem.USAGE_ACCESS))
         })
     }
@@ -199,9 +228,9 @@ class HomeFragment : ScreenFragment<HomeData>() {
         val s = data.current.screen
         body.addView(Widgets.tileRow(
             ui,
-            heroTile("Unlocks", s.unlocks.toString(), countUpFrom = shownUnlocks),
-            heroTile("First use", s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
-            heroTile("Last use", s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
+            heroTile(getString(R.string.pi_t_unlocks), s.unlocks.toString(), countUpFrom = shownUnlocks),
+            heroTile(getString(R.string.pi_t_first_use), s.firstUseMs?.let { Formatters.time(it) } ?: "-"),
+            heroTile(getString(R.string.pi_t_last_use), s.lastUseMs?.let { Formatters.time(it) } ?: "-"),
         ))
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(statusPill(data.status))
@@ -232,12 +261,12 @@ class HomeFragment : ScreenFragment<HomeData>() {
 
     private fun weekCard(container: LinearLayout, data: HomeData) {
         val vs = data.weekVsLastPercent
-        val body = ui.card(container, "Last 7 days", vs?.let { "${Formatters.signedPercent(it)} vs the 7 days before" })
+        val body = ui.card(container, getString(R.string.pi_t_last_7_days), vs?.let { "${Formatters.signedPercent(it)} vs the 7 days before" })
         Widgets.barChart(ui, body, data.weekBars)
     }
 
     private fun topApps(container: LinearLayout, data: HomeData) {
-        val body = ui.card(container, "Top apps")
+        val body = ui.card(container, getString(R.string.pi_t_top_apps))
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         val max = data.current.apps.firstOrNull()?.totalMs ?: 1L
         data.current.apps.take(TOP_APPS).forEach { app ->
@@ -249,25 +278,25 @@ class HomeFragment : ScreenFragment<HomeData>() {
     }
 
     private fun shortcuts(container: LinearLayout) {
-        val body = ui.card(container, "Explore")
+        val body = ui.card(container, getString(R.string.pi_t_explore))
         val items = mutableListOf<Triple<String, Int, () -> Fragment>>(
-            Triple("Weekly report and share", R.drawable.ic_analytics_24px) { ReportFragment() },
-            Triple("Categories", R.drawable.ic_pie_chart_24px) { CategoriesFragment() },
+            Triple(getString(R.string.pi_t_weekly_report_and_share), R.drawable.ic_analytics_24px) { ReportFragment() },
+            Triple(getString(R.string.pi_t_categories), R.drawable.ic_pie_chart_24px) { CategoriesFragment() },
         )
         val gate = InsightsPrefs.get(requireContext()).gate
         if (gate.isEnabled(FeatureFlag.DATA_USAGE)) {
-            items += Triple("Data usage", R.drawable.ic_data_usage_24px) { DataUsageFragment() }
+            items += Triple(getString(R.string.pi_t_data_usage), R.drawable.ic_data_usage_24px) { DataUsageFragment() }
         }
         if (gate.isEnabled(FeatureFlag.NOTIFICATION_COUNTS)) {
-            items += Triple("Notifications", R.drawable.ic_notifications_24px) { NotificationsFragment() }
+            items += Triple(getString(R.string.pi_t_notifications), R.drawable.ic_notifications_24px) { NotificationsFragment() }
         }
         if (gate.isEnabled(FeatureFlag.PLACES)) {
-            items += Triple("Places", R.drawable.ic_place_24px) { PlacesFragment() }
+            items += Triple(getString(R.string.pi_t_places), R.drawable.ic_place_24px) { PlacesFragment() }
         }
         if (gate.isEnabled(FeatureFlag.ACTIVITY) || gate.isEnabled(FeatureFlag.STEPS)) {
-            items += Triple("Activity and steps", R.drawable.ic_directions_walk_24px) { ActivityFragment() }
+            items += Triple(getString(R.string.pi_t_activity_and_steps), R.drawable.ic_directions_walk_24px) { ActivityFragment() }
         }
-        items += Triple("Settings and privacy", R.drawable.ic_settings_24px) { SettingsFragment() }
+        items += Triple(getString(R.string.pi_t_settings_and_privacy), R.drawable.ic_settings_24px) { SettingsFragment() }
         items.forEachIndexed { index, (title, icon, factory) ->
             if (index > 0) body.addView(ui.divider())
             body.addView(shortcutRow(title, icon) { (activity as PhoneInsightsActivity).open(factory()) })
@@ -277,7 +306,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
 
     private fun moreFeaturesHint(body: LinearLayout) {
         body.addView(ui.divider())
-        body.addView(ui.text("More tools", Ui.CAPTION, bold = true, color = ui.accent).apply {
+        body.addView(ui.text(getString(R.string.pi_t_more_tools), Ui.CAPTION, bold = true, color = ui.accent).apply {
             setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
         })
         val gate = InsightsPrefs.get(requireContext()).gate
