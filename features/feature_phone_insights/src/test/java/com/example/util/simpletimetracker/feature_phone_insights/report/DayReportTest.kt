@@ -165,8 +165,10 @@ class DayReportTest {
     fun `caption hides clock times when times are hidden`() {
         val e = TimelineEntry(EntryKind.ACTIVITY, base, base + 30 * min, "Office Work")
         val out = Redactor.apply(report(apps, listOf(e)), ReportSettings(hideTimes = true))
-        val line = CaptionBuilder.build(out).lines().first { it.contains("Office Work") }
-        assertEquals("Office Work 30m", line)
+        val lines = CaptionBuilder.build(out).lines()
+        assertTrue(lines.contains("Office Work 30m"))
+        // The activity summary block follows the same choice: no clock ranges when times are hidden.
+        assertTrue(lines.contains("Office Work: 30m"))
     }
 }
 
