@@ -235,6 +235,18 @@ class SutraV142Test : BaseUiTest() {
         assertEquals("added only once", first.size, second.size)
     }
 
+    @Test
+    fun savingTheSameRangeTwiceWithAStaleListStillDoesNotOverlap() {
+        val now = System.currentTimeMillis() / 1000 * 1000
+        testUtils.addActivity("Meeting")
+        val id = runBlocking { HabitBridge.activityForTypedName("Meeting") }
+        val first = runBlocking { HabitBridge.saveRange(id, now - 2 * HOUR_MS, now - HOUR_MS, emptyList(), now) }
+        val second = runBlocking { HabitBridge.saveRange(id, now - 2 * HOUR_MS, now - HOUR_MS, emptyList(), now) }
+        assertEquals(1, first.size)
+        assertTrue("second save is trimmed away", second.isEmpty())
+        assertEquals(1, recordNames().count { it == "Meeting" })
+    }
+
     private fun recordNames(): List<String> = runBlocking {
         val now = System.currentTimeMillis()
         HabitBridge.blocks(now - DAY_MS, now).map { it.name }

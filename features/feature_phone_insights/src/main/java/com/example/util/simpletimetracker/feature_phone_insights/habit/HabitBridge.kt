@@ -161,7 +161,8 @@ object HabitBridge {
         nowMs: Long,
     ): List<com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan> {
         val wanted = com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan(startMs, minOf(endMs, nowMs))
-        val taken = existing.map {
+        // The caller's list can be stale (double tap, Enter twice), so the stored blocks are read again too.
+        val taken = (existing + blocks(startMs, wanted.endMs)).map {
             com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan(it.startMs, if (it.running) nowMs else it.endMs)
         }
         val parts = com.example.util.simpletimetracker.feature_phone_insights.domain.OffPhone.freeParts(wanted, taken)
