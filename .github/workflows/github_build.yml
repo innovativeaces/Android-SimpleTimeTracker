@@ -16,8 +16,8 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      - name: Phone Insights unit tests
-        run: ./gradlew :feature_phone_insights:testPlayDebugUnitTest :feature_phone_insights:testBaseDebugUnitTest
+      - name: Full unit tests (all modules)
+        run: ./gradlew testDebugUnitTest testPlayDebugUnitTest testBaseDebugUnitTest --continue
 
       - name: Upload Phone Insights test reports
         if: always()

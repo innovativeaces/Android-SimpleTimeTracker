@@ -38,6 +38,7 @@ class FeatureGateTest {
 
     @Test
     fun `outdoor estimate needs places`() {
+        gate.setEnabled(FeatureFlag.PLACES, false)
         gate.setEnabled(FeatureFlag.OUTDOOR_ESTIMATE, true)
         assertFalse(gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE))
         gate.setEnabled(FeatureFlag.PLACES, true)

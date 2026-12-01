@@ -47,6 +47,9 @@ class LanguageInteractor @Inject constructor(
             is AppLanguage.Romanian -> R.string.settings_romanian_language
             is AppLanguage.Russian -> R.string.settings_russian_language
             is AppLanguage.Swedish -> R.string.settings_swedish_language
+            is AppLanguage.Gujarati -> R.string.settings_gujarati_language
+            is AppLanguage.Marathi -> R.string.settings_marathi_language
+            is AppLanguage.Odia -> R.string.settings_odia_language
             is AppLanguage.Tamil -> R.string.settings_tamil_language
             is AppLanguage.Vietnamese -> R.string.settings_vietnamese_language
             is AppLanguage.Turkish -> R.string.settings_turkish_language
@@ -82,6 +85,9 @@ class LanguageInteractor @Inject constructor(
             is AppLanguage.Romanian -> R.string.settings_romanian_tag
             is AppLanguage.Russian -> R.string.settings_russian_tag
             is AppLanguage.Swedish -> R.string.settings_swedish_tag
+            is AppLanguage.Gujarati -> R.string.settings_gujarati_tag
+            is AppLanguage.Marathi -> R.string.settings_marathi_tag
+            is AppLanguage.Odia -> R.string.settings_odia_tag
             is AppLanguage.Tamil -> R.string.settings_tamil_tag
             is AppLanguage.Vietnamese -> R.string.settings_vietnamese_tag
             is AppLanguage.Turkish -> R.string.settings_turkish_tag
@@ -119,6 +125,9 @@ class LanguageInteractor @Inject constructor(
             is AppLanguage.Romanian -> R.string.settings_romanian_translators
             is AppLanguage.Russian -> R.string.settings_russian_translators
             is AppLanguage.Swedish -> R.string.settings_swedish_translators
+            is AppLanguage.Gujarati -> R.string.settings_gujarati_translators
+            is AppLanguage.Marathi -> R.string.settings_marathi_translators
+            is AppLanguage.Odia -> R.string.settings_odia_translators
             is AppLanguage.Tamil -> R.string.settings_tamil_translators
             is AppLanguage.Vietnamese -> R.string.settings_vietnamese_translators
             is AppLanguage.Turkish -> R.string.settings_turkish_translators
@@ -163,6 +172,9 @@ class LanguageInteractor @Inject constructor(
             AppLanguage.Romanian,
             AppLanguage.Russian,
             AppLanguage.Swedish,
+            AppLanguage.Gujarati,
+            AppLanguage.Marathi,
+            AppLanguage.Odia,
             AppLanguage.Tamil,
             AppLanguage.Vietnamese,
             AppLanguage.Turkish,

@@ -3,6 +3,18 @@
 
     <!-- When adding new language, also add language tag to locale_config  -->
 
+    <string name="settings_gujarati_translators" translatable="false">Machine-assisted, review needed</string>
+    <string name="settings_gujarati_language" translatable="false">ગુજરાતી</string>
+    <string name="settings_gujarati_tag" translatable="false">gu</string>
+
+    <string name="settings_marathi_translators" translatable="false">Machine-assisted, review needed</string>
+    <string name="settings_marathi_language" translatable="false">मराठी</string>
+    <string name="settings_marathi_tag" translatable="false">mr</string>
+
+    <string name="settings_odia_translators" translatable="false">Machine-assisted, review needed</string>
+    <string name="settings_odia_language" translatable="false">ଓଡ଼ିଆ</string>
+    <string name="settings_odia_tag" translatable="false">or</string>
+
     <string name="settings_english_language" translatable="false">English</string>
     <string name="settings_english_tag" translatable="false">en</string>
 

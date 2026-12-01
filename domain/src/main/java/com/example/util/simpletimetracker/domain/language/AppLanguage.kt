@@ -25,6 +25,9 @@ sealed interface AppLanguage {
     object Romanian : AppLanguage
     object Russian : AppLanguage
     object Swedish : AppLanguage
+    object Gujarati : AppLanguage
+    object Marathi : AppLanguage
+    object Odia : AppLanguage
     object Tamil : AppLanguage
     object Vietnamese : AppLanguage
     object Turkish : AppLanguage

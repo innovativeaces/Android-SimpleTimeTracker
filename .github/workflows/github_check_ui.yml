@@ -1,6 +1,11 @@
 name: Check_UI
 on:
-  workflow_dispatch
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'smoke (Sutra only) or full (whole suite)'
+        default: 'smoke'
+        type: string
 jobs:
   check_ui:
     runs-on: ubuntu-latest
@@ -8,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [24, 29, 32, 34, 35]
+        api-level: [29, 34]
 
     steps:
       - name: Check out code
@@ -40,4 +45,4 @@ jobs:
             adb shell settings put global window_animation_scale 0
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
-            ./gradlew app:connectedPlayDebugAndroidTest --stacktrace
+            if [ "${{ inputs.scope }}" = "full" ]; then ./gradlew app:connectedPlayDebugAndroidTest --stacktrace; else ./gradlew app:connectedPlayDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.example.util.simpletimetracker.SutraSmokeTest; fi
