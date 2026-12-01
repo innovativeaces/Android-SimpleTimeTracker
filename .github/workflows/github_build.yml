@@ -101,6 +101,14 @@ jobs:
           cat signer.txt lineage.txt | grep -qi "0626d928778b3263" || { echo "::error::new release cert not present in signer output"; exit 1; }
           ls -l signed
 
+      - name: Fail if the release manifest requests INTERNET (Sutra must be offline)
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          "$BT/aapt2" dump permissions signed/Sutra.apk | tee permissions.txt
+          if grep -q "android.permission.INTERNET" permissions.txt; then echo "::error::release APK requests INTERNET"; exit 1; fi
+          if grep -q "ACCESS_BACKGROUND_LOCATION" permissions.txt; then echo "::error::release APK requests ACCESS_BACKGROUND_LOCATION"; exit 1; fi
+
       - name: Upload signed release APK (the staff-facing build)
         uses: actions/upload-artifact@v4
         with:
@@ -130,5 +138,6 @@ jobs:
           path: |
             signer.txt
             lineage.txt
+            permissions.txt
             badging.txt
           if-no-files-found: ignore

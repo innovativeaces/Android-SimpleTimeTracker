@@ -163,6 +163,6 @@ class ExternalQueryBroadcastInteractor @Inject constructor(
     private fun sendResponse(action: String, data: String) {
         Intent(action)
             .putExtra(EXTRA_DATA, data)
-            .let(context::sendBroadcast)
+            .let { _ -> Unit } // outgoing broadcasts removed: no record data leaves the app
     }
 }

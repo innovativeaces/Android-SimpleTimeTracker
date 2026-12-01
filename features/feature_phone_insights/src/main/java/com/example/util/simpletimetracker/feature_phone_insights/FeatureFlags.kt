@@ -41,7 +41,6 @@ object FeatureFlags {
 
     /** Features that get switched on once [item] is granted during the express walk. */
     fun expressFlags(item: PermissionItem): List<FeatureFlag> = when (item) {
-        PermissionItem.USAGE_ACCESS -> listOf(FeatureFlag.DATA_USAGE)
         PermissionItem.LOCATION -> listOf(FeatureFlag.PLACES, FeatureFlag.OUTDOOR_ESTIMATE)
         PermissionItem.ACTIVITY_RECOGNITION -> listOf(FeatureFlag.ACTIVITY, FeatureFlag.STEPS)
         PermissionItem.NOTIFICATION_ACCESS -> listOf(FeatureFlag.NOTIFICATION_COUNTS)

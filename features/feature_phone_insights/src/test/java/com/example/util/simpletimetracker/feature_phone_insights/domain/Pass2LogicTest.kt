@@ -20,9 +20,8 @@ class FeatureGateTest {
     private val gate = FeatureGate(MemoryStore())
 
     @Test
-    fun `sensitive features start off and data usage starts on`() {
-        assertTrue(gate.isEnabled(FeatureFlag.DATA_USAGE))
-        listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS)
+    fun `every optional feature starts off, data usage included`() {
+        listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS, FeatureFlag.DATA_USAGE)
             .forEach { assertFalse(it.name, gate.isEnabled(it)) }
     }
 
@@ -33,7 +32,8 @@ class FeatureGateTest {
     }
 
     @Test
-    fun `a default-on feature still auto-disables after repeated failures`() {
+    fun `a switched-on feature auto-disables after repeated failures`() {
+        gate.setEnabled(FeatureFlag.DATA_USAGE, true)
         repeat(FeatureGate.MAX_FAILURES) { gate.recordFailure(FeatureFlag.DATA_USAGE) }
         assertFalse(gate.isEnabled(FeatureFlag.DATA_USAGE))
     }

@@ -123,7 +123,7 @@ class ActivityStartedStoppedBroadcastInteractorImpl @Inject constructor(
             if (icon.isNotEmpty()) putExtra(EXTRA_RECORD_TYPE_ICON, icon)
             putExtra(EXTRA_RECORD_TIME_STARTED, timeStarted)
             if (requestId != null) putExtra(EXTRA_REQUEST_ID, requestId)
-        }.let(context::sendBroadcast)
+        }.let { _ -> Unit } // outgoing broadcasts removed: no record data leaves the app
     }
 
     private fun sendGoalBroadcast(
@@ -150,7 +150,7 @@ class ActivityStartedStoppedBroadcastInteractorImpl @Inject constructor(
             if (goalValue != 0L) putExtra(EXTRA_GOAL_VALUE, goalValue)
             if (note.isNotEmpty()) putExtra(EXTRA_RECORD_TYPE_NOTE, note)
             if (icon.isNotEmpty()) putExtra(EXTRA_RECORD_TYPE_ICON, icon)
-        }.let(context::sendBroadcast)
+        }.let { _ -> Unit } // outgoing broadcasts removed: no record data leaves the app
     }
 
     private suspend fun getTagNames(

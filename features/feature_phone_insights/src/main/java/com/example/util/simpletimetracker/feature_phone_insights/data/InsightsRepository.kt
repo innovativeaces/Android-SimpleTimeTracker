@@ -142,6 +142,8 @@ class InsightsRepository(private val db: InsightsDatabase) {
 
     suspend fun deleteEverything(context: Context) = withContext(Dispatchers.IO) {
         db.clearAllTables()
+        // Also the shared report images in the cache.
+        java.io.File(context.cacheDir, "shared_reports").deleteRecursively()
         InsightsPrefs.get(context).apply {
             startFreshFromNow()
             lastCollectMs = 0L

@@ -44,7 +44,6 @@ enum class FeatureFlag(
         "Data usage per app",
         "Mobile and Wi-Fi data used by each app, per day.",
         listOf(PermissionItem.USAGE_ACCESS),
-        defaultEnabled = true,
     ),
     OUTDOOR_ESTIMATE(
         "Probably outdoor estimate",

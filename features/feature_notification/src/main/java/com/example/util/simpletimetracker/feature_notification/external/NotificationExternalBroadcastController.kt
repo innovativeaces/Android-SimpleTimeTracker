@@ -195,6 +195,6 @@ class NotificationExternalBroadcastController @Inject constructor(
             putExtra(EXTRA_COMMAND_ACTION, action)
             putExtra(EXTRA_STATUS, status.dataValue)
             if (requestId != null) putExtra(EXTRA_REQUEST_ID, requestId)
-        }.let(context::sendBroadcast)
+        }.let { _ -> Unit } // outgoing broadcasts removed: no record data leaves the app
     }
 }

@@ -40,8 +40,16 @@ abstract class InsightsDatabase : RoomDatabase() {
                     context.applicationContext,
                     InsightsDatabase::class.java,
                     FILE_NAME,
-                ).build().also { instance = it }
+                ).addMigrations(*InsightsMigrations.ALL).build().also { instance = it }
             }
         }
     }
+}
+
+/**
+ * Every future schema change adds one Migration here (bump `version` in the @Database annotation too), so an update
+ * never crashes or wipes an existing install. Version 1 is the first released schema, so the list is empty today.
+ */
+object InsightsMigrations {
+    val ALL: Array<androidx.room.migration.Migration> = emptyArray()
 }

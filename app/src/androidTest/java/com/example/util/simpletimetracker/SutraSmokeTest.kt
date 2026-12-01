@@ -80,9 +80,8 @@ class SutraSmokeTest {
         ActivityScenario.launch<PhoneInsightsActivity>(PhoneInsightsActivity.intent(context)).use { scenario ->
             Thread.sleep(SETTLE_MS * 2)
             val gate = InsightsPrefs.get(context).gate
-            listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS)
+            listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS, FeatureFlag.DATA_USAGE)
                 .forEach { assertEquals(it.name, false, gate.isEnabled(it)) }
-            assertEquals(true, gate.isEnabled(FeatureFlag.DATA_USAGE))
             // The dashboard stays in front: no permission page is opened without a tap.
             assertEquals(true, scenario.state.isAtLeast(Lifecycle.State.RESUMED))
             onView(withText(label("pi_nav_settings"))).check(matches(isDisplayed()))
