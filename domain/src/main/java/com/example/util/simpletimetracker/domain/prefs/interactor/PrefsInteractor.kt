@@ -317,8 +317,8 @@ class PrefsInteractor @Inject constructor(
         }
     }
 
-    // India only: the day is always 00:00 to 23:59 IST, no shift.
-    suspend fun getStartOfDayShift(): Long = 0L
+    // India only: a day runs from 04:00 AM to 03:59 AM IST. Not user-configurable.
+    suspend fun getStartOfDayShift(): Long = 4 * 60 * 60 * 1000L
 
     suspend fun setStartOfDayShift(startOfDay: Long) = withContext(Dispatchers.IO) {
         prefsRepo.startOfDayShift = startOfDay

@@ -28,7 +28,7 @@ class NetworkUsageCollector(context: Context) {
         val manager = appContext.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             ?: return@withContext
         val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
-                val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+                val today = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(nowMs)
         val rows = mutableListOf<DataUsageRow>()
         val since = InsightsPrefs.get(appContext).dataSinceMs
         for (offset in 0 until days) {

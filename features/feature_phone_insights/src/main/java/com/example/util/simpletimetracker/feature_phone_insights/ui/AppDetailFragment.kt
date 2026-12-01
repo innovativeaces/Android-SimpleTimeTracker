@@ -109,7 +109,7 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
         val max = usage.perDayMs.values.maxOrNull() ?: 1L
         usage.perDayMs.entries.sortedByDescending { it.key }.forEachIndexed { i, (day, ms) ->
             if (i > 0) body.addView(ui.spacer(Ui.SPACE_2))
-            val ms0 = day.atStartOfDay(com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE).toInstant().toEpochMilli()
+            val ms0 = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.startOfDay(day)
             body.addView(Widgets.labelValueRow(ui, Formatters.date(ms0), Formatters.duration(ms)))
             body.addView(ui.progressBar(ms.toFloat() / max, ui.accent))
         }

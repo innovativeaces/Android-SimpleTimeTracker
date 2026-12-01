@@ -1,5 +1,6 @@
 package com.example.util.simpletimetracker.feature_phone_insights.habit
 
+import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -8,8 +9,8 @@ import org.junit.Test
 
 class HabitMathTest {
 
-    private val zone = ZoneOffset.UTC
-    private fun ms(day: Int, hour: Int) = LocalDateTime.of(2026, 3, day, hour, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val zone = IndiaTime.ZONE
+    private fun ms(day: Int, hour: Int) = LocalDateTime.of(2026, 3, day, hour, 0).atZone(IndiaTime.ZONE).toInstant().toEpochMilli()
     private fun span(day: Int, from: Int, to: Int, name: String = "Work") = HabitSpan(ms(day, from), ms(day, to), name)
 
     @Test
@@ -40,8 +41,8 @@ class HabitMathTest {
     }
 
     @Test
-    fun `a session over midnight counts for both days`() {
-        val overnight = HabitSpan(ms(9, 22), ms(10, 2), "Sleep")
+    fun `a session over the 4 AM day boundary counts for both days`() {
+        val overnight = HabitSpan(ms(10, 2), ms(10, 6), "Sleep")
         val s = HabitMath.summarize(listOf(overnight), ms(10, 12), zone)
         assertEquals(2, s.streakDays)
         assertEquals(2 * 3_600_000L, s.todayMs)

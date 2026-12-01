@@ -264,10 +264,11 @@ class UsageLogicTest {
     // ---- range + brand ----
 
     @Test
-    fun `range resolver gives whole days`() {
+    fun `range resolver gives whole days starting at 4 AM IST`() {
         val now = 10 * hour + 5 * 24 * hour
         val today = RangeResolver.resolve(RangeSelection(RangeType.TODAY), now, zone)
-        assertEquals(5 * 24 * hour, today.fromMs)
+        // 04:00 AM IST on 6 Jan 1970 is 22:30 UTC on 5 Jan.
+        assertEquals(5 * 24 * hour - 90 * min, today.fromMs)
         assertEquals(24 * hour, today.lengthMs)
         assertEquals(7 * 24 * hour, RangeResolver.resolve(RangeSelection(RangeType.DAYS_7), now, zone).lengthMs)
     }

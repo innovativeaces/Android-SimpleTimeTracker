@@ -73,7 +73,7 @@ object HabitMath {
         else -> "Hello"
     }
 
-    fun epochDay(ms: Long, zone: ZoneId): Long = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
+    fun epochDay(ms: Long, zone: ZoneId): Long = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(ms).toEpochDay()
 
     /** Clips a span at midnight so a late night session counts for both days. */
     internal fun splitByDay(span: HabitSpan, zone: ZoneId): List<Pair<Long, Long>> {
@@ -81,8 +81,8 @@ object HabitMath {
         var from = span.startMs
         var guard = 0
         while (from < span.endMs && guard++ < MAX_DAYS) {
-            val date = Instant.ofEpochMilli(from).atZone(zone).toLocalDate()
-            val nextMidnight = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val date = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(from)
+            val nextMidnight = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.startOfDay(date.plusDays(1))
             val to = minOf(span.endMs, nextMidnight)
             result += date.toEpochDay() to (to - from)
             from = to

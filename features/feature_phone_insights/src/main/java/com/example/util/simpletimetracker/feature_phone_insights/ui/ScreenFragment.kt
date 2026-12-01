@@ -173,7 +173,7 @@ abstract class ScreenFragment<T : Any> : Fragment() {
         DatePickerDialog(
             requireContext(),
             { _, y, m, d ->
-                val ms = java.time.LocalDate.of(y, m + 1, d).atStartOfDay(zone).toInstant().toEpochMilli()
+                val ms = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.startOfDay(java.time.LocalDate.of(y, m + 1, d))
                 onPicked(ms)
             },
             cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH),
@@ -184,7 +184,7 @@ abstract class ScreenFragment<T : Any> : Fragment() {
     }
 
     protected fun dateText(ms: Long): String =
-        Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toString()
+        com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.toLocalDate(ms).toString()
 
     companion object {
         const val SHARED_CONTAINER = "pi_shared_container"

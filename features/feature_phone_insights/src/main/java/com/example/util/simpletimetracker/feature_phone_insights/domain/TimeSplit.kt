@@ -27,8 +27,8 @@ object TimeSplit {
         val result = mutableListOf<Pair<LocalDate, Long>>()
         var cursor = startMs
         while (cursor < endMs) {
-            val date = Instant.ofEpochMilli(cursor).atZone(zone).toLocalDate()
-            val nextDay = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val date = IndiaTime.toLocalDate(cursor)
+            val nextDay = IndiaTime.startOfDay(date.plusDays(1))
             val pieceEnd = minOf(endMs, nextDay)
             result += date to (pieceEnd - cursor)
             cursor = pieceEnd
@@ -37,10 +37,10 @@ object TimeSplit {
     }
 
     fun startOfDay(timeMs: Long, zone: ZoneId): Long {
-        return startOfDay(Instant.ofEpochMilli(timeMs).atZone(zone).toLocalDate(), zone)
+        return IndiaTime.startOfDay(timeMs)
     }
 
     fun startOfDay(date: LocalDate, zone: ZoneId): Long {
-        return date.atStartOfDay(zone).toInstant().toEpochMilli()
+        return IndiaTime.startOfDay(date)
     }
 }
