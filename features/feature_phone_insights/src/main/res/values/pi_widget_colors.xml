@@ -1,7 +1,0 @@
-<resources>
-    <color name="pi_widget_surface">#EDEFF8</color>
-    <color name="pi_widget_text">#1A1C24</color>
-    <color name="pi_widget_muted">#4A4E5C</color>
-    <color name="pi_widget_chip">#DCE5FF</color>
-    <color name="pi_widget_accent">#3F5AA6</color>
-</resources>

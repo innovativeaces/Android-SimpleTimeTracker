@@ -39,44 +39,24 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val today = IndiaTime.startOfDay(System.currentTimeMillis())
         // Silent once today's report has been shared, and when Sutra is not recording at all.
         if (prefs.lastSharedDayStartMs == today || !prefs.hasConsent) return Result.success()
-        notify(ctx, recapBody(ctx))
+        notify(ctx)
         return Result.success()
     }
 
-    /** The daily recap: today's numbers against the usual, built on the phone. Falls back to the plain nudge. */
-    private suspend fun recapBody(ctx: Context): String = try {
-        val now = System.currentTimeMillis()
-        val report = com.example.util.simpletimetracker.feature_phone_insights.report.ReportLoader.load(
-            ctx,
-            com.example.util.simpletimetracker.feature_phone_insights.report.ReportLoader.windowFor(now, now),
-            now,
-        )
-        val history = com.example.util.simpletimetracker.feature_phone_insights.report.ReportLoader.history(ctx, now)
-        val before = history.dayTotals.dropLast(1).filter { it > 0L }
-        val usual = if (before.isEmpty()) 0L else before.sum() / before.size
-        com.example.util.simpletimetracker.feature_phone_insights.domain.RecapText.body(
-            report.screenMs,
-            report.unlocks,
-            report.apps.map { it.name to it.totalMs },
-            usual,
-        )
-    } catch (e: Exception) {
-        FALLBACK_BODY
-    }
-
-    private fun notify(ctx: Context, body: String) {
+    private fun notify(ctx: Context) {
         if (!canNotify(ctx)) return
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Daily recap", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_ID, "Report reminder", NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val open = Intent(ctx, PhoneInsightsActivity::class.java)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val body = "Your day is recorded. Open Sutra to preview it and share it on WhatsApp."
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notifications_24px)
-            .setContentTitle("Your day on your phone")
+            .setContentTitle("Your Sutra report is ready")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
@@ -96,7 +76,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         private const val UNIQUE_NAME = "sutra_daily_reminder"
         private const val CHANNEL_ID = "sutra_daily_reminder"
         private const val NOTIFICATION_ID = 7301
-        private const val FALLBACK_BODY = "Your day is recorded. Open Sutra to preview it and share it on WhatsApp."
 
         /** Schedules (or cancels) the daily reminder. [restart] re-times it after the user changed the hour or switch. */
         fun sync(context: Context, restart: Boolean = false) {

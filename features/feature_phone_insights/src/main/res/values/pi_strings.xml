@@ -184,5 +184,4 @@
     <string name="pi_auto_disabled_title">%1$s was turned off</string>
     <string name="pi_auto_disabled_body">Sutra switched this off after repeated errors so the rest keeps working. Tap to turn it back on.</string>
     <string name="pi_auto_disabled_action">Turn it back on</string>
-    <string name="pi_widget_description">Todays phone time and your top apps</string>
 </resources>
