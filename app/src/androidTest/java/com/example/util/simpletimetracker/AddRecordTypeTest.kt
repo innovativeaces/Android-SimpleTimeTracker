@@ -106,7 +106,9 @@ class AddRecordTypeTest : BaseUiTest() {
         // Adding note
         ensureTypeAdditionalFieldsShown()
         tryAction { onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo()) }
-        typeTextIntoView(changeRecordTypeR.id.etChangeRecordTypeNote, note)
+        // Set the text directly: typing through the keyboard sometimes dropped characters on the API 34 emulator.
+        onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(androidx.test.espresso.action.ViewActions.replaceText(note))
+        checkViewIsDisplayed(allOf(withId(changeRecordTypeR.id.etChangeRecordTypeNote), withText(note)))
 
         // Save
         clickOnViewWithText(coreR.string.change_record_type_save)
