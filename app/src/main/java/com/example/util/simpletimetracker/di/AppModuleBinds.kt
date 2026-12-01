@@ -16,6 +16,8 @@ import com.example.util.simpletimetracker.domain.record.interactor.GetUntrackedR
 import com.example.util.simpletimetracker.domain.darkMode.interactor.IsSystemInDarkModeInteractor
 import com.example.util.simpletimetracker.domain.fileExport.IsExportFormatAvailableInteractor
 import com.example.util.simpletimetracker.provider.ApplicationDataProviderImpl
+import com.example.util.simpletimetracker.core.launcher.SutraLauncher
+import com.example.util.simpletimetracker.sutra.SutraLauncherImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -25,6 +27,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 interface AppModuleBinds {
+
+    @Binds
+    fun bindSutraLauncher(impl: SutraLauncherImpl): SutraLauncher
 
     @Binds
     fun bindCalendarTypeProvider(impl: CalendarTypeProviderImpl): CalendarTypeProvider

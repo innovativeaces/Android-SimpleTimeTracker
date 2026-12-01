@@ -6,13 +6,41 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/mainTabs"
+    <LinearLayout
+        android:id="@+id/mainTabsBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tabIndicatorColor="?appTabSelectedColor"
-        app:tabRippleColor="@color/tab_ripple" />
+        android:orientation="horizontal"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- Sutra dashboard slot. Takes its own layout space so it can never cover a tab. -->
+        <FrameLayout
+            android:id="@+id/mainSutraSlot"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="@string/main_tab_dashboard"
+            android:minHeight="48dp">
+
+            <ImageView
+                android:id="@+id/mainSutraIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/mainTabs"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="4"
+            app:tabGravity="fill"
+            app:tabIndicatorColor="?appTabSelectedColor"
+            app:tabMode="fixed"
+            app:tabRippleColor="@color/tab_ripple" />
+    </LinearLayout>
 
     <View
         android:id="@+id/mainTabsDivider"
@@ -30,6 +58,6 @@
         android:layout_height="0dp"
         android:layout_marginTop="0.1dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/mainTabs" />
+        app:layout_constraintTop_toBottomOf="@id/mainTabsBar" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

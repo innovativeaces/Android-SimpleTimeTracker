@@ -3,6 +3,7 @@ package com.example.util.simpletimetracker.feature_main.view
 import android.graphics.ColorFilter
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.AttrRes
 import androidx.constraintlayout.widget.ConstraintSet
@@ -15,6 +16,7 @@ import androidx.fragment.app.viewModels
 import androidx.viewpager2.widget.ViewPager2
 import com.example.util.simpletimetracker.core.base.BaseFragment
 import com.example.util.simpletimetracker.core.di.BaseViewModelFactory
+import com.example.util.simpletimetracker.core.launcher.SutraLauncher
 import com.example.util.simpletimetracker.core.extension.addOnBackPressedListener
 import com.example.util.simpletimetracker.core.extension.addOnPageChangeCallback
 import com.example.util.simpletimetracker.core.extension.changeDragSensitivity
@@ -53,6 +55,9 @@ class MainFragment : BaseFragment<Binding>() {
     lateinit var mainTabsProvider: MainTabsProvider
 
     @Inject
+    lateinit var sutraLauncher: SutraLauncher
+
+    @Inject
     lateinit var widgetInteractor: WidgetInteractor
 
     private val viewModel: MainViewModel by viewModels()
@@ -83,7 +88,16 @@ class MainFragment : BaseFragment<Binding>() {
         mainTabsViewModel.isNavBatAtTheBottom.observe(::updateNavBarPosition)
     }
 
+    private fun setupSutraSlot() = with(binding) {
+        mainSutraIcon.setImageResource(sutraLauncher.iconRes())
+        mainSutraIcon.colorFilter = unselectedColorFilter
+        // Slot is one column of the same width as a tab.
+        (mainTabs.layoutParams as LinearLayout.LayoutParams).weight = mainTabsProvider.tabsList.size.toFloat()
+        mainSutraSlot.setOnClickListener { activity?.let(sutraLauncher::open) }
+    }
+
     private fun setupPager() = with(binding) {
+        setupSutraSlot()
         mainPager.adapter = SafeFragmentStateAdapter(
             MainContentAdapter(
                 fragment = this@MainFragment,
@@ -139,15 +153,15 @@ class MainFragment : BaseFragment<Binding>() {
         val set = ConstraintSet()
         set.clone(binding.containerMain)
         if (isAtTheBottom) {
-            set.clear(R.id.mainTabs, ConstraintSet.TOP)
-            set.connect(R.id.mainTabs, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+            set.clear(R.id.mainTabsBar, ConstraintSet.TOP)
+            set.connect(R.id.mainTabsBar, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
             set.connect(R.id.mainPager, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
-            set.connect(R.id.mainPager, ConstraintSet.BOTTOM, R.id.mainTabs, ConstraintSet.TOP)
+            set.connect(R.id.mainPager, ConstraintSet.BOTTOM, R.id.mainTabsBar, ConstraintSet.TOP)
         } else {
-            set.clear(R.id.mainTabs, ConstraintSet.BOTTOM)
-            set.connect(R.id.mainTabs, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+            set.clear(R.id.mainTabsBar, ConstraintSet.BOTTOM)
+            set.connect(R.id.mainTabsBar, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
             set.connect(R.id.mainPager, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-            set.connect(R.id.mainPager, ConstraintSet.TOP, R.id.mainTabs, ConstraintSet.BOTTOM)
+            set.connect(R.id.mainPager, ConstraintSet.TOP, R.id.mainTabsBar, ConstraintSet.BOTTOM)
         }
         set.applyTo(binding.containerMain)
 
@@ -161,6 +175,10 @@ class MainFragment : BaseFragment<Binding>() {
             mainTabs.getTabAt(index)?.view
                 ?.updatePadding(top = paddingVertical, bottom = paddingVertical)
         }
+        mainSutraSlot.updatePadding(
+            top = if (isAtTheBottom) 16.dpToPx() else 0,
+            bottom = if (isAtTheBottom) 16.dpToPx() else 0,
+        )
 
         updateInsetConfiguration(isAtTheBottom)
     }
