@@ -78,7 +78,7 @@
     <string name="pi_t_phone_makers_stop_background_apps_to">Phone makers stop background apps to save battery. These quick steps prevent gaps in your day.</string>
     <string name="pi_t_open_phone_settings_for_this_app">Open phone settings for this app</string>
     <string name="pi_t_android_blocks_this_for_apps_installed">Android blocks this for apps installed from a file</string>
-    <string name="pi_t_one_time_unlock_3_steps">One-time unlock, 3 steps</string>
+    <string name="pi_t_one_time_unlock_3_steps">2 quick taps</string>
     <string name="pi_t_i_understand_continue">I understand, continue</string>
     <string name="pi_t_skip_this_one">Skip this one</string>
     <string name="pi_t_the_switch_is_greyed_out">The switch is greyed out?</string>

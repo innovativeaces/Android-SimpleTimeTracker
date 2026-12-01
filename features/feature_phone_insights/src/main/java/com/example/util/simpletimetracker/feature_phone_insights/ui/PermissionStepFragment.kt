@@ -79,7 +79,6 @@ class PermissionStepFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        if (unlockStep == 0 && checker.needsRestrictedUnlock(item)) unlockStep = 1
         render()
     }
 
@@ -137,10 +136,14 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.text(benefitFor(item, flag), Ui.BODY + 1, bold = true))
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(ui.muted(item.reason, Ui.BODY))
+        if (item == PermissionItem.USAGE_ACCESS) {
+            body.addView(ui.spacer(Ui.SPACE_2))
+            body.addView(ui.text("Tap Allow usage access, then tap Sutra. If it says Restricted, tap OK.", Ui.BODY, bold = true))
+        }
         body.addView(ui.spacer(Ui.SPACE_3))
         if (item == PermissionItem.NOTIFICATION_ACCESS) disclosure(body)
         if (isExpress) body.addView(ui.muted(EXPRESS_NOTE, Ui.CAPTION))
-        body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) getString(R.string.pi_t_i_understand_continue) else getString(R.string.pi_t_continue)) { onContinue() })
+        body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) getString(R.string.pi_t_i_understand_continue) else continueLabel()) { onContinue() })
         body.addView(ui.textButton(if (isExpress) getString(R.string.pi_t_skip_this_one) else getString(R.string.pi_t_not_now)) { onNotNow() })
         if (checker.isSpecialAccess(item)) {
             body.addView(ui.textButton(getString(R.string.pi_t_the_switch_is_greyed_out)) { unlockStep = 2; render() })
@@ -155,15 +158,19 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_3))
     }
 
+    private fun continueLabel(): String =
+        if (item == PermissionItem.USAGE_ACCESS) "Allow usage access" else getString(R.string.pi_t_continue)
+
     private fun renderUnlock(body: LinearLayout) {
         body.addView(ui.muted(UNLOCK_INTRO, Ui.BODY))
         body.addView(ui.spacer(Ui.SPACE_3))
         UNLOCK_STEPS.forEachIndexed { index, text ->
+            if (index == 0) return@forEachIndexed
             val number = index + 1
             val active = number == unlockStep
             val done = number < unlockStep
             body.addView(
-                ui.text("${if (done) "Done  " else ""}Step $number: ${UNLOCK_TITLES[index]}", Ui.BODY, bold = active, color = if (active) ui.textPrimary else ui.textMuted),
+                ui.text("${if (done) "Done  " else ""}Tap ${number - 1}: ${UNLOCK_TITLES[index]}", Ui.BODY, bold = active, color = if (active) ui.textPrimary else ui.textMuted),
             )
             if (active) body.addView(ui.muted(text, Ui.BODY))
             body.addView(ui.spacer(Ui.SPACE_2))
@@ -347,15 +354,14 @@ class PermissionStepFragment : Fragment() {
             "It never reads the title, the message, the sender or any attachment, and nothing leaves this phone. " +
             "Android will warn that apps with this access can read notifications; Sutra does not. " +
             "You can switch it off any time in Settings."
-        const val UNLOCK_INTRO = "Android blocks this for apps installed from a file. Do these 3 steps once. " +
-            "After that it works like any other app."
-        val UNLOCK_TITLES = listOf("Try the switch", "Unlock", "Turn it on")
+        const val UNLOCK_INTRO = "Android blocked this for safety. 2 quick taps:"
+        val UNLOCK_TITLES = listOf("", "Open App Info", "Turn Sutra ON")
         val UNLOCK_STEPS = listOf(
-            "Open the page, tap the Sutra switch (it says access is denied), then come back here.",
-            "Tap ⋮ (top right) > Allow restricted settings > confirm with your PIN. Then come back here.",
-            "Open the page again and switch Sutra on. We notice it and move on by ourselves.",
+            "",
+            "Tap Open App Info. Tap \u22EE at the top right, then Allow restricted settings, and confirm with your PIN.",
+            "Go back and turn Sutra ON.",
         )
-        val UNLOCK_BUTTONS = listOf("Step 1: Try the switch", "Step 2: Unlock", "Step 3: Turn it on")
+        val UNLOCK_BUTTONS = listOf("", "Open App Info", "Now turn Sutra ON")
 
         /** [flag] is the feature being switched on (null for setup). [root] replaces the whole screen instead of stacking. */
         fun of(

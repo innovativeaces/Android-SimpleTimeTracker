@@ -36,7 +36,7 @@ shot "sutra-1-consent"
 $TAP "I understand and agree"
 $TAP "Start" exact
 shot "sutra-2-first-permission-page-restricted-interstitial"
-$TAP "Not now"
+$TAP "Not now"; $TAP "Allow usage access"; shot "sutra-2b-after-settings-return-restricted-guide"; $TAP "Not now"
 shot "sutra-3-dashboard"
 $TAP "Settings" exact
 shot "sutra-4-sutra-settings"
