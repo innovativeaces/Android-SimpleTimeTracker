@@ -66,7 +66,7 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
         controlCard(container, data)
         savedPlacesCard(container, data)
         if (data.perPlaceMs.isEmpty()) {
-            if (data.enabled) ui.emptyState(ui.card(container), R.drawable.ic_place_24px, "No location data in this period yet. It builds up every few minutes.")
+            if (data.enabled) ui.emptyState(ui.card(container), R.drawable.ic_place_24px, getString(R.string.pi_t_no_location_data_in_this_period))
             return
         }
         timePerPlace(container, data)
@@ -78,12 +78,12 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
     private fun controlCard(container: LinearLayout, data: PlacesData) {
         val ctx = requireContext()
         val body = ui.card(
-            container, "Places tracking",
-            if (data.enabled) "On. A small note stays in your notifications while it runs." else "Off. Turn on to see time at Home, Office and other places.",
+            container, getString(R.string.pi_t_places_tracking),
+            if (data.enabled) getString(R.string.pi_t_on_a_small_note_stays_in) else getString(R.string.pi_t_off_turn_on_to_see_time),
         )
         if (data.enabled && data.lastFixMs > 0) body.addView(ui.muted("Last location saved at ${Formatters.time(data.lastFixMs)}"))
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.primaryButton(if (data.enabled) "Turn off" else "Turn on") {
+        body.addView(ui.primaryButton(if (data.enabled) getString(R.string.pi_t_turn_off) else getString(R.string.pi_t_turn_on)) {
             val prefs = InsightsPrefs.get(ctx)
             if (data.enabled) {
                 prefs.placesEnabled = false
@@ -101,20 +101,20 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
     }
 
     private fun savedPlacesCard(container: LinearLayout, data: PlacesData) {
-        val body = ui.card(container, "Saved places", "Save where you are now, for example Home or Office.")
+        val body = ui.card(container, getString(R.string.pi_t_saved_places), getString(R.string.pi_t_save_where_you_are_now_for))
         data.places.forEach { place ->
             val row = LinearLayout(requireContext()).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             row.addView(ui.icon(R.drawable.ic_place_24px, 24, ui.accent))
             row.addView(ui.text("${place.name}  ·  ${place.radiusM.toInt()} m", Ui.BODY, bold = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(Ui.SPACE_3) }
             })
-            row.addView(ui.textButton("Remove") {
+            row.addView(ui.textButton(getString(R.string.pi_t_remove)) {
                 viewLifecycleOwner.lifecycleScope.launch { repo.deletePlace(place); refresh() }
             })
             body.addView(row)
         }
         val quick = LinearLayout(requireContext())
-        listOf("Home", "Office", "Other").forEach { name ->
+        listOf(getString(R.string.pi_t_home), getString(R.string.pi_t_office), getString(R.string.pi_t_other)).forEach { name ->
             quick.addView(ui.textButton("+ $name") { addPlaceDialog(if (name == "Other") "" else name) })
         }
         body.addView(quick)
@@ -126,25 +126,25 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(24), ui.dp(Ui.SPACE_2), ui.dp(24), 0)
         }
-        val name = EditText(ctx).apply { hint = "Name"; setText(defaultName); setSingleLine() }
-        val radius = EditText(ctx).apply { hint = "Radius in metres"; setText(DEFAULT_RADIUS.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
+        val name = EditText(ctx).apply { hint = getString(R.string.pi_t_name); setText(defaultName); setSingleLine() }
+        val radius = EditText(ctx).apply { hint = getString(R.string.pi_t_radius_in_metres); setText(DEFAULT_RADIUS.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         form.addView(name)
         form.addView(radius)
         AlertDialog.Builder(ctx)
-            .setTitle("Save current location")
+            .setTitle(getString(R.string.pi_t_save_current_location))
             .setView(form)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save") { _, _ -> savePlace(name.text.toString().trim(), radius.text.toString().toFloatOrNull()) }
+            .setNegativeButton(getString(R.string.pi_t_cancel), null)
+            .setPositiveButton(getString(R.string.pi_t_save)) { _, _ -> savePlace(name.text.toString().trim(), radius.text.toString().toFloatOrNull()) }
             .show()
     }
 
     private fun savePlace(name: String, radius: Float?) {
         val ctx = requireContext()
-        if (name.isEmpty()) return toast("Please give the place a name.")
+        if (name.isEmpty()) return toast(getString(R.string.pi_t_please_give_the_place_a_name))
         viewLifecycleOwner.lifecycleScope.launch {
             val here = currentLocation(ctx)
             if (here == null) {
-                toast("No location yet. Turn on Places tracking, wait a few minutes, then try again.")
+                toast(getString(R.string.pi_t_no_location_yet_turn_on_places))
                 return@launch
             }
             repo.addPlace(name, here.first, here.second, (radius ?: DEFAULT_RADIUS.toFloat()).coerceIn(MIN_RADIUS, MAX_RADIUS))
@@ -169,7 +169,7 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
     private fun toast(text: String) = Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show()
 
     private fun timePerPlace(container: LinearLayout, data: PlacesData) {
-        val body = ui.card(container, "Time per place")
+        val body = ui.card(container, getString(R.string.pi_t_time_per_place))
         val max = data.perPlaceMs.values.maxOrNull() ?: 1L
         data.perPlaceMs.entries.sortedByDescending { it.value }.forEachIndexed { i, (id, ms) ->
             if (i > 0) body.addView(ui.spacer(Ui.SPACE_2))
@@ -179,20 +179,20 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
     }
 
     private fun contextCard(container: LinearLayout, totals: ContextTotals) {
-        val body = ui.card(container, "Indoor and outdoor view", "Honest labels, based on saved places and movement.")
+        val body = ui.card(container, getString(R.string.pi_t_indoor_and_outdoor_view), getString(R.string.pi_t_honest_labels_based_on_saved_places))
         PlaceContext.values().forEach { c ->
             body.addView(Widgets.labelValueRow(ui, c.label, Formatters.duration(totals.perContextMs[c] ?: 0L)))
         }
         if (!InsightsPrefs.get(requireContext()).gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE)) return
         body.addView(ui.divider())
-        body.addView(Widgets.labelValueRow(ui, "Probably outdoor (estimate)", Formatters.duration(totals.probablyOutdoorMs)))
-        body.addView(ui.muted("An estimate from signal and movement. Phones cannot know this for sure."))
+        body.addView(Widgets.labelValueRow(ui, getString(R.string.pi_t_probably_outdoor_estimate), Formatters.duration(totals.probablyOutdoorMs)))
+        body.addView(ui.muted(getString(R.string.pi_t_an_estimate_from_signal_and_movement)))
     }
 
     private fun timeline(container: LinearLayout, data: PlacesData) {
-        val body = ui.card(container, "Visits", "Stays of 10 minutes or more")
+        val body = ui.card(container, getString(R.string.pi_t_visits), getString(R.string.pi_t_stays_of_10_minutes_or_more))
         if (data.stays.isEmpty()) {
-            body.addView(ui.muted("No stays of 10 minutes or more yet."))
+            body.addView(ui.muted(getString(R.string.pi_t_no_stays_of_10_minutes_or)))
             return
         }
         data.stays.take(MAX_STAYS).forEachIndexed { i, s ->
@@ -206,7 +206,7 @@ class PlacesFragment : ScreenFragment<PlacesData>() {
 
     private fun appsPerPlace(container: LinearLayout, data: PlacesData) {
         if (data.appsPerPlace.isEmpty()) return
-        val body = ui.card(container, "Apps by place", "What you used where")
+        val body = ui.card(container, getString(R.string.pi_t_apps_by_place), getString(R.string.pi_t_what_you_used_where))
         data.appsPerPlace.entries.sortedByDescending { e -> e.value.values.sum() }.forEach { (id, apps) ->
             body.addView(ui.text(placeName(data, id), Ui.BODY, bold = true).apply { setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_1)) })
             apps.entries.sortedByDescending { it.value }.take(TOP_APPS).forEach { (pkg, ms) ->

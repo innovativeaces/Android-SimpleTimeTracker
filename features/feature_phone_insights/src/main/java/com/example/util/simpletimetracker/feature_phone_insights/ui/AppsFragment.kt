@@ -33,7 +33,7 @@ class AppsFragment : ScreenFragment<AppsData>() {
 
     override fun render(data: AppsData, container: LinearLayout) {
         if (data.apps.isEmpty()) {
-            ui.emptyState(container, R.drawable.ic_apps_24px, "No apps used in this period yet.")
+            ui.emptyState(container, R.drawable.ic_apps_24px, getString(R.string.pi_t_no_apps_used_in_this_period))
             return
         }
         val head = ui.card(container)
@@ -51,7 +51,7 @@ class AppsFragment : ScreenFragment<AppsData>() {
 
     private fun searchField(onChange: (String) -> Unit): View {
         return EditText(requireContext()).apply {
-            hint = "Search apps"
+            hint = getString(R.string.pi_t_search_apps)
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine()
             setTextColor(ui.textPrimary)
@@ -60,7 +60,7 @@ class AppsFragment : ScreenFragment<AppsData>() {
             minimumHeight = ui.dp(48)
             setPadding(ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_3), 0)
             background = ui.rounded(ColorUtils.setAlphaComponent(ui.textPrimary, FIELD_ALPHA), FIELD_RADIUS)
-            contentDescription = "Search apps"
+            contentDescription = getString(R.string.pi_t_search_apps)
             doAfterTextChanged { onChange(it?.toString().orEmpty().trim()) }
         }
     }
@@ -102,7 +102,7 @@ class AppsFragment : ScreenFragment<AppsData>() {
             Sort.NAME -> filtered.sortedBy { data.info.label(it.packageName).lowercase() }
         }
         if (sorted.isEmpty()) {
-            ui.emptyState(list, R.drawable.ic_search_24px, "No app matches \"$query\".")
+            ui.emptyState(list, R.drawable.ic_search_24px, getString(R.string.pi_apps_no_match, query))
             return
         }
         val max = data.apps.firstOrNull()?.totalMs ?: 1L

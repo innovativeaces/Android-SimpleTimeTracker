@@ -45,15 +45,15 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
         header(container, data)
         val usage = data.usage
         if (usage == null) {
-            ui.emptyState(ui.card(container), R.drawable.ic_hourglass_empty_24px, "This app was not used in this period.")
+            ui.emptyState(ui.card(container), R.drawable.ic_hourglass_empty_24px, getString(R.string.pi_t_this_app_was_not_used_in))
             return
         }
         val stats = ui.card(container)
         stats.addView(Widgets.tileRow(
             ui,
-            Widgets.statTile(ui, "Time", Formatters.duration(usage.totalMs)),
-            Widgets.statTile(ui, "Opens", usage.opens.toString()),
-            Widgets.statTile(ui, "Last used", Formatters.time(usage.lastUsedMs)),
+            Widgets.statTile(ui, getString(R.string.pi_t_time), Formatters.duration(usage.totalMs)),
+            Widgets.statTile(ui, getString(R.string.pi_t_opens), usage.opens.toString()),
+            Widgets.statTile(ui, getString(R.string.pi_t_last_used), Formatters.time(usage.lastUsedMs)),
         ))
         hourly(container, usage)
         history(container, usage)
@@ -83,9 +83,9 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
 
     private fun pickCategory(pkg: String, hasOverride: Boolean) {
         val categories = AppCategory.values()
-        val labels = categories.map { it.label } + if (hasOverride) listOf("Back to automatic") else emptyList()
+        val labels = categories.map { it.label } + if (hasOverride) listOf(getString(R.string.pi_t_back_to_automatic)) else emptyList()
         AlertDialog.Builder(requireContext())
-            .setTitle("Category")
+            .setTitle(getString(R.string.pi_t_category))
             .setItems(labels.toTypedArray()) { _, which ->
                 viewLifecycleOwner.lifecycleScope.launch {
                     repo.setCategory(pkg, categories.getOrNull(which))
@@ -96,7 +96,7 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
     }
 
     private fun hourly(container: LinearLayout, usage: AppUsage) {
-        val body = ui.card(container, "Hour by hour", "Minutes per hour of the day")
+        val body = ui.card(container, getString(R.string.pi_t_hour_by_hour), getString(R.string.pi_t_minutes_per_hour_of_the_day))
         Widgets.barChart(
             ui, body,
             usage.hourlyMs.mapIndexed { h, ms -> Widgets.Bar(h.toLong(), ms / MIN_MS, h.toString()) },
@@ -105,7 +105,7 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
     }
 
     private fun history(container: LinearLayout, usage: AppUsage) {
-        val body = ui.card(container, "Day by day")
+        val body = ui.card(container, getString(R.string.pi_t_day_by_day))
         val max = usage.perDayMs.values.maxOrNull() ?: 1L
         usage.perDayMs.entries.sortedByDescending { it.key }.forEachIndexed { i, (day, ms) ->
             if (i > 0) body.addView(ui.spacer(Ui.SPACE_2))
@@ -116,12 +116,12 @@ class AppDetailFragment : ScreenFragment<AppDetailData>() {
     }
 
     private fun extras(container: LinearLayout, data: AppDetailData) {
-        val body = ui.card(container, "Data and notifications")
-        body.addView(Widgets.labelValueRow(ui, "Mobile data", Formatters.bytes(data.mobileBytes)))
+        val body = ui.card(container, getString(R.string.pi_t_data_and_notifications))
+        body.addView(Widgets.labelValueRow(ui, getString(R.string.pi_t_mobile_data), Formatters.bytes(data.mobileBytes)))
         body.addView(ui.divider())
-        body.addView(Widgets.labelValueRow(ui, "Wi-Fi data", Formatters.bytes(data.wifiBytes)))
+        body.addView(Widgets.labelValueRow(ui, getString(R.string.pi_t_wi_fi_data), Formatters.bytes(data.wifiBytes)))
         body.addView(ui.divider())
-        body.addView(Widgets.labelValueRow(ui, "Notifications received", data.notifications.toString()))
+        body.addView(Widgets.labelValueRow(ui, getString(R.string.pi_t_notifications_received), data.notifications.toString()))
     }
 
     companion object {

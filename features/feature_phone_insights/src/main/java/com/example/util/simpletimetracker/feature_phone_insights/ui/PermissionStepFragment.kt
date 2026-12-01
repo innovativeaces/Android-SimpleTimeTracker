@@ -124,11 +124,11 @@ class PermissionStepFragment : Fragment() {
         }
         box.addView(ui.badge(iconFor(item), Color.WHITE, 80))
         box.addView(ui.spacer(Ui.SPACE_3))
-        val title = if (unlockStep > 0) "Android blocks this for apps installed from a file" else titleFor(item, flag)
+        val title = if (unlockStep > 0) getString(R.string.pi_t_android_blocks_this_for_apps_installed) else titleFor(item, flag)
         box.addView(ui.text(title, Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
         if (unlockStep > 0) {
             box.addView(ui.spacer(Ui.SPACE_2))
-            box.addView(ui.text("One-time unlock, 3 steps", Ui.BODY, color = Color.argb(215, 255, 255, 255)).apply { gravity = Gravity.CENTER })
+            box.addView(ui.text(getString(R.string.pi_t_one_time_unlock_3_steps), Ui.BODY, color = Color.argb(215, 255, 255, 255)).apply { gravity = Gravity.CENTER })
         }
         return box
     }
@@ -140,16 +140,16 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_3))
         if (item == PermissionItem.NOTIFICATION_ACCESS) disclosure(body)
         if (isExpress) body.addView(ui.muted(EXPRESS_NOTE, Ui.CAPTION))
-        body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) "I understand, continue" else "Continue") { onContinue() })
-        body.addView(ui.textButton(if (isExpress) "Skip this one" else "Not now") { onNotNow() })
+        body.addView(ui.primaryButton(if (item == PermissionItem.NOTIFICATION_ACCESS) getString(R.string.pi_t_i_understand_continue) else getString(R.string.pi_t_continue)) { onContinue() })
+        body.addView(ui.textButton(if (isExpress) getString(R.string.pi_t_skip_this_one) else getString(R.string.pi_t_not_now)) { onNotNow() })
         if (checker.isSpecialAccess(item)) {
-            body.addView(ui.textButton("The switch is greyed out?") { unlockStep = 2; render() })
+            body.addView(ui.textButton(getString(R.string.pi_t_the_switch_is_greyed_out)) { unlockStep = 2; render() })
         }
     }
 
     /** Prominent disclosure shown before the system page for notification access. */
     private fun disclosure(body: LinearLayout) {
-        body.addView(ui.text("Before you continue", Ui.BODY + 1, bold = true))
+        body.addView(ui.text(getString(R.string.pi_t_before_you_continue), Ui.BODY + 1, bold = true))
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(ui.text(NOTIFICATION_DISCLOSURE, Ui.BODY))
         body.addView(ui.spacer(Ui.SPACE_3))
@@ -169,7 +169,7 @@ class PermissionStepFragment : Fragment() {
             body.addView(ui.spacer(Ui.SPACE_2))
         }
         body.addView(ui.primaryButton(UNLOCK_BUTTONS[unlockStep - 1]) { onUnlockClicked() })
-        body.addView(ui.textButton("Not now") { onNotNow() })
+        body.addView(ui.textButton(getString(R.string.pi_t_not_now)) { onNotNow() })
     }
 
     // ---- actions ----
@@ -194,7 +194,7 @@ class PermissionStepFragment : Fragment() {
     private fun continueBackgroundLocation() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Android 11+ has no popup for "All the time": the user picks it on the app's Location page.
-            toast("Choose Permissions, then Location, then Allow all the time.")
+            toast(getString(R.string.pi_t_choose_permissions_then_location_then_al))
             startFirst(listOf(checker.appDetailsIntent()))
         } else {
             requestOne(Manifest.permission.ACCESS_BACKGROUND_LOCATION, Build.VERSION_CODES.Q)
@@ -226,7 +226,7 @@ class PermissionStepFragment : Fragment() {
             unlockStep = 2
             render()
         } else if (unlockStep == 3) {
-            toast("Still off. Turn the Sutra switch on, then come back.")
+            toast(getString(R.string.pi_t_still_off_turn_the_sutra_switch))
         }
     }
 
@@ -323,7 +323,7 @@ class PermissionStepFragment : Fragment() {
                 // Some builds throw other errors for protected pages.
             }
         }
-        toast("Could not open the settings page. Open Settings, Apps, this app, and allow it there.")
+        toast(getString(R.string.pi_t_could_not_open_the_settings_page))
     }
 
     private fun toast(text: String) {

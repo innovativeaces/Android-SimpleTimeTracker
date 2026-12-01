@@ -63,7 +63,7 @@ class ExpressIntroFragment : Fragment() {
         column.addView(header(ui))
         val body = ui.card(column)
         val count = FeatureFlags.expressPending(PermissionChecker(requireContext())::isGranted).size
-        body.addView(ui.text("Set up everything in one sitting", Ui.BODY + 1, bold = true))
+        body.addView(ui.text(getString(R.string.pi_t_set_up_everything_in_one_sitting), Ui.BODY + 1, bold = true))
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(
             ui.muted(
@@ -75,8 +75,8 @@ class ExpressIntroFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(ui.muted(PermissionStepFragment.EXPRESS_NOTE + " Anything you skip stays off. Everything stays on this phone.", Ui.BODY))
         body.addView(ui.spacer(Ui.SPACE_3))
-        body.addView(ui.primaryButton("Set up everything now") { start() })
-        body.addView(ui.textButton(if (isRoot) "Skip, start with the basics" else "Not now") { leave() })
+        body.addView(ui.primaryButton(getString(R.string.pi_t_set_up_everything_now)) { start() })
+        body.addView(ui.textButton(if (isRoot) getString(R.string.pi_t_skip_start_with_the_basics) else getString(R.string.pi_t_not_now)) { leave() })
         ui.staggerIn(column)
         return ScrollView(requireContext()).apply {
             isFillViewport = true
@@ -99,7 +99,7 @@ class ExpressIntroFragment : Fragment() {
         }
         addView(ui.badge(R.drawable.ic_security_24px, Color.WHITE, 80))
         addView(ui.spacer(Ui.SPACE_3))
-        addView(ui.text("Turn on full tracking", Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
+        addView(ui.text(getString(R.string.pi_t_turn_on_full_tracking), Ui.TITLE + 4, bold = true, color = Color.WHITE).apply { gravity = Gravity.CENTER })
     }
 
     private fun start() {
@@ -142,7 +142,7 @@ class ExpressSummaryFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        (activity as? PhoneInsightsActivity)?.setScreenTitle("Summary")
+        (activity as? PhoneInsightsActivity)?.setScreenTitle(getString(R.string.pi_t_summary))
         render()
     }
 
@@ -150,7 +150,7 @@ class ExpressSummaryFragment : Fragment() {
         column.removeAllViews()
         val checker = PermissionChecker(requireContext())
         val on = FeatureFlags.EXPRESS_ORDER.count { checker.isGranted(it) }
-        val body = ui.card(column, "Setup summary", "$on of ${FeatureFlags.EXPRESS_ORDER.size} permissions on. Anything off simply stays off.")
+        val body = ui.card(column, getString(R.string.pi_t_setup_summary), "$on of ${FeatureFlags.EXPRESS_ORDER.size} permissions on. Anything off simply stays off.")
         FeatureFlags.EXPRESS_ORDER.forEach { item ->
             val granted = checker.isGranted(item)
             val row = LinearLayout(requireContext()).apply {
@@ -158,7 +158,7 @@ class ExpressSummaryFragment : Fragment() {
                 minimumHeight = ui.dp(48)
             }
             row.addView(
-                ui.text("${item.title}: ${if (granted) "On" else "Needs permission"}", Ui.BODY, bold = !granted).apply {
+                ui.text("${item.title}: ${if (granted) "On" else getString(R.string.pi_t_needs_permission)}", Ui.BODY, bold = !granted).apply {
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                 },
             )
@@ -166,7 +166,7 @@ class ExpressSummaryFragment : Fragment() {
                 row.addView(ui.icon(R.drawable.ic_check_circle_24px, 24, ui.good).apply { contentDescription = "On" })
             } else {
                 row.addView(
-                    ui.textButton("Fix") {
+                    ui.textButton(getString(R.string.pi_t_fix)) {
                         val flag = FeatureFlags.expressFlags(item).firstOrNull { it.permissions.contains(item) }
                         (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(item, flag))
                     },
@@ -176,7 +176,7 @@ class ExpressSummaryFragment : Fragment() {
         }
         val actions = ui.card(column)
         actions.addView(
-            ui.primaryButton("Done") {
+            ui.primaryButton(getString(R.string.pi_t_done_2)) {
                 val host = activity as? PhoneInsightsActivity
                 if (host != null) {
                     if (isRoot) host.showRoot() else host.closeSteps()

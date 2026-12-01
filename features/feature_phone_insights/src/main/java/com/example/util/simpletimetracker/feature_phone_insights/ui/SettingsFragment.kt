@@ -1,5 +1,7 @@
 package com.example.util.simpletimetracker.feature_phone_insights.ui
 
+import com.example.util.simpletimetracker.feature_phone_insights.R
+
 import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
@@ -26,9 +28,9 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
     override fun render(data: InsightsPrefs, container: LinearLayout) {
         val ctx = requireContext()
         habitCard(container, data)
-        val tracking = ui.card(container, "Tracking")
+        val tracking = ui.card(container, getString(R.string.pi_t_tracking))
         val pause = SwitchMaterial(ctx).apply {
-            text = "Pause tracking"
+            text = getString(R.string.pi_t_pause_tracking)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
             isChecked = data.isPaused
@@ -40,11 +42,11 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
             }
         }
         tracking.addView(pause)
-        tracking.addView(ui.muted("While paused nothing new is recorded. What you already have stays."))
+        tracking.addView(ui.muted(getString(R.string.pi_t_while_paused_nothing_new_is_recorded)))
 
         FeatureToggles.render(this, ui, container) { refresh() }
 
-        val keep = ui.card(container, "Keep data for")
+        val keep = ui.card(container, getString(R.string.pi_t_keep_data_for))
         val row = LinearLayout(ctx)
         RETENTION_OPTIONS.forEach { days ->
             val active = data.retentionDays == days
@@ -59,33 +61,33 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
             })
         }
         keep.addView(row)
-        keep.addView(ui.muted("Older data is removed automatically."))
+        keep.addView(ui.muted(getString(R.string.pi_t_older_data_is_removed_automatically)))
 
-        val privacy = ui.card(container, "Privacy")
-        privacy.addView(ui.muted("Everything is stored only on this phone. Nothing is uploaded or shared unless you export a report."))
-        privacy.addView(ui.textButton("View consent") { (activity as PhoneInsightsActivity).open(ConsentFragment.readOnly()) })
-        privacy.addView(ui.textButton("Permissions") { (activity as PhoneInsightsActivity).open(PermissionListFragment()) })
-        privacy.addView(ui.textButton("Withdraw consent") { confirmWithdraw() })
-        privacy.addView(ui.textButton("Delete location and activity data") { deleteTracking() })
-        privacy.addView(ui.textButton("Delete all my data") { confirmDelete(withdraw = false) })
+        val privacy = ui.card(container, getString(R.string.pi_t_privacy))
+        privacy.addView(ui.muted(getString(R.string.pi_t_everything_is_stored_only_on_this)))
+        privacy.addView(ui.textButton(getString(R.string.pi_t_view_consent)) { (activity as PhoneInsightsActivity).open(ConsentFragment.readOnly()) })
+        privacy.addView(ui.textButton(getString(R.string.pi_t_permissions)) { (activity as PhoneInsightsActivity).open(PermissionListFragment()) })
+        privacy.addView(ui.textButton(getString(R.string.pi_t_withdraw_consent)) { confirmWithdraw() })
+        privacy.addView(ui.textButton(getString(R.string.pi_t_delete_location_and_activity_data)) { deleteTracking() })
+        privacy.addView(ui.textButton(getString(R.string.pi_t_delete_all_my_data)) { confirmDelete(withdraw = false) })
 
         container.addView(RestrictedHelp.card(ui, container))
 
-        val about = ui.card(container, "About")
-        about.addView(ui.muted("Sutra by iTechFixr. Open-source (GPL-3.0); full licence and credits are in the source repository."))
+        val about = ui.card(container, getString(R.string.pi_t_about))
+        about.addView(ui.muted(getString(R.string.pi_t_sutra_by_itechfixr_open_source_gpl)))
     }
 
     private fun habitCard(container: LinearLayout, data: InsightsPrefs) {
         val ctx = requireContext()
-        val card = ui.card(container, "Daily habit")
-        card.addView(toggle("Daily reminder", data.reminderEnabled) { on ->
+        val card = ui.card(container, getString(R.string.pi_t_daily_habit))
+        card.addView(toggle(getString(R.string.pi_t_daily_reminder), data.reminderEnabled) { on ->
             data.reminderEnabled = on
             syncReminder()
             if (on && !PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATIONS)) {
                 (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(PermissionItem.NOTIFICATIONS))
             }
         })
-        card.addView(ui.muted("One gentle nudge a day, only if you have not tracked anything yet."))
+        card.addView(ui.muted(getString(R.string.pi_t_one_gentle_nudge_a_day_only)))
         card.addView(ui.textButton("Reminder time: ${"%02d:00".format(data.reminderHour)}") {
             android.app.TimePickerDialog(ctx, { _, hour, _ ->
                 data.reminderHour = hour
@@ -93,7 +95,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
                 refresh()
             }, data.reminderHour, 0, true).show()
         })
-        card.addView(toggle("Open Sutra dashboard first", data.openSutraFirst) { data.openSutraFirst = it })
+        card.addView(toggle(getString(R.string.pi_t_open_sutra_dashboard_first), data.openSutraFirst) { data.openSutraFirst = it })
     }
 
     private fun toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {
@@ -117,41 +119,41 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
     private fun confirmWithdraw() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Withdraw consent?")
-            .setMessage("Tracking stops now. Do you also want to delete everything Sutra has saved?")
-            .setPositiveButton("Withdraw and delete") { _, _ -> withdraw(deleteData = true) }
-            .setNeutralButton("Withdraw, keep data") { _, _ -> withdraw(deleteData = false) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.pi_t_withdraw_consent_2))
+            .setMessage(getString(R.string.pi_t_tracking_stops_now_do_you_also))
+            .setPositiveButton(getString(R.string.pi_t_withdraw_and_delete)) { _, _ -> withdraw(deleteData = true) }
+            .setNeutralButton(getString(R.string.pi_t_withdraw_keep_data)) { _, _ -> withdraw(deleteData = false) }
+            .setNegativeButton(getString(R.string.pi_t_cancel), null)
             .show()
     }
 
     private fun confirmDelete(withdraw: Boolean) {
         AlertDialog.Builder(requireContext())
-            .setTitle("Delete all data?")
-            .setMessage("This removes every saved session, place and count from this phone. It cannot be undone.")
-            .setPositiveButton("Delete") { _, _ -> if (withdraw) withdraw(true) else wipe() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.pi_t_delete_all_data))
+            .setMessage(getString(R.string.pi_t_this_removes_every_saved_session_place))
+            .setPositiveButton(getString(R.string.pi_t_delete)) { _, _ -> if (withdraw) withdraw(true) else wipe() }
+            .setNegativeButton(getString(R.string.pi_t_cancel), null)
             .show()
     }
 
     private fun deleteTracking() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Delete location and activity data?")
-            .setMessage("Removes saved locations, activity, steps, data usage and notification counts. App usage and your saved places stay.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.pi_t_delete_location_and_activity_data_2))
+            .setMessage(getString(R.string.pi_t_removes_saved_locations_activity_steps_d))
+            .setPositiveButton(getString(R.string.pi_t_delete)) { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch {
                     repo.deleteTrackingData(requireContext().applicationContext)
-                    android.widget.Toast.makeText(requireContext(), "Tracking data deleted", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(requireContext(), getString(R.string.pi_t_tracking_data_deleted), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.pi_t_cancel), null)
             .show()
     }
 
     private fun wipe() {
         viewLifecycleOwner.lifecycleScope.launch {
             repo.deleteEverything(requireContext().applicationContext)
-            android.widget.Toast.makeText(requireContext(), "All data deleted", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(requireContext(), getString(R.string.pi_t_all_data_deleted), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -178,13 +180,13 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
     private fun promptTurnOffNotificationAccess() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Turn off notification access?")
-            .setMessage("Sutra has stopped counting notifications. To remove the access completely, switch it off for Sutra on the next screen.")
-            .setPositiveButton("Open settings") { _, _ ->
+            .setTitle(getString(R.string.pi_t_turn_off_notification_access))
+            .setMessage(getString(R.string.pi_t_sutra_has_stopped_counting_notifications))
+            .setPositiveButton(getString(R.string.pi_t_open_settings)) { _, _ ->
                 runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                 (activity as? PhoneInsightsActivity)?.showRoot()
             }
-            .setNegativeButton("Later") { _, _ -> (activity as? PhoneInsightsActivity)?.showRoot() }
+            .setNegativeButton(getString(R.string.pi_t_later)) { _, _ -> (activity as? PhoneInsightsActivity)?.showRoot() }
             .setCancelable(false)
             .show()
     }

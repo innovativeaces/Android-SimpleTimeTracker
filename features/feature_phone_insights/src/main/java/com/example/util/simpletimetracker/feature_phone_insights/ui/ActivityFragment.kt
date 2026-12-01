@@ -34,9 +34,9 @@ class ActivityFragment : ScreenFragment<ActivityData>() {
 
     override fun render(data: ActivityData, container: LinearLayout) {
         val totalSteps = data.stepsPerDay.sumOf { it.second }
-        val hero = ui.card(container, "Steps")
+        val hero = ui.card(container, getString(R.string.pi_t_steps))
         hero.addView(ui.text(String.format(Locale.getDefault(), "%,d", totalSteps), Ui.DISPLAY, bold = true, color = ui.accent))
-        hero.addView(ui.muted(if (data.stepsPerDay.isEmpty()) "No steps counted yet. Allow Physical activity in setup." else "in this period"))
+        hero.addView(ui.muted(if (data.stepsPerDay.isEmpty()) getString(R.string.pi_t_no_steps_counted_yet_allow_physical) else "in this period"))
         if (data.stepsPerDay.size > 1) {
             hero.addView(ui.spacer(Ui.SPACE_3))
             Widgets.barChart(
@@ -48,12 +48,12 @@ class ActivityFragment : ScreenFragment<ActivityData>() {
             )
         }
         val motion = ui.card(
-            container, "Time by activity",
-            if (data.estimated) "Estimated from your location. It is a rough guide." else "From your phone's activity recognition.",
+            container, getString(R.string.pi_t_time_by_activity),
+            if (data.estimated) getString(R.string.pi_t_estimated_from_your_location_it_is) else getString(R.string.pi_t_from_your_phone_s_activity_recognition),
         )
         val sorted = data.perMotion.filterKeys { it != MotionType.UNKNOWN }.entries.sortedByDescending { it.value }
         if (sorted.isEmpty()) {
-            ui.emptyState(motion, R.drawable.ic_directions_walk_24px, "Nothing recorded yet. Turn on Places or Physical activity.")
+            ui.emptyState(motion, R.drawable.ic_directions_walk_24px, getString(R.string.pi_t_nothing_recorded_yet_turn_on_places))
             return
         }
         val max = sorted.first().value
@@ -64,7 +64,7 @@ class ActivityFragment : ScreenFragment<ActivityData>() {
         }
         if (!ActivityRecognitionRegistrar.isSupported) {
             motion.addView(ui.spacer(Ui.SPACE_3))
-            motion.addView(ui.muted("This build has no Google Play Services, so activity is estimated from location."))
+            motion.addView(ui.muted(getString(R.string.pi_t_this_build_has_no_google_play)))
         }
     }
 

@@ -59,12 +59,12 @@ class ConsentFragment : Fragment() {
         val column = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(column)
         column.addView(header(ui))
-        val tracked = ui.card(column, "What Sutra notes on this phone")
+        val tracked = ui.card(column, getString(R.string.pi_t_what_sutra_notes_on_this_phone))
         ConsentText.tracked.forEachIndexed { i, (icon, title, text) ->
             if (i > 0) tracked.addView(ui.spacer(Ui.SPACE_3))
             tracked.addView(row(ui, icon, title, text))
         }
-        val promise = ui.card(column, "Your data stays with you")
+        val promise = ui.card(column, getString(R.string.pi_t_your_data_stays_with_you))
         ConsentText.promises.forEachIndexed { i, line ->
             if (i > 0) promise.addView(ui.spacer(Ui.SPACE_2))
             promise.addView(row(ui, R.drawable.ic_check_circle_24px, null, line, ui.good))
@@ -82,7 +82,7 @@ class ConsentFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        (activity as? PhoneInsightsActivity)?.setScreenTitle(if (readOnly) "Your consent" else "")
+        (activity as? PhoneInsightsActivity)?.setScreenTitle(if (readOnly) getString(R.string.pi_t_your_consent) else "")
     }
 
     private fun header(ui: Ui): View {
@@ -96,7 +96,7 @@ class ConsentFragment : Fragment() {
         box.addView(ui.spacer(Ui.SPACE_3))
         box.addView(ui.text(getString(R.string.pi_app_name), Ui.DISPLAY - 8, bold = true, color = Color.WHITE))
         box.addView(ui.spacer(Ui.SPACE_2))
-        box.addView(ui.text("Understand your phone habits. Privately.", Ui.HEADLINE, color = Color.argb(220, 255, 255, 255)).apply { gravity = Gravity.CENTER })
+        box.addView(ui.text(getString(R.string.pi_t_understand_your_phone_habits_privately), Ui.HEADLINE, color = Color.argb(220, 255, 255, 255)).apply { gravity = Gravity.CENTER })
         return box
     }
 
@@ -116,12 +116,12 @@ class ConsentFragment : Fragment() {
     private fun actions(ui: Ui, column: LinearLayout) {
         val box = ui.card(column)
         val check = MaterialCheckBox(requireContext()).apply {
-            text = "I understand and agree"
+            text = getString(R.string.pi_t_i_understand_and_agree)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
             minHeight = ui.dp(48)
         }
-        val start = ui.primaryButton("Start") { accept() }.apply { isEnabled = false; alpha = DISABLED_ALPHA }
+        val start = ui.primaryButton(getString(R.string.pi_t_start)) { accept() }.apply { isEnabled = false; alpha = DISABLED_ALPHA }
         check.setOnCheckedChangeListener { v, checked ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             start.isEnabled = checked

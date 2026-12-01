@@ -43,7 +43,7 @@ class PermissionListFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        (activity as? PhoneInsightsActivity)?.setScreenTitle("Permissions")
+        (activity as? PhoneInsightsActivity)?.setScreenTitle(getString(R.string.pi_t_permissions))
         render()
     }
 
@@ -72,9 +72,9 @@ class PermissionListFragment : Fragment() {
         row.addView(texts)
         row.addView(
             if (granted) {
-                ui.icon(R.drawable.ic_check_circle_24px, 28, ui.good).apply { contentDescription = "Allowed" }
+                ui.icon(R.drawable.ic_check_circle_24px, 28, ui.good).apply { contentDescription = getString(R.string.pi_t_allowed) }
             } else {
-                ui.textButton("Allow") { (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(item)) }
+                ui.textButton(getString(R.string.pi_t_allow)) { (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(item)) }
             },
         )
         body.addView(row)
@@ -84,12 +84,12 @@ class PermissionListFragment : Fragment() {
     private fun brandCard(): View {
         val holder = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         val brand = BrandChecklists.forManufacturer(Build.MANUFACTURER)
-        val body = ui.card(holder, "Keep it running: ${brand.brandName}", "Phone makers stop background apps to save battery. These quick steps prevent gaps in your day.")
+        val body = ui.card(holder, "Keep it running: ${brand.brandName}", getString(R.string.pi_t_phone_makers_stop_background_apps_to))
         brand.steps.forEachIndexed { i, step ->
             body.addView(Widgets.labelValueRow(ui, "${i + 1}. $step", ""))
         }
         body.addView(ui.spacer(Ui.SPACE_2))
-        body.addView(ui.textButton("Open phone settings for this app") { openAutostart(brand.autostartTargets) })
+        body.addView(ui.textButton(getString(R.string.pi_t_open_phone_settings_for_this_app)) { openAutostart(brand.autostartTargets) })
         return holder.getChildAt(0).also { holder.removeView(it) }
     }
 

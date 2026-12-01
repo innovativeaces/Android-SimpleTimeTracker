@@ -28,11 +28,11 @@ class CategoriesFragment : ScreenFragment<CategoriesData>() {
 
     override fun render(data: CategoriesData, container: LinearLayout) {
         if (data.apps.isEmpty()) {
-            ui.emptyState(ui.card(container), R.drawable.ic_pie_chart_24px, "No app usage in this period yet.")
+            ui.emptyState(ui.card(container), R.drawable.ic_pie_chart_24px, getString(R.string.pi_t_no_app_usage_in_this_period_2))
             return
         }
         val grouped = data.apps.groupBy { data.info.category(it.packageName) }
-        Widgets.categoryDonut(ui, ui.card(container, "Time per category"), grouped.mapValues { (_, l) -> l.sumOf { it.totalMs } })
+        Widgets.categoryDonut(ui, ui.card(container, getString(R.string.pi_t_time_per_category)), grouped.mapValues { (_, l) -> l.sumOf { it.totalMs } })
         grouped.entries.sortedByDescending { e -> e.value.sumOf { it.totalMs } }.forEach { (category, apps) ->
             categoryCard(container, data, category, apps)
         }
@@ -70,16 +70,16 @@ class DataUsageFragment : ScreenFragment<DataUsageData>() {
 
     override fun render(data: DataUsageData, container: LinearLayout) {
         if (data.rows.isEmpty()) {
-            ui.emptyState(ui.card(container), R.drawable.ic_data_usage_24px, "No data numbers yet. Allow usage access and check back soon.")
+            ui.emptyState(ui.card(container), R.drawable.ic_data_usage_24px, getString(R.string.pi_t_no_data_numbers_yet_allow_usage))
             return
         }
         val totals = ui.card(container)
         totals.addView(Widgets.tileRow(
             ui,
-            Widgets.statTile(ui, "Mobile", Formatters.bytes(data.rows.sumOf { it.second })),
-            Widgets.statTile(ui, "Wi-Fi", Formatters.bytes(data.rows.sumOf { it.third })),
+            Widgets.statTile(ui, getString(R.string.pi_t_mobile), Formatters.bytes(data.rows.sumOf { it.second })),
+            Widgets.statTile(ui, getString(R.string.pi_t_wi_fi), Formatters.bytes(data.rows.sumOf { it.third })),
         ))
-        val body = ui.card(container, "Per app")
+        val body = ui.card(container, getString(R.string.pi_t_per_app))
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         data.rows.take(MAX_ROWS).forEachIndexed { i, (pkg, mobile, wifi) ->
             if (i > 0) body.addView(ui.divider())
@@ -113,8 +113,8 @@ class NotificationsFragment : ScreenFragment<NotificationsData>() {
 
     override fun render(data: NotificationsData, container: LinearLayout) {
         if (!data.listenerOn) {
-            val body = ui.card(container, "Turn on notification counts", "Optional. Only the app name and time are saved, never the message.")
-            body.addView(ui.primaryButton("Turn on") {
+            val body = ui.card(container, getString(R.string.pi_t_turn_on_notification_counts), getString(R.string.pi_t_optional_only_the_app_name_and))
+            body.addView(ui.primaryButton(getString(R.string.pi_t_turn_on)) {
                 InsightsPrefs.get(requireContext()).gate.setEnabled(FeatureFlag.NOTIFICATION_COUNTS, true)
                 (activity as PhoneInsightsActivity).openStep(
                     PermissionStepFragment.of(PermissionItem.NOTIFICATION_ACCESS, FeatureFlag.NOTIFICATION_COUNTS),
@@ -122,14 +122,14 @@ class NotificationsFragment : ScreenFragment<NotificationsData>() {
             })
         }
         if (data.items.isEmpty()) {
-            if (data.listenerOn) ui.emptyState(ui.card(container), R.drawable.ic_notifications_24px, "No notifications counted in this period yet.")
+            if (data.listenerOn) ui.emptyState(ui.card(container), R.drawable.ic_notifications_24px, getString(R.string.pi_t_no_notifications_counted_in_this_period))
             return
         }
         val hourly = LongArray(HOURS)
         data.items.forEach { hourly[Instant.ofEpochMilli(it.timeMs).atZone(zone).hour]++ }
-        val chart = ui.card(container, "By hour of day", "${data.items.size} notifications")
+        val chart = ui.card(container, getString(R.string.pi_t_by_hour_of_day), "${data.items.size} notifications")
         Widgets.barChart(ui, chart, hourly.mapIndexed { h, c -> Widgets.Bar(h.toLong(), c.toFloat(), h.toString()) }, suffix = "")
-        val body = ui.card(container, "By app")
+        val body = ui.card(container, getString(R.string.pi_t_by_app))
         body.setPadding(0, body.paddingTop, 0, body.paddingBottom)
         data.items.groupingBy { it.packageName }.eachCount().entries.sortedByDescending { it.value }.take(MAX_ROWS)
             .forEachIndexed { i, (pkg, count) ->
