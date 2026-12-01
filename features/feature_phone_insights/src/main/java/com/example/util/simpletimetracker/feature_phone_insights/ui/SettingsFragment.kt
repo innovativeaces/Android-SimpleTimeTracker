@@ -30,6 +30,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         habitCard(container, data)
         val tracking = ui.card(container, getString(R.string.pi_t_tracking))
         val pause = SwitchMaterial(ctx).apply {
+        Ui(context).tintSwitch(this)
             text = getString(R.string.pi_t_pause_tracking)
             textSize = Ui.BODY
             setTextColor(ui.textPrimary)
@@ -106,6 +107,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
     }
 
     private fun toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {
+        Ui(context).tintSwitch(this)
         text = label
         textSize = Ui.BODY
         setTextColor(ui.textPrimary)

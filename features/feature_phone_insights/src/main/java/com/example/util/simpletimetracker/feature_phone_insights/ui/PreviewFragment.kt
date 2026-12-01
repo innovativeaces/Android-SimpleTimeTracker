@@ -123,6 +123,7 @@ class PreviewFragment : ScreenFragment<DayReport>() {
     }
 
     private fun switchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {
+        Ui(context).tintSwitch(this)
         text = label
         textSize = Ui.BODY
         setTextColor(ui.textPrimary)

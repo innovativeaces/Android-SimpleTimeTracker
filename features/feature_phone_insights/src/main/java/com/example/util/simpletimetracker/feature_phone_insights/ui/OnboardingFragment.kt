@@ -100,6 +100,7 @@ class OnboardingFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_3))
         body.addView(
             SwitchMaterial(requireContext()).apply {
+        Ui(context).tintSwitch(this)
                 text = getString(R.string.pi_onb_reminder)
                 textSize = Ui.BODY
                 setTextColor(ui.textPrimary)

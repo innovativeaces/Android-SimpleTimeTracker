@@ -163,6 +163,7 @@ class Ui(val context: Context) {
     fun primaryButton(label: String, onClick: () -> Unit): MaterialButton = MaterialButton(context).apply {
         text = label
         isAllCaps = false
+        letterSpacing = 0f
         textSize = HEADLINE
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         minimumHeight = dp(BUTTON_HEIGHT_DP)
@@ -179,6 +180,7 @@ class Ui(val context: Context) {
     fun textButton(label: String, onClick: () -> Unit): MaterialButton = MaterialButton(context).apply {
         text = label
         isAllCaps = false
+        letterSpacing = 0f
         backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
         elevation = 0f
         stateListAnimator = null
@@ -188,6 +190,17 @@ class Ui(val context: Context) {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             onClick()
         }
+    }
+
+    /** Switch colours in the Sutra palette (primary track when on, tonal when off). */
+    fun tintSwitch(switch: com.google.android.material.switchmaterial.SwitchMaterial) {
+        val on = intArrayOf(android.R.attr.state_checked)
+        val off = intArrayOf(-android.R.attr.state_checked)
+        switch.thumbTintList = ColorStateList(arrayOf(on, off), intArrayOf(onAccent, textMuted))
+        switch.trackTintList = ColorStateList(
+            arrayOf(on, off),
+            intArrayOf(accent, ColorUtils.setAlphaComponent(textPrimary, DIVIDER_ALPHA)),
+        )
     }
 
     /** Adds a rounded card to [parent] and returns its inner column. */

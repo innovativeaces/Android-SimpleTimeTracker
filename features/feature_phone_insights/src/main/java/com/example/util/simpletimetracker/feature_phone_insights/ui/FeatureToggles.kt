@@ -28,6 +28,7 @@ object FeatureToggles {
         FeatureFlag.values().forEach { flag ->
             val parentOff = flag.dependsOn?.let { !gate.isEnabled(it) } ?: false
             val toggle = SwitchMaterial(ctx).apply {
+        Ui(context).tintSwitch(this)
                 text = flag.title
                 textSize = Ui.BODY
                 setTextColor(ui.textPrimary)
