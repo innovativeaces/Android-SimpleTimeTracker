@@ -127,6 +127,40 @@ class DayReportTest {
         assertTrue(caption.contains("Updated 2:35 PM"))
     }
 
+    private fun weekReport(apps: List<DayApp>) = DayReportBuilder.build(
+        DayReportParams(
+            title = "Week", updatedText = null, fromMs = base, toMs = base + 7 * 1440 * min,
+            screenMs = 900 * min, unlocks = 300, focus = FocusResult(3, 100 * min),
+            timeline = Timeline(
+                (0 until 7).map {
+                    TimelineEntry(
+                        EntryKind.PHONE, base + it * 1440 * min, base + it * 1440 * min + 120 * min, "Day $it",
+                        apps = listOf(AppSlice("p1", "App 1", 60 * min, "Other")), sideText = "Timers 1h 0m",
+                    )
+                },
+                0L,
+            ),
+            apps = apps, isWeekly = true, trackedMsOverride = 420 * min,
+        ),
+    )
+
+    @Test
+    fun `weekly report keeps one row per day and every app of a minute or more`() {
+        val r = weekReport((1..70).map { app("p$it", "App $it", "Other", 3) })
+        assertEquals(7, r.timeline.size)
+        assertEquals(70, r.apps.size)
+        assertEquals(420 * min, r.trackedMs)
+        assertFalse(Redactor.apply(r, ReportSettings()).showTimes)
+        assertTrue(Redactor.apply(r, ReportSettings(hideNotes = true)).timeline.all { it.sideText == "Timers 1h 0m" })
+    }
+
+    @Test
+    fun `weekly caption lists the days and stays within the limit`() {
+        val caption = CaptionBuilder.build(weekReport((1..70).map { app("p$it", "App $it", "Other", 3) }))
+        assertTrue(caption.length <= CaptionBuilder.MAX_CHARS)
+        assertTrue(caption.contains("Day 0"))
+    }
+
     @Test
     fun `caption hides clock times when times are hidden`() {
         val e = TimelineEntry(EntryKind.ACTIVITY, base, base + 30 * min, "Office Work")

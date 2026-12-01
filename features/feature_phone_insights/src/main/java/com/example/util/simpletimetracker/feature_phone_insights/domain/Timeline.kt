@@ -29,6 +29,8 @@ data class TimelineEntry(
     val running: Boolean = false,
     /** Phone use inside this block, biggest first. */
     val apps: List<AppSlice> = emptyList(),
+    /** Short muted text for the time column when times are not shown (weekly rows: "Timers 2h 10m"). */
+    val sideText: String = "",
 ) {
     val durationMs: Long get() = endMs - startMs
 }

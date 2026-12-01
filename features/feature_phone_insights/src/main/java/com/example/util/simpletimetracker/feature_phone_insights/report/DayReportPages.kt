@@ -192,7 +192,7 @@ object DayReportPages {
             val left = if (showTimes) {
                 IndiaTime.timeShort(e.startMs) + " - " + IndiaTime.timeShort(e.endMs)
             } else if (weekly) {
-                ""
+                e.sideText
             } else {
                 Formatters.duration(e.durationMs)
             }
