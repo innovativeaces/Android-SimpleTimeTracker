@@ -97,11 +97,20 @@ open class BaseUiTest {
     // (ActivityScenario does that). The timer screens are what these tests drive, so that is switched off first.
     @get:Rule(order = 3)
     val sutraFirstOffRule: TestRule = object : TestWatcher() {
+        private var previousZone: java.util.TimeZone? = null
+
+        override fun finished(description: Description?) {
+            previousZone?.let { java.util.TimeZone.setDefault(it) }
+        }
+
         override fun starting(description: Description?) {
+            // The real app forces India time (TimeTrackerApp); the test application does not, so match it here.
+            previousZone = java.util.TimeZone.getDefault()
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
             val context = ApplicationProvider.getApplicationContext<Context>()
             InsightsPrefs.get(context).openSutraFirst = false
             // No ready-made activities either: the tests start from an empty tracker.
-            context.getSharedPreferences("sutra_starter", Context.MODE_PRIVATE).edit().putBoolean("presets_seeded", true).commit()
+            context.getSharedPreferences("sutra_starter", Context.MODE_PRIVATE).edit().putBoolean("presets_seeded", true).putBoolean("extras_v142", true).commit()
         }
     }
 

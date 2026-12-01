@@ -1,6 +1,8 @@
 package com.example.util.simpletimetracker.feature_phone_insights.report
 
+import com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary
 import com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind
+import com.example.util.simpletimetracker.feature_phone_insights.domain.OffPhone
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FocusResult
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Timeline
@@ -42,6 +44,8 @@ data class DayReport(
     val showTimes: Boolean = true,
     /** Last 7 Sutra days: the timeline holds one row per day. */
     val isWeekly: Boolean = false,
+    /** Phone use, off-phone activities and not-recorded time for one day. Null on the weekly report. */
+    val summary: DaySummary? = null,
 ) {
     val hasContent: Boolean get() = timeline.any { it.kind != EntryKind.NO_DATA } || apps.isNotEmpty()
 }
@@ -87,6 +91,7 @@ object DayReportBuilder {
             categories = categories,
             unaccountedMs = p.timeline.unaccountedMs,
             isWeekly = p.isWeekly,
+            summary = if (p.isWeekly) null else OffPhone.summarize(p.timeline.entries, p.fromMs, p.toMs, p.screenMs),
         )
     }
 }

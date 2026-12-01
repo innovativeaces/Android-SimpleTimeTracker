@@ -41,6 +41,8 @@ object DayReportPages {
     private const val BAR_W = 10
     private const val MAX_SUB_APPS = 3
     private const val SMALL_MS = 60_000L
+    private const val SUMMARY_LINE_H = 78
+    private const val SUMMARY_NAMES = 8
 
     private class Palette(val bg: Int, val card: Int, val ink: Int, val muted: Int, val chip: Int, val accent: Int)
 
@@ -114,6 +116,7 @@ object DayReportPages {
         val rows = mutableListOf<Row>()
         rows += headerRow(report, logo)
         rows += tilesRow(report, pal)
+        report.summary?.takeIf { !it.isEmpty }?.let { rows += summaryRow(it, pal) }
         if (report.categories.isNotEmpty()) rows += categoryRow(report, pal)
         if (!report.hidden.isEmpty) rows += noteRow(report.hidden.text, pal)
         val entries = report.timeline
@@ -156,6 +159,38 @@ object DayReportPages {
         c.drawRoundRect(RectF(x, y, x + w, y + TILE_H), 32f, 32f, p)
         text(c, p, label, x + 36f, y + 62f, 26f, pal.muted)
         text(c, p, fit(value, 56f, (w - 72).toInt(), bold = true), x + 36f, y + 140f, 56f, pal.ink, bold = true)
+    }
+
+    private fun summaryRow(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, pal: Palette): Row {
+        val shown = s.offPhone.take(SUMMARY_NAMES)
+        val more = s.offPhone.size - shown.size
+        val height = 24 + 64 + 66 + shown.size * SUMMARY_LINE_H + (if (more > 0) 44 else 0) + 76 + 24
+        return Row(height) { c, p, top ->
+            val y = top + 8f
+            p.color = pal.card
+            c.drawRoundRect(RectF(PAD.toFloat(), y, (WIDTH - PAD).toFloat(), top + height - 8f), 32f, 32f, p)
+            val x = PAD + 36f
+            val w = WIDTH - PAD * 2 - 72
+            summaryLine(c, p, x, y + 64f, w, "PHONE USE", Formatters.duration(s.phoneMs), pal)
+            summaryLine(c, p, x, y + 130f, w, "OFF-PHONE ACTIVITIES", Formatters.duration(s.offPhoneMs), pal)
+            var ly = y + 130f + 20f
+            shown.forEach {
+                drawWrapped(c, it.line(), x, ly + 38f, w, 28f, pal.muted, bold = false, maxLines = 2)
+                ly += SUMMARY_LINE_H
+            }
+            if (more > 0) {
+                text(c, p, "+$more more", x, ly + 34f, 28f, pal.muted)
+                ly += 44f
+            }
+            summaryLine(c, p, x, ly + 62f, w, "NOT RECORDED", Formatters.duration(s.notRecordedMs), pal)
+        }
+    }
+
+    private fun summaryLine(c: Canvas, p: Paint, x: Float, y: Float, width: Int, label: String, value: String, pal: Palette) {
+        text(c, p, label, x, y, 26f, pal.muted)
+        p.textSize = 40f
+        p.typeface = Typeface.DEFAULT_BOLD
+        text(c, p, value, x + width - p.measureText(value), y, 40f, pal.ink, bold = true)
     }
 
     private fun categoryRow(report: DayReport, pal: Palette): Row {

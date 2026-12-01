@@ -115,11 +115,50 @@ class PreviewFragment : ScreenFragment<DayReport>() {
         card.addView(switchRow("Hide clock times", settings.hideTimes) { settings = settings.copy(hideTimes = it); changed() })
         card.addView(switchRow("Hide places", settings.hidePlaces) { settings = settings.copy(hidePlaces = it); changed() })
         card.addView(switchRow("Hide notes and tags", settings.hideNotes) { settings = settings.copy(hideNotes = it); changed() })
+        val activityNames = data.timeline.filter { it.kind == com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind.ACTIVITY }
+            .map { it.title }.distinct()
+        if (activityNames.isNotEmpty()) {
+            card.addView(ui.spacer(Ui.SPACE_3))
+            card.addView(ui.text("Activities", Ui.HEADLINE, bold = true))
+            card.addView(ui.muted("Tap one to show it under another name, for example Break"))
+            activityNames.forEach { name -> card.addView(activityAliasRow(name)) }
+        }
         if (data.apps.isNotEmpty()) {
             card.addView(ui.spacer(Ui.SPACE_3))
             card.addView(ui.text("Apps", Ui.HEADLINE, bold = true))
             data.apps.forEach { card.addView(appChoiceRow(it)) }
         }
+    }
+
+    private fun activityAliasRow(name: String): android.view.View {
+        val shown = settings.aliasOf(name)
+        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2)) }
+        row.addView(ui.text(name, Ui.BODY, bold = true))
+        row.addView(ui.muted(if (shown == name) "Shown as $name" else "Shown as $shown"))
+        ui.makeTappable(row) {
+            val input = android.widget.EditText(requireContext()).apply {
+                setSingleLine()
+                filters = arrayOf(android.text.InputFilter.LengthFilter(com.example.util.simpletimetracker.feature_phone_insights.report.ALIAS_MAX))
+                setText(shown)
+                setSelection(text.length)
+            }
+            android.app.AlertDialog.Builder(requireContext())
+                .setTitle("Show \"$name\" as")
+                .setView(input)
+                .setPositiveButton("Save") { _, _ ->
+                    settings = settings.withAlias(name, input.text.toString())
+                    changed()
+                    rebuildAll()
+                }
+                .setNeutralButton("Show real name") { _, _ ->
+                    settings = settings.withAlias(name, name)
+                    changed()
+                    rebuildAll()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+        return row
     }
 
     private fun switchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {

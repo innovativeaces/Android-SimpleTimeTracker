@@ -79,6 +79,11 @@ for mode in light dark; do
   shot "main-$mode-1-today"
   adb shell input swipe 540 1500 540 500 400; sleep 1; shot "main-$mode-1b-today-scrolled"
   adb shell input swipe 540 500 540 1500 400; sleep 1
+  # Off-phone recording: quick switch card, fill-gap sheet, typed activity saved with Enter (66).
+  $TAP "Meeting" exact; sleep 2; shot "main-$mode-1c-now-doing-started"
+  $TAP "What were you doing"; sleep 2; shot "main-$mode-1d-fill-gap-sheet"
+  $TAP "Type what you did"; adb shell input text "Bank%svisit"; shot "main-$mode-1e-fill-gap-typed-text"
+  adb shell input keyevent 66; sleep 3; shot "main-$mode-1f-after-typed-save"
   $TAP "Preview and share report"
   sleep 3; shot "main-$mode-2-report-preview"
   adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-3-preview-pages"

@@ -24,6 +24,21 @@ interface HabitDataSource {
 
     /** Removes the given activities (and their records). Only used by the setup picker. */
     suspend fun removeActivities(ids: List<Long>)
+
+    /** Stops every running timer and starts [typeId] (single-activity switch, ignores the multitasking setting). */
+    suspend fun switchTo(typeId: Long) {}
+
+    /** Stops every running timer. */
+    suspend fun stopAll() {}
+
+    /** Saves a finished record. The caller already trimmed it so it does not overlap anything. */
+    suspend fun saveRecord(typeId: Long, startMs: Long, endMs: Long) {}
+
+    /** Id of the activity called [name] (case-insensitive), created with a neutral colour when it does not exist yet. */
+    suspend fun findOrCreateActivity(name: String): Long = 0L
+
+    /** Changes the activity and times of a finished record. */
+    suspend fun updateRecord(recordId: Long, typeId: Long, startMs: Long, endMs: Long) {}
 }
 
 object HabitBridge {
@@ -109,6 +124,50 @@ object HabitBridge {
             false
         }
     }
+
+    private suspend fun <T> guarded(default: T, block: suspend (HabitDataSource) -> T): T {
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return default
+        return try {
+            block(source)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            default
+        }
+    }
+
+    suspend fun switchTo(typeId: Long): Boolean = guarded(false) { it.switchTo(typeId); true }
+
+    suspend fun stopAll(): Boolean = guarded(false) { it.stopAll(); true }
+
+    /**
+     * Saves [startMs, endMs) as [typeId] without overlapping the manual blocks in [existing]: only the free parts are
+     * saved. Returns the saved spans (empty when everything was already recorded).
+     */
+    suspend fun saveRange(
+        typeId: Long,
+        startMs: Long,
+        endMs: Long,
+        existing: List<TimerBlock>,
+        nowMs: Long,
+    ): List<com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan> {
+        val wanted = com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan(startMs, minOf(endMs, nowMs))
+        val taken = existing.map {
+            com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan(it.startMs, if (it.running) nowMs else it.endMs)
+        }
+        val parts = com.example.util.simpletimetracker.feature_phone_insights.domain.OffPhone.freeParts(wanted, taken)
+        val saved = guarded(false) { source -> parts.forEach { source.saveRecord(typeId, it.startMs, it.endMs) }; true }
+        return if (saved) parts else emptyList()
+    }
+
+    /** Activity id for a typed name, or 0 when the name is not usable or the tracker is not reachable. */
+    suspend fun activityForTypedName(input: String): Long {
+        val name = com.example.util.simpletimetracker.feature_phone_insights.domain.ActivityNames.clean(input) ?: return 0L
+        return guarded(0L) { it.findOrCreateActivity(name) }
+    }
+
+    suspend fun updateRecord(recordId: Long, typeId: Long, startMs: Long, endMs: Long): Boolean =
+        guarded(false) { it.updateRecord(recordId, typeId, startMs, endMs); true }
 
     private const val LOOKBACK_DAYS = 60L
     private const val DAY_MS = 86_400_000L

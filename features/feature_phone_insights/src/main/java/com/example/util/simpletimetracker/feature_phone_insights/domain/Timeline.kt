@@ -9,6 +9,9 @@ data class TimerBlock(
     val startMs: Long,
     val endMs: Long,
     val running: Boolean,
+    /** Tracker record id (0 for a running timer) and activity id, so a block can be edited from the report. */
+    val recordId: Long = 0L,
+    val typeId: Long = 0L,
 )
 
 /** A named stretch of time, used for places. */
@@ -31,6 +34,8 @@ data class TimelineEntry(
     val apps: List<AppSlice> = emptyList(),
     /** Short muted text for the time column when times are not shown (weekly rows: "Timers 2h 10m"). */
     val sideText: String = "",
+    val recordId: Long = 0L,
+    val typeId: Long = 0L,
 ) {
     val durationMs: Long get() = endMs - startMs
 }
@@ -172,6 +177,8 @@ object TimelineBuilder {
             tags = b.tags,
             comment = b.comment,
             running = b.running,
+            recordId = b.recordId,
+            typeId = b.typeId,
             apps = slices(inside, labelOf, categoryOf),
         )
     }

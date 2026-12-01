@@ -50,7 +50,7 @@ class SutraTodayWidget : AppWidgetProvider() {
             ids.forEach { manager.updateAppWidget(it, views) }
         }
 
-        private suspend fun buildViews(context: Context): RemoteViews {
+        suspend fun buildViews(context: Context): RemoteViews {
             val now = System.currentTimeMillis()
             val from = IndiaTime.startOfDay(now)
             val repo = InsightsGraph.repository(context)

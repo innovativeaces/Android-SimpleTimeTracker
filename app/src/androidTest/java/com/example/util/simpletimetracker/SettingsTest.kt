@@ -521,7 +521,6 @@ class SettingsTest : BaseUiTest() {
         // Add data
         runBlocking { prefsInteractor.setAllowMultitasking(false) }
         testUtils.addActivity(name)
-        testUtils.addShortcut(name)
         testUtils.addRecord(
             typeName = name,
             timeStarted = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1),
@@ -558,27 +557,6 @@ class SettingsTest : BaseUiTest() {
         )
         checkViewIsDisplayed(withText(R.string.duration_dialog_save))
         pressBack()
-        clickOnView(
-            allOf(
-                withId(R.id.viewRunningRecordItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        checkViewDoesNotExist(withId(R.id.viewRunningRecordItem))
-        // Shortcut
-        longClickOnView(
-            allOf(
-                withId(R.id.viewRecordShortcutItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        pressBack()
-        clickOnView(
-            allOf(
-                withId(R.id.viewRecordShortcutItem),
-                hasDescendant(withText(name)),
-            ),
-        )
         clickOnView(
             allOf(
                 withId(R.id.viewRunningRecordItem),
@@ -657,17 +635,10 @@ class SettingsTest : BaseUiTest() {
             ),
         )
         checkViewDoesNotExist(withId(R.id.viewRunningRecordItem))
-        // Shortcut
-        clickOnView(
+        // Start again (shortcuts are not part of Sutra)
+        longClickOnVisibleView(
             allOf(
-                withId(R.id.viewRecordShortcutItem),
-                hasDescendant(withText(name)),
-            ),
-        )
-        pressBack()
-        longClickOnView(
-            allOf(
-                withId(R.id.viewRecordShortcutItem),
+                withId(R.id.viewRecordTypeItem),
                 hasDescendant(withText(name)),
             ),
         )

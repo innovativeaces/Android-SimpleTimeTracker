@@ -48,6 +48,9 @@ object SutraPresets {
             listOf(
                 PresetActivity("Gym / Exercise", "ic_fitness_center_24px", GREEN),
                 PresetActivity("Break", "ic_free_breakfast_24px", LIGHT_GREEN),
+                PresetActivity("Washroom / Break", "ic_wc_24px", GREEN),
+                PresetActivity("Lunch", "ic_restaurant_24px", AMBER),
+                PresetActivity("Tea break", "ic_local_cafe_24px", BROWN),
                 PresetActivity("Sleep", "ic_airline_seat_individual_suite_24px", TEAL),
             ),
         ),
@@ -59,6 +62,13 @@ object SutraPresets {
                 PresetActivity("Errands", "ic_shopping_cart_24px", BROWN),
             ),
         ),
+    )
+
+    /** Added for people who already had the first set (the picker tops these up once). */
+    val offPhoneExtras: List<PresetActivity> = listOf(
+        PresetActivity("Washroom / Break", "ic_wc_24px", GREEN),
+        PresetActivity("Lunch", "ic_restaurant_24px", AMBER),
+        PresetActivity("Tea break", "ic_local_cafe_24px", BROWN),
     )
 
     val activityCount: Int get() = groups.sumOf { it.activities.size }

@@ -12,7 +12,17 @@ data class ReportSettings(
     val hideTimes: Boolean = false,
     val hidePlaces: Boolean = false,
     val hideNotes: Boolean = false,
+    /** Activity name -> what the report shows instead ("Washroom / Break" shown as "Break"). */
+    val activityAliases: Map<String, String> = emptyMap(),
 ) {
+    fun aliasOf(name: String): String = activityAliases[name] ?: name
+
+    fun withAlias(name: String, shownAs: String): ReportSettings {
+        val clean = shownAs.trim()
+        val next = if (clean.isEmpty() || clean == name) activityAliases - name else activityAliases + (name to clean.take(ALIAS_MAX))
+        return copy(activityAliases = next)
+    }
+
     fun visibility(packageName: String): AppVisibility = appVisibility[packageName] ?: AppVisibility.SHOW
 
     fun withVisibility(packageName: String, value: AppVisibility): ReportSettings {
@@ -55,6 +65,7 @@ object Redactor {
             alsoOpened = also,
             timeline = timeline,
             hidden = HiddenSummary(hiddenApps, hiddenMs),
+            summary = report.summary?.renamed(settings::aliasOf),
             showTimes = !settings.hideTimes && !report.isWeekly,
         )
     }
@@ -82,6 +93,7 @@ object Redactor {
             }
         }
         return entry.copy(
+            title = if (entry.kind == EntryKind.ACTIVITY) settings.aliasOf(entry.title) else entry.title,
             apps = slices.values.sortedByDescending { it.ms },
             comment = if (settings.hideNotes) "" else entry.comment,
             tags = if (settings.hideNotes) emptyList() else entry.tags,
@@ -90,6 +102,8 @@ object Redactor {
 
     const val CATEGORY_PREFIX = "category:"
 }
+
+const val ALIAS_MAX = 40
 
 /** Suggests apps that look personal (banking, health, dating) so the person can hide them. A hint only. */
 object PersonalAppHints {
@@ -112,10 +126,19 @@ object PersonalAppHints {
 /** Saves and loads the hide choices as plain text in the settings. */
 object ReportChoices {
 
+    private const val ALIAS_KEY = "act:"
+
     fun decode(apps: String, hideTimes: Boolean, hidePlaces: Boolean, hideNotes: Boolean): ReportSettings {
-        val map = apps.split(';').mapNotNull { part ->
+        val parts = apps.split(';')
+        val aliases = parts.mapNotNull { part ->
+            if (!part.startsWith(ALIAS_KEY)) return@mapNotNull null
+            val bits = part.removePrefix(ALIAS_KEY).split('=')
+            if (bits.size != 2 || bits[0].isEmpty() || bits[1].isEmpty()) return@mapNotNull null
+            runCatching { java.net.URLDecoder.decode(bits[0], "UTF-8") to java.net.URLDecoder.decode(bits[1], "UTF-8") }.getOrNull()
+        }.toMap()
+        val map = parts.mapNotNull { part ->
             val bits = part.split('=')
-            if (bits.size != 2 || bits[0].isEmpty()) return@mapNotNull null
+            if (part.startsWith(ALIAS_KEY) || bits.size != 2 || bits[0].isEmpty()) return@mapNotNull null
             val value = when (bits[1]) {
                 "H" -> AppVisibility.HIDE
                 "C" -> AppVisibility.CATEGORY_ONLY
@@ -123,11 +146,14 @@ object ReportChoices {
             }
             bits[0] to value
         }.toMap()
-        return ReportSettings(map, hideTimes, hidePlaces, hideNotes)
+        return ReportSettings(map, hideTimes, hidePlaces, hideNotes, aliases)
     }
 
     fun encodeApps(settings: ReportSettings): String =
-        settings.appVisibility.entries.joinToString(";") { (pkg, v) ->
-            pkg + "=" + if (v == AppVisibility.HIDE) "H" else "C"
-        }
+        (
+            settings.appVisibility.entries.map { (pkg, v) -> pkg + "=" + if (v == AppVisibility.HIDE) "H" else "C" } +
+                settings.activityAliases.entries.map { (name, shown) ->
+                    ALIAS_KEY + java.net.URLEncoder.encode(name, "UTF-8") + "=" + java.net.URLEncoder.encode(shown, "UTF-8")
+                }
+            ).joinToString(";")
 }

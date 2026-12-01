@@ -36,15 +36,30 @@ class SutraStarter @Inject constructor(
 
     private suspend fun seedLocked(): Boolean {
         val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_SEEDED, false)) return false
+        if (prefs.getBoolean(KEY_SEEDED, false)) {
+            topUpExtras(prefs)
+            return false
+        }
         val hasData = recordTypeInteractor.getAll().isNotEmpty() || !recordInteractor.isEmpty()
         if (hasData) {
             prefs.edit().putBoolean(KEY_SEEDED, true).apply()
             return false
         }
         addAll()
-        prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+        prefs.edit().putBoolean(KEY_SEEDED, true).putBoolean(KEY_EXTRAS, true).apply()
         return true
+    }
+
+    /** One time: people who already had the first set get "Washroom / Break", "Lunch" and "Tea break" too. */
+    private suspend fun topUpExtras(prefs: android.content.SharedPreferences) {
+        if (prefs.getBoolean(KEY_EXTRAS, false)) return
+        val have = recordTypeInteractor.getAll().map { it.name.lowercase() }.toSet()
+        SutraPresets.offPhoneExtras.filter { it.name.lowercase() !in have }.forEach {
+            recordTypeInteractor.add(
+                RecordType(name = it.name, icon = it.icon, color = AppColor(it.colorId, "", null), defaultDuration = 0L, note = ""),
+            )
+        }
+        prefs.edit().putBoolean(KEY_EXTRAS, true).apply()
     }
 
     private suspend fun addAll() {
@@ -77,5 +92,6 @@ class SutraStarter @Inject constructor(
         val lock = Mutex()
         const val FILE_NAME = "sutra_starter"
         const val KEY_SEEDED = "presets_seeded"
+        const val KEY_EXTRAS = "extras_v142"
     }
 }

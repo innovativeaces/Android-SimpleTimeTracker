@@ -5,6 +5,10 @@ import android.widget.LinearLayout
 import com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.domain.EntryKind
+import com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime
+import com.example.util.simpletimetracker.feature_phone_insights.domain.OffPhone
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSpan
+import com.example.util.simpletimetracker.feature_phone_insights.domain.TimelineEntry
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
@@ -14,7 +18,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.report.ReportLo
 import com.example.util.simpletimetracker.feature_phone_insights.report.ReportSettings
 import com.example.util.simpletimetracker.feature_phone_insights.report.Redactor
 
-data class TodayData(val report: DayReport, val missingSetup: Int, val revoked: List<FeatureFlag> = emptyList(), val history: com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory? = null)
+data class TodayData(val report: DayReport, val missingSetup: Int, val revoked: List<FeatureFlag> = emptyList(), val history: com.example.util.simpletimetracker.feature_phone_insights.domain.UsageHistory? = null, val offPhone: OffPhoneState? = null)
 
 /** The Today tab: the day so far as a timeline (apps, timers, places, gaps), updated whenever it is opened. */
 class TodayFragment : ScreenFragment<TodayData>() {
@@ -33,7 +37,10 @@ class TodayFragment : ScreenFragment<TodayData>() {
             gate.isEnabled(it) && it.required.isNotEmpty() && !FeatureFlags.isUsable(it, checker::isGranted)
         }
         val history = runCatching { ReportLoader.history(ctx, nowMs) }.getOrNull()
-        return TodayData(report, missing, revoked, history)
+        val activities = com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.pickerActivities()
+        val blocks = com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.blocks(report.fromMs, nowMs)
+        val offPhone = if (activities.isEmpty()) null else OffPhoneState(activities, blocks, report.fromMs, nowMs)
+        return TodayData(report, missing, revoked, history, offPhone)
     }
 
     override fun render(data: TodayData, container: LinearLayout) {
@@ -41,6 +48,7 @@ class TodayFragment : ScreenFragment<TodayData>() {
         if (data.missingSetup > 0) setupCard(container, data.missingSetup, host)
         if (data.missingSetup == 0 && data.revoked.isNotEmpty()) fixCard(container, data.revoked, host)
         val report = Redactor.apply(data.report, ReportSettings())
+        data.offPhone?.let { OffPhoneUi.nowDoingCard(this, ui, container, it, ::refresh) }
 
         val hero = ui.card(container)
         hero.addView(ui.text(report.title, Ui.HEADLINE, bold = true))
@@ -59,9 +67,15 @@ class TodayFragment : ScreenFragment<TodayData>() {
         if (!report.hasContent) {
             ui.emptyState(timeline, R.drawable.ic_smartphone_24px, "Nothing recorded yet today. Use your phone and it will appear here.")
         } else {
-            report.timeline.forEachIndexed { index, entry ->
+            val state = data.offPhone
+            val gaps = if (state == null) emptyList() else OffPhone.gaps(data.report.timeline, data.report.fromMs, state.nowMs)
+            val rows: List<Pair<Long, Any>> = (report.timeline.map { it.startMs to (it as Any) } + gaps.map { it.startMs to (it as Any) }).sortedBy { it.first }
+            rows.forEachIndexed { index, (_, item) ->
                 if (index > 0) timeline.addView(ui.divider())
-                timeline.addView(TimelineViews.entryRow(ui, entry, report.showTimes))
+                when (item) {
+                    is TimeSpan -> timeline.addView(gapRow(item, state))
+                    is TimelineEntry -> timeline.addView(entryRow(item, report.showTimes, state))
+                }
             }
             if (report.unaccountedMs > 0L && report.timeline.none { it.kind == EntryKind.NO_DATA }) {
                 timeline.addView(ui.muted("Not recorded: " + Formatters.duration(report.unaccountedMs)))
@@ -73,6 +87,23 @@ class TodayFragment : ScreenFragment<TodayData>() {
         }
         val more = ui.card(container)
         more.addView(ui.textButton("Phone details and charts") { host.open(HomeFragment()) })
+    }
+
+    private fun gapRow(span: TimeSpan, state: OffPhoneState?): android.view.View {
+        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(Ui.SPACE_2), 0, ui.dp(Ui.SPACE_2)) }
+        row.addView(ui.text("What were you doing? Tap to add", Ui.BODY, bold = true, color = ui.accent))
+        row.addView(ui.muted(IndiaTime.timeShort(span.startMs) + " - " + IndiaTime.timeShort(span.endMs) + "  (" + Formatters.duration(span.durationMs) + ")"))
+        if (state != null) ui.makeTappable(row) { OffPhoneUi.openSheet(this, ui, state, span, null, ::refresh) }
+        return row
+    }
+
+    private fun entryRow(entry: TimelineEntry, showTimes: Boolean, state: OffPhoneState?): android.view.View {
+        val view = TimelineViews.entryRow(ui, entry, showTimes)
+        val block = state?.blocks?.firstOrNull { it.recordId != 0L && it.recordId == entry.recordId }
+        if (state != null && block != null && entry.kind == EntryKind.ACTIVITY && !entry.running) {
+            ui.makeTappable(view) { OffPhoneUi.openSheet(this, ui, state, TimeSpan(entry.startMs, entry.endMs), block, ::refresh) }
+        }
+        return view
     }
 
     /** One small, non-blocking notice: a permission was taken away, one tap goes to exactly that page. */

@@ -10,6 +10,7 @@ object CaptionBuilder {
 
     const val MAX_CHARS = 900
     private const val TOP_APPS = 5
+    private const val MIN_TIMELINE = 120
     private const val ELLIPSIS = "..."
 
     fun build(report: DayReport): String {
@@ -22,6 +23,7 @@ object CaptionBuilder {
             append(" | Focus ").append(report.focus.stretches)
             if (report.trackedMs > 0) append(" | Tracked ").append(Formatters.duration(report.trackedMs))
         }
+        val summary = report.summary?.takeIf { !it.isEmpty }
         val tail = buildString {
             val top = report.apps.take(TOP_APPS)
             if (top.isNotEmpty()) {
@@ -29,10 +31,30 @@ object CaptionBuilder {
             }
             if (!report.hidden.isEmpty) append('\n').append(report.hidden.text)
         }
-        val budget = MAX_CHARS - head.length - tail.length - RESERVE
+        val summaryText = summary?.let { summaryBlock(it, MAX_CHARS - head.length - tail.length - RESERVE - MIN_TIMELINE) }.orEmpty()
+        val budget = MAX_CHARS - head.length - summaryText.length - tail.length - RESERVE
         val lines = report.timeline.filter { it.kind != EntryKind.NO_DATA }.map { line(it, report.showTimes, report.isWeekly) }
         val body = fit(lines, budget)
-        return (head + body + tail).let { if (it.length <= MAX_CHARS) it else it.take(MAX_CHARS - ELLIPSIS.length) + ELLIPSIS }
+        return (head + summaryText + body + tail).let { if (it.length <= MAX_CHARS) it else it.take(MAX_CHARS - ELLIPSIS.length) + ELLIPSIS }
+    }
+
+    /** Phone / off-phone / not recorded, then one line per activity. Ranges are dropped first when space is short, then rows. */
+    private fun summaryBlock(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, budget: Int): String {
+        val top = "
+Phone use " + Formatters.duration(s.phoneMs) + " | Off-phone " + Formatters.duration(s.offPhoneMs) +
+            " | Not recorded " + Formatters.duration(s.notRecordedMs)
+        fun render(withRanges: Boolean, rows: Int): String =
+            top + s.offPhone.take(rows).joinToString("") { "
+" + it.line(withRanges) } +
+                if (s.offPhone.size > rows) "
++" + (s.offPhone.size - rows) + " more" else ""
+        for (withRanges in listOf(true, false)) {
+            val text = render(withRanges, s.offPhone.size)
+            if (text.length <= budget) return text
+        }
+        var rows = s.offPhone.size
+        while (rows > 0 && render(false, rows).length > budget) rows--
+        return render(false, rows).take(budget.coerceAtLeast(top.length))
     }
 
     private fun fit(lines: List<String>, budget: Int): String {
