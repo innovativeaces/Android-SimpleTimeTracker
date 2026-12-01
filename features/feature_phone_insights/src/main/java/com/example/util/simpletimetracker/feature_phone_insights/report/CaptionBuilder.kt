@@ -40,14 +40,11 @@ object CaptionBuilder {
 
     /** Phone / off-phone / not recorded, then one line per activity. Ranges are dropped first when space is short, then rows. */
     private fun summaryBlock(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, budget: Int): String {
-        val top = "
-Phone use " + Formatters.duration(s.phoneMs) + " | Off-phone " + Formatters.duration(s.offPhoneMs) +
+        val top = "\nPhone use " + Formatters.duration(s.phoneMs) + " | Off-phone " + Formatters.duration(s.offPhoneMs) +
             " | Not recorded " + Formatters.duration(s.notRecordedMs)
         fun render(withRanges: Boolean, rows: Int): String =
-            top + s.offPhone.take(rows).joinToString("") { "
-" + it.line(withRanges) } +
-                if (s.offPhone.size > rows) "
-+" + (s.offPhone.size - rows) + " more" else ""
+            top + s.offPhone.take(rows).joinToString("") { "\n" + it.line(withRanges) } +
+                if (s.offPhone.size > rows) "\n+" + (s.offPhone.size - rows) + " more" else ""
         for (withRanges in listOf(true, false)) {
             val text = render(withRanges, s.offPhone.size)
             if (text.length <= budget) return text
