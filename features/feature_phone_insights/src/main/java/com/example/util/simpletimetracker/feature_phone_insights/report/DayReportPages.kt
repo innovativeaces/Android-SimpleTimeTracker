@@ -119,7 +119,7 @@ object DayReportPages {
         val entries = report.timeline
         if (entries.isNotEmpty()) {
             rows += sectionRow(if (report.isWeekly) "Day by day" else "Timeline", pal, keepWithNext = true)
-            entries.forEach { rows += entryRow(it, report.showTimes, pal) }
+            entries.forEach { rows += entryRow(it, report.showTimes, report.isWeekly, pal) }
         }
         if (report.apps.isNotEmpty()) {
             rows += sectionRow("Apps", pal, keepWithNext = true)
@@ -183,7 +183,7 @@ object DayReportPages {
         text(c, p, title, PAD.toFloat(), top + 76f, 42f, pal.ink, bold = true)
     }
 
-    private fun entryRow(e: TimelineEntry, showTimes: Boolean, pal: Palette): Row {
+    private fun entryRow(e: TimelineEntry, showTimes: Boolean, weekly: Boolean, pal: Palette): Row {
         val detail = detailLine(e)
         val appsLine = appsLine(e)
         val lines = listOf(detail, appsLine).count { it.isNotEmpty() }
@@ -191,6 +191,8 @@ object DayReportPages {
         return Row(height) { c, p, top ->
             val left = if (showTimes) {
                 IndiaTime.timeShort(e.startMs) + " - " + IndiaTime.timeShort(e.endMs)
+            } else if (weekly) {
+                ""
             } else {
                 Formatters.duration(e.durationMs)
             }
