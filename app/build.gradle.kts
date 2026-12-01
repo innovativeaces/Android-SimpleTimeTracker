@@ -27,6 +27,19 @@ android {
         buildConfigField("String", "WEAR_API_VERSION", "\"${Base.wearApiVersion}\"")
     }
 
+    signingConfigs {
+        // Fixed, committed DEBUG keystore with the public standard debug credentials. It is not a secret;
+        // committing it keeps the signing certificate identical on every CI run so updates install over
+        // older installs. Internal sideload only, not for Play Store upload.
+        create("release") {
+            storeFile = file("sutra-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "pkcs12"
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -39,9 +52,8 @@ android {
             testProguardFile("proguard-test-rules.pro")
         }
         release {
-            // Internal sideload build: signed with the standard Android debug keystore so it installs
-            // without any stored secret. Not for Play Store upload.
-            signingConfig = signingConfigs.getByName("debug")
+            // Internal sideload build, signed with the committed fixed debug keystore (see signingConfigs).
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             isCrunchPngs = false
