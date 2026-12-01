@@ -766,25 +766,6 @@ class SettingsTest : BaseUiTest() {
     }
 
     @Test
-    fun changeLanguage() {
-        NavUtils.openSettingsScreen()
-        scrollSettingsRecyclerToText(coreR.string.settings_language)
-        checkViewIsDisplayed(
-            settingsSpinnerValueBesideText(
-                coreR.string.settings_dark_mode,
-                withText(coreR.string.settings_dark_mode_system),
-            ),
-        )
-        clickOnSettingsSpinnerBesideText(coreR.string.settings_language)
-        LanguageInteractor.languageList
-            .map(languageInteractor::getDisplayName)
-            .forEach {
-                onData(allOf(`is`(instanceOf(String::class.java)), `is`(it))).perform(scrollTo())
-                checkViewIsDisplayed(withText(it))
-            }
-    }
-
-    @Test
     fun navigation() {
         NavUtils.openSettingsScreen()
 

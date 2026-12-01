@@ -60,9 +60,9 @@ android {
         }
     }
 
-    // Ship only the languages Sutra is reviewed in; every other translation is dropped from the APK.
+    // English only: every other translation is dropped from the APK.
     androidResources {
-        localeFilters += listOf("en", "hi", "gu", "mr", "or")
+        localeFilters += listOf("en")
     }
 
     flavorDimensions += "version"

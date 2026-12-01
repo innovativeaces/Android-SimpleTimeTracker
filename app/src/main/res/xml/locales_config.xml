@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="@string/settings_english_tag"/>
-    <locale android:name="@string/settings_hindi_tag"/>
-    <locale android:name="@string/settings_gujarati_tag"/>
-    <locale android:name="@string/settings_marathi_tag"/>
-    <locale android:name="@string/settings_odia_tag"/>
 </locale-config>

@@ -49,16 +49,6 @@ class SettingsMainViewDataInteractor @Inject constructor(
             processSameItemSelected = false,
         )
 
-        val languageViewData = loadLanguageViewData()
-        result += SettingsSpinnerViewData(
-            block = SettingsBlock.Language,
-            title = resourceRepo.getString(R.string.settings_language),
-            value = languageViewData.currentLanguageName,
-            items = languageViewData.items,
-            selectedPosition = -1,
-            processSameItemSelected = true,
-        ).let(::SettingsSpinnerNotCheckableViewData)
-
         result += SettingsTextViewData(
             block = SettingsBlock.Categories,
             title = resourceRepo.getString(R.string.settings_edit_categories),
