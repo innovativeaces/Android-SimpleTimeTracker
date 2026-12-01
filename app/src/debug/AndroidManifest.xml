@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug and UI-test builds only: the test process keeps every screen of a whole shard alive, so it needs more heap. -->
+    <application android:largeHeap="true" />
+
+</manifest>
