@@ -25,3 +25,7 @@
 -keep class androidx.concurrent.futures.CallbackToFutureAdapter { *; }
 -keep class androidx.concurrent.futures.ResolvableFuture { *; }
 -keep class com.google.common.util.concurrent.ListenableFuture { *; }
+
+# Debug builds only (the UI tests run on them): the tests switch the Sutra-first launch off through this
+# setter, which nothing in the app itself calls, so R8 would otherwise remove it.
+-keep class com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs { *; }
