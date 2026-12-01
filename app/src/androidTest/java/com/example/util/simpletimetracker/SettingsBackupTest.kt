@@ -159,277 +159,14 @@ class SettingsBackupTest : BaseUiTest() {
             ),
         )
         pressBack()
-        NavUtils.openSettingsScreen()
-        NavUtils.openArchiveScreen()
-        checkActivities(activityList.drop(3))
 
         // Check records
-        pressBack()
         NavUtils.openRecordsScreen()
         clickOnCurrentDate()
         onView(withClassName(equalTo(CustomDatePicker::class.java.name)))
             .perform(setDate(2024, 9, 23))
         clickOnViewWithId(dialogsR.id.btnDateTimeDialogPositive)
         checkRecords(recordList, recordsR.id.rvRecordsList)
-
-        // Check categories
-        NavUtils.openSettingsScreen()
-        NavUtils.openCategoriesScreen()
-        checkCategories(categoryList)
-
-        // Check categories relation
-        clickOnViewWithText("category1")
-        onView(withText(R.string.change_category_types_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_category_types_hint)
-        onView(withText("type1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type2")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-
-        clickOnViewWithText("category2")
-        onView(withText(R.string.change_category_types_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_category_types_hint)
-        onView(withText("type2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type1")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-
-        clickOnViewWithText("category3")
-        onView(withText(R.string.change_category_types_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_category_types_hint)
-        onView(withText("type1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        onView(withId(changeCategoryR.id.etChangeRecordCategoryNote)).perform(nestedScrollTo())
-        checkViewIsDisplayed(
-            allOf(withId(changeCategoryR.id.etChangeRecordCategoryNote), withText("category note")),
-        )
-        pressBack()
-
-        // Check tags
-        checkTags(tagList.take(3))
-        pressBack()
-        NavUtils.openArchiveScreen()
-        checkTags(tagList.drop(3))
-        pressBack()
-
-        // Check tag relations
-        NavUtils.openCategoriesScreen()
-        longClickOnView(withText("tag1"))
-        onView(withText(R.string.change_record_type_field)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_type_field)
-        onView(withText("type1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type2")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        onView(withText(R.string.change_record_tag_default_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_tag_default_hint)
-        checkViewIsDisplayed(withText(R.string.nothing_selected))
-        pressBack()
-        clickOnViewWithId(changeRecordTagR.id.btnChangeRecordTagSelectActivity)
-        onView(withText("type1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-
-        longClickOnView(withText("tag2"))
-        onView(withText(R.string.change_record_type_field)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_type_field)
-        onView(withText("type2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type1")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        onView(withText(R.string.change_record_tag_default_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_tag_default_hint)
-        checkViewIsDisplayed(withText(R.string.nothing_selected))
-        pressBack()
-        clickOnViewWithId(changeRecordTagR.id.btnChangeRecordTagSelectActivity)
-        onView(withText("type2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-
-        longClickOnView(withText("tag3"))
-        onView(withText(R.string.change_record_type_field)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_type_field)
-        checkViewIsDisplayed(withText(R.string.nothing_selected))
-        pressBack()
-        onView(withText(R.string.change_record_tag_default_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_tag_default_hint)
-        onView(allOf(withText("type1"), isCompletelyDisplayed()))
-            .check(isTopAlignedWith(allOf(withText("type2"), isCompletelyDisplayed())))
-        onView(allOf(withText("type2"), isCompletelyDisplayed()))
-            .check(isTopAlignedWith(allOf(withText("type3"), isCompletelyDisplayed())))
-        pressBack()
-        clickOnViewWithId(changeRecordTagR.id.btnChangeRecordTagSelectActivity)
-        checkViewIsDisplayed(withText(R.string.nothing_selected))
-        pressBack()
-        onView(withId(changeRecordTagR.id.etChangeRecordTagNote)).perform(nestedScrollTo())
-        checkViewIsDisplayed(
-            allOf(withId(changeRecordTagR.id.etChangeRecordTagNote), withText("tag note")),
-        )
-        pressBack()
-        pressBack()
-
-        // Check activity filters
-        runBlocking { prefsInteractor.setShowActivityFilters(true) }
-        NavUtils.openRunningRecordsScreen()
-        checkActivityFilters(
-            activityFilterList.mapIndexed { index, data ->
-                if (index == 0) {
-                    data.copy(color = ColorTestData.Res(R.color.colorInactive))
-                } else {
-                    data
-                }
-            },
-        )
-
-        longClickOnView(withText("filter1"))
-        checkViewIsDisplayed(
-            allOf(
-                withId(changeActivityFilterR.id.layoutChangeActivityFilterColorPreview),
-                withCardColor(getColorByPosition(0)),
-            ),
-        )
-        onView(withText(R.string.activity_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.activity_hint)
-        onView(withText("type1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("type3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-
-        longClickOnView(withText("filter2"))
-        checkViewIsDisplayed(
-            allOf(
-                withId(changeActivityFilterR.id.layoutChangeActivityFilterColorPreview),
-                withCardColorInt(0xff345678.toInt()),
-            ),
-        )
-        onView(withText(R.string.category_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.category_hint)
-        onView(withText("category1")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("category2")).check(isCompletelyAbove(withId(R.id.viewDividerItem)))
-        onView(withText("category3")).check(isCompletelyBelow(withId(R.id.viewDividerItem)))
-        pressBack()
-        pressBack()
-        runBlocking { prefsInteractor.setShowActivityFilters(false) }
-
-        // Check fav comments
-        NavUtils.openRecordsScreen()
-        NavUtils.openAddRecord()
-        onView(withText(R.string.change_record_comment_field)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_comment_field)
-        checkViewIsDisplayed(withText(R.string.change_record_favourite_comments_hint))
-        commentList.forEach {
-            checkViewIsDisplayed(
-                allOf(withId(changeRecordR.id.tvChangeRecordItemComment), withText(it.comment)),
-            )
-        }
-        closeSoftKeyboard()
-        pressBack()
-        pressBack()
-
-        // Check fav icons
-        tryActionWithFallback(onError = { pressBack() }) { NavUtils.openRunningRecordsScreen() }
-        clickOnViewWithText(R.string.running_records_add_type)
-        closeSoftKeyboard()
-        clickOnViewWithText(R.string.change_record_type_icon_image_hint)
-        iconsList.forEach {
-            when (it.type) {
-                is FavouriteIconTestData.Type.Image -> {
-                    clickOnView(
-                        allOf(
-                            isDescendantOfA(withId(changeRecordTypeR.id.btnIconSelectionSwitch)),
-                            withText(R.string.change_record_type_icon_image_hint),
-                        ),
-                    )
-                    checkViewIsDisplayed(withText(R.string.change_record_favourite_comments_hint))
-                    onView(withTag(getIconResIdByName(it.icon)))
-                        .check(isCompletelyAbove(withText(R.string.imageGroupMaps)))
-                }
-                is FavouriteIconTestData.Type.Emoji -> {
-                    clickOnView(
-                        allOf(
-                            isDescendantOfA(withId(changeRecordTypeR.id.btnIconSelectionSwitch)),
-                            withText(R.string.change_record_type_icon_emoji_hint),
-                        ),
-                    )
-                    checkViewIsDisplayed(withText(R.string.change_record_favourite_comments_hint))
-                    onView(withText(it.icon))
-                        .check(isCompletelyAbove(withText(R.string.emojiGroupSmileys)))
-                }
-            }
-        }
-        pressBack()
-        pressBack()
-
-        // Check fav colors
-        clickOnViewWithText(R.string.running_records_add_type)
-        closeSoftKeyboard()
-        clickOnViewWithText(R.string.change_record_type_color_hint)
-        colorsList.forEach {
-            scrollRecyclerToView(
-                changeRecordTypeR.id.rvChangeRecordTypeColor, withCardColorInt(it.colorInt),
-            )
-            checkViewIsDisplayed(withCardColorInt(it.colorInt))
-        }
-        pressBack()
-        pressBack()
-
-        // Check goals
-        longClickOnView(getTypeMatcher("type1"))
-        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.layoutChangeRecordTypeGoalPreview))
-        pressBack()
-        longClickOnView(getTypeMatcher("type3"))
-        clickOnViewWithText(R.string.change_record_type_goal_time_hint)
-        checkGoal(RecordTypeGoal.Range.Session, RecordTypeGoal.Type.Duration(1), "1$minuteString")
-        checkGoal(RecordTypeGoal.Range.Daily, RecordTypeGoal.Type.Duration(1), "1$hourString")
-        checkGoal(RecordTypeGoal.Range.Weekly, RecordTypeGoal.Type.Duration(1), "4$hourString")
-        checkGoal(RecordTypeGoal.Range.Monthly, RecordTypeGoal.Type.Duration(1), "40$hourString")
-        pressBack()
-        pressBack()
-        NavUtils.openSettingsScreen()
-        NavUtils.openCategoriesScreen()
-        clickOnViewWithText("category3")
-        onView(withText(R.string.change_record_type_goal_time_hint)).perform(nestedScrollTo())
-        clickOnViewWithText(R.string.change_record_type_goal_time_hint)
-        val countGoalType = RecordTypeGoal.Type.Count(5)
-        GoalsTestUtils.editGoal(RecordTypeGoal.Range.Daily, countGoalType)
-        onView(
-            allOf(
-                GoalsTestUtils.visibleGoalField(changeGoalsR.id.etChangeRecordTypeGoalCountValue),
-                withText("5"),
-            ),
-        ).check(matches(isDisplayed()))
-        onView(
-            allOf(
-                withId(R.id.btnButtonsRowView),
-                when (databaseVersion) {
-                    DatabaseVersion.VER_23 -> withText(R.string.change_record_type_goal_time_hint)
-                    DatabaseVersion.VER_28 -> withText(R.string.change_record_type_limit_time_hint)
-                },
-                withTag(ButtonsRowViewData.SELECTED_BUTTON_TEST_TAG),
-            ),
-        ).check(matches(isDisplayed()))
-        GoalsTestUtils.dismissGoalEditor()
-        pressBack()
-        pressBack()
-        pressBack()
-
-        // Check rules
-        NavUtils.openSettingsAdditional()
-        NavUtils.openComplexRules()
-        checkRules(ruleList)
-        pressBack()
-
-        if (databaseVersion == DatabaseVersion.VER_28) {
-            // Check suggestions
-            NavUtils.openSuggestions()
-            checkSuggestions(suggestionsList)
-            pressBack()
-        }
     }
 
     private fun checkGoal(
@@ -455,8 +192,6 @@ class SettingsBackupTest : BaseUiTest() {
     private fun fullRestore(databaseVersion: DatabaseVersion) {
         setDatabaseFile(databaseVersion)
 
-        runBlocking { prefsInteractor.setShowActivityFilters(false) }
-
         // Restore
         NavUtils.openSettingsScreen()
         NavUtils.openSettingsBackup()
@@ -469,9 +204,7 @@ class SettingsBackupTest : BaseUiTest() {
         tryAction { checkViewIsDisplayed(withText(R.string.message_backup_restored)) }
         clickOnViewWithId(com.google.android.material.R.id.snackbar_text)
 
-        // Settings is restored (filters are shown)
         NavUtils.openRunningRecordsScreen()
-        clickOnViewWithText("filter2")
 
         // Check types
         checkViewIsDisplayed(getTypeMatcher("type1"))

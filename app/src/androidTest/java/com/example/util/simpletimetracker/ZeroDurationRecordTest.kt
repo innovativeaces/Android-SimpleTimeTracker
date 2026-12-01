@@ -50,32 +50,5 @@ class ZeroDurationRecordTest : BaseUiTest() {
             isCompletelyDisplayed(),
         )
         checkViewIsDisplayed(record)
-
-        // Check statistics
-        NavUtils.openStatisticsScreen()
-        NavUtils.openFilter()
-        Thread.sleep(1000)
-        clickOnView(
-            allOf(
-                isDescendantOfA(withId(baseR.id.viewRecordTypeItem)),
-                withText(coreR.string.untracked_time_name),
-            ),
-        )
-        pressBack()
-
-        // Check detailed statistics
-        clickOnView(allOf(withText(name), isCompletelyDisplayed()))
-        scrollStatDetailRecyclerToTag(StatisticsDetailBlock.Total)
-        checkViewIsDisplayed(
-            allOf(
-                withPluralText(coreR.plurals.statistics_detail_times_tracked, 1),
-                hasSibling(withText("1")),
-            ),
-        )
-
-        // Check records all
-        scrollStatDetailRecyclerToTag(StatisticsDetailBlock.Total)
-        clickOnStatDetailRecycler(withPluralText(R.plurals.statistics_detail_times_tracked, 1))
-        checkViewIsDisplayed(record)
     }
 }

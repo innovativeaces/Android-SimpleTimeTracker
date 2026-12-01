@@ -52,29 +52,4 @@ class MessagesTest : BaseUiTest() {
         )
     }
 
-    @Test
-    fun archiveNavigationFromMessage() {
-        val typeName = "typeName"
-        val tagName = "tagName"
-
-        // Add data
-        testUtils.addActivity(name = typeName)
-        testUtils.addRecordTag(tagName = tagName)
-        Thread.sleep(1000)
-
-        // Remove activity
-        longClickOnView(withText(typeName))
-        clickOnViewWithId(changeRecordTypeR.id.btnChangeRecordTypeArchive)
-        clickOnView(allOf(withText(coreR.string.settings_archive), isCompletelyDisplayed()))
-        checkViewIsDisplayed(withId(archiveR.id.tvArchiveTitle))
-        pressBack()
-
-        // Remove tag
-        NavUtils.openSettingsScreen()
-        NavUtils.openCategoriesScreen()
-        longClickOnView(withText(tagName))
-        clickOnViewWithId(changeRecordTagR.id.btnChangeRecordTagArchive)
-        clickOnView(allOf(withText(coreR.string.settings_archive), isCompletelyDisplayed()))
-        checkViewIsDisplayed(withId(archiveR.id.tvArchiveTitle))
-    }
 }

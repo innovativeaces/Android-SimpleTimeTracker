@@ -57,6 +57,13 @@ class SettingsBackupViewDataInteractor @Inject constructor(
                 title = resourceRepo.getString(R.string.settings_restore_backup),
                 subtitle = resourceRepo.getString(R.string.settings_restore_description),
                 subtitleColor = SettingsTextColor.Attention,
+            )
+
+            // Partial restore lives here, so this entry stays.
+            result += SettingsTextViewData(
+                block = SettingsBlock.BackupCustomized,
+                title = resourceRepo.getString(R.string.settings_backup_options),
+                subtitle = "",
                 dividerIsVisible = false,
             )
             // Sutra cut-down: automatic backup and backup options are removed.

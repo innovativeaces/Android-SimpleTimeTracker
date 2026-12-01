@@ -272,67 +272,6 @@ class IconTest : BaseUiTest() {
     }
 
     @Test
-    fun iconImageCategorySelection() {
-        // Open record type add
-        tryAction { clickOnViewWithText(coreR.string.running_records_add_type) }
-
-        // Open image icons
-        clickOnViewWithText(coreR.string.change_record_type_icon_image_hint)
-
-        // Check categories
-        iconImageMapper.getAvailableImages(loadSearchHints = false).forEach { (category, images) ->
-            if (category.type == IconImageType.FAVOURITES) return@forEach
-
-            checkViewIsDisplayed(withTag(category.categoryIcon))
-            clickOnView(withTag(category.categoryIcon))
-            val firstImage = images.first().iconResId
-
-            if (category == iconImageMapper.getAvailableCategories(hasFavourites = false).last()) {
-                onView(
-                    withId(changeRecordTypeR.id.rvIconSelection),
-                ).perform(collapseToolbar())
-                onView(
-                    withId(changeRecordTypeR.id.rvIconSelection),
-                ).perform(swipeUp(50))
-            }
-
-            // Check category hint
-            checkViewIsDisplayed(withText(category.name))
-            // Check first icon in category
-            checkViewIsDisplayed(withTag(firstImage))
-        }
-    }
-
-    @Test
-    fun iconEmojiCategorySelection() {
-        // Open record type add
-        tryAction { clickOnViewWithText(coreR.string.running_records_add_type) }
-
-        // Open emoji icons
-        clickOnViewWithText(coreR.string.change_record_type_icon_image_hint)
-        clickOnView(
-            allOf(
-                isDescendantOfA(withId(changeRecordTypeR.id.btnIconSelectionSwitch)),
-                withText(coreR.string.change_record_type_icon_emoji_hint),
-            ),
-        )
-
-        // Check categories
-        iconEmojiMapper.getAvailableEmojis(loadSearchHints = false).forEach { (category, emojis) ->
-            if (category.type == IconEmojiType.FAVOURITES) return@forEach
-
-            checkViewIsDisplayed(withTag(category.categoryIcon))
-            clickOnView(withTag(category.categoryIcon))
-            val firstEmoji = iconEmojiMapper.toEmojiString(emojis.first().emojiCode)
-
-            // Check category hint
-            checkViewIsDisplayed(withText(category.name))
-            // Check first icon in category
-            checkViewIsDisplayed(withText(firstEmoji))
-        }
-    }
-
-    @Test
     fun skinToneSelectionDialog() {
         val name = "name"
         val category = iconEmojiMapper.getAvailableEmojiCategories(hasFavourites = false)

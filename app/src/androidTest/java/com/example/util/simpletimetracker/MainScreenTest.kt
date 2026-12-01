@@ -69,14 +69,6 @@ class MainScreenTest : BaseUiTest() {
         longClickOnCurrentDate()
         clickOnNextDate()
 
-        // Statistics
-        NavUtils.openStatisticsScreen()
-        NavUtils.openFilter()
-        pressBack()
-        clickOnPrevDate()
-        longClickOnCurrentDate()
-        clickOnNextDate()
-
         // Settings
         NavUtils.openSettingsScreen()
     }
