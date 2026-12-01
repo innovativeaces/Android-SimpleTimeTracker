@@ -91,6 +91,7 @@ class MainFragment : BaseFragment<Binding>() {
     private fun setupSutraSlot() = with(binding) {
         mainSutraIcon.setImageResource(sutraLauncher.iconRes())
         mainSutraIcon.colorFilter = unselectedColorFilter
+        mainSutraLabel.setTextColor(requireContext().getThemedAttr(R.attr.appTabUnselectedColor))
         // Slot is one column of the same width as a tab.
         (mainTabs.layoutParams as LinearLayout.LayoutParams).weight = mainTabsProvider.tabsList.size.toFloat()
         mainSutraSlot.setOnClickListener { activity?.let(sutraLauncher::open) }
@@ -115,6 +116,7 @@ class MainFragment : BaseFragment<Binding>() {
         TabLayoutMediator(mainTabs, mainPager) { tab, position ->
             position.let(mainTabsProvider::mapPositionToIcon)
                 .let(tab::setIcon)
+            tab.text = mainTabsProvider.mapPositionToLabel(position)
             position.let(mainTabsProvider::mapPositionToDescription)
                 ?.let { tab.contentDescription = it }
             tab.icon?.colorFilter = if (position == mainPagePosition) {
@@ -124,6 +126,10 @@ class MainFragment : BaseFragment<Binding>() {
             }
         }.attach()
 
+        mainTabs.setTabTextColors(
+            requireContext().getThemedAttr(R.attr.appTabUnselectedColor),
+            requireContext().getThemedAttr(R.attr.appTabSelectedColor),
+        )
         mainTabs.addOnTabSelectedListener(
             object : TabLayout.OnTabSelectedListener {
                 override fun onTabReselected(tab: TabLayout.Tab?) {
@@ -171,13 +177,13 @@ class MainFragment : BaseFragment<Binding>() {
         mainTabsDivider.isVisible = isAtTheBottom
 
         (0..<mainTabs.tabCount).forEach { index ->
-            val paddingVertical = if (isAtTheBottom) 16.dpToPx() else 0
+            val paddingVertical = if (isAtTheBottom) TAB_PADDING_VERTICAL.dpToPx() else 0
             mainTabs.getTabAt(index)?.view
                 ?.updatePadding(top = paddingVertical, bottom = paddingVertical)
         }
         mainSutraSlot.updatePadding(
-            top = if (isAtTheBottom) 16.dpToPx() else 0,
-            bottom = if (isAtTheBottom) 16.dpToPx() else 0,
+            top = if (isAtTheBottom) TAB_PADDING_VERTICAL.dpToPx() else 0,
+            bottom = if (isAtTheBottom) TAB_PADDING_VERTICAL.dpToPx() else 0,
         )
 
         updateInsetConfiguration(isAtTheBottom)
@@ -213,5 +219,9 @@ class MainFragment : BaseFragment<Binding>() {
             InsetConfiguration.DoNotApply
         }
         initInsets()
+    }
+
+    companion object {
+        private const val TAB_PADDING_VERTICAL = 8
     }
 }

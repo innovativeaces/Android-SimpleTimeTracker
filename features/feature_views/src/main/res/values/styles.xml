@@ -253,12 +253,14 @@
     </style>
 
     <style name="RecordTypeText">
+        <!-- One fixed size for every tile label (no per-tile autosize): max 2 lines, hyphenate, then ellipsize. -->
         <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
         <item name="android:textColor">?appIconColor</item>
         <item name="android:textStyle">bold</item>
-        <item name="autoSizeMaxTextSize">14sp</item>
-        <item name="autoSizeMinTextSize">4sp</item>
-        <item name="autoSizeTextType">uniform</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:hyphenationFrequency">full</item>
+        <item name="android:breakStrategy">balanced</item>
     </style>
 
     <style name="RecordTypeItem">

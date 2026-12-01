@@ -14,22 +14,33 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <!-- Sutra dashboard slot. Takes its own layout space so it can never cover a tab. -->
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/mainSutraSlot"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:contentDescription="@string/main_tab_dashboard"
-            android:minHeight="48dp">
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/mainSutraIcon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_gravity="center"
                 android:importantForAccessibility="no" />
-        </FrameLayout>
+
+            <TextView
+                android:id="@+id/mainSutraLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/main_tab_dashboard"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/mainTabs"
@@ -38,6 +49,11 @@
             android:layout_weight="4"
             app:tabGravity="fill"
             app:tabIndicatorColor="?appTabSelectedColor"
+            app:tabIndicatorHeight="3dp"
+            app:tabMinWidth="0dp"
+            app:tabPaddingEnd="0dp"
+            app:tabPaddingStart="0dp"
+            app:tabTextAppearance="@style/SutraMainTabText"
             app:tabMode="fixed"
             app:tabRippleColor="@color/tab_ripple" />
     </LinearLayout>

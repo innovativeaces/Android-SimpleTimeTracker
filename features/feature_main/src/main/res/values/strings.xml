@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="main_tab_dashboard">Dashboard</string>
+    <string name="main_tab_timers">Timers</string>
+    <string name="main_tab_records">Records</string>
+    <string name="main_tab_stats">Stats</string>
+    <string name="main_tab_settings">Settings</string>
 </resources>

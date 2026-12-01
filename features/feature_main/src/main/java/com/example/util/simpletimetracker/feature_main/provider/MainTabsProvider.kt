@@ -43,6 +43,17 @@ class MainTabsProvider @Inject constructor(
             .let(::mapToDescription)
     }
 
+    fun mapPositionToLabel(position: Int): String? {
+        return when (mapPositionToTab(position)) {
+            NavigationTab.RunningRecords -> R.string.main_tab_timers
+            NavigationTab.Records -> R.string.main_tab_records
+            NavigationTab.Statistics -> R.string.main_tab_stats
+            NavigationTab.Settings -> R.string.main_tab_settings
+            NavigationTab.Goals -> R.string.change_record_type_goal_time_hint
+            null -> return null
+        }.let(resourceRepo::getString)
+    }
+
     fun mapNavigationToPosition(value: String): Int? {
         return mapNavigationToTab(value)?.let(::mapTabToPosition)
     }
