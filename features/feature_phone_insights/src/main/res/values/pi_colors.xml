@@ -11,6 +11,10 @@
     <color name="pi_secondary_container_dark">#3F4759</color>
     <color name="pi_tertiary_light">#6B5778</color>
     <color name="pi_tertiary_dark">#D8BDE6</color>
+    <color name="pi_tertiary_container_light">#F2DAFF</color>
+    <color name="pi_tertiary_container_dark">#52405F</color>
+    <color name="pi_on_tertiary_container_light">#25132F</color>
+    <color name="pi_on_tertiary_container_dark">#F2DAFF</color>
     <color name="pi_on_primary_dark">#0B2A66</color>
     <color name="pi_on_primary_light">#FFFFFF</color>
     <!-- Surfaces: lavender-tinted page and tonal cards (light), near-black pair (dark). -->

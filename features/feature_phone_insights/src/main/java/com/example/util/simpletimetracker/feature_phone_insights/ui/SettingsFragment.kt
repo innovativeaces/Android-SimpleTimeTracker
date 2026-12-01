@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
+import com.example.util.simpletimetracker.feature_phone_insights.habit.RecapWorker
 import com.example.util.simpletimetracker.feature_phone_insights.habit.ReminderWorker
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.example.util.simpletimetracker.feature_phone_insights.motion.ActivityRecognitionRegistrar
@@ -89,6 +90,11 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
             }
         })
         card.addView(ui.muted("One reminder a day. It stays silent once today's report has been shared."))
+        card.addView(toggle("Daily recap", data.recapEnabled) { on ->
+            data.recapEnabled = on
+            syncReminder()
+        })
+        card.addView(ui.muted("A short summary of your day, shown on this phone only: " + recapTimeText(data) + "."))
         card.addView(ui.textButton("Reminder time: " + reminderTimeText(data)) {
             android.app.TimePickerDialog(ctx, { _, hour, minute ->
                 data.reminderHour = hour
@@ -102,6 +108,14 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
     private fun reminderTimeText(data: InsightsPrefs): String {
         val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
         val at = java.time.LocalDate.now(zone).atTime(data.reminderHour, data.reminderMinute).atZone(zone).toInstant().toEpochMilli()
+        return com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.timeShort(at)
+    }
+
+    private fun recapTimeText(data: InsightsPrefs): String {
+        val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
+        val (hour, minute) = com.example.util.simpletimetracker.feature_phone_insights.domain.RecapText
+            .recapTime(data.reminderEnabled, data.reminderHour, data.reminderMinute)
+        val at = java.time.LocalDate.now(zone).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
         return com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.timeShort(at)
     }
 
@@ -121,6 +135,7 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         val ctx = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { ReminderWorker.sync(ctx, restart = true) }
+            runCatching { RecapWorker.sync(ctx, restart = true) }
         }
     }
 

@@ -1,0 +1,11 @@
+<resources>
+    <!-- All widget colours live here and in values-night; they point at the Sutra palette (pi_colors.xml), so a theme swap flows through. -->
+    <color name="pi_widget_surface">@color/pi_card_light</color>
+    <color name="pi_widget_hero">@color/pi_primary_container_light</color>
+    <color name="pi_widget_on_hero">@color/pi_on_primary_container_light</color>
+    <color name="pi_widget_chip">@color/pi_secondary_container_light</color>
+    <color name="pi_widget_timer">@color/pi_tertiary_container_light</color>
+    <color name="pi_widget_on_timer">@color/pi_on_tertiary_container_light</color>
+    <color name="pi_widget_text">#1A1C24</color>
+    <color name="pi_widget_muted">#4A4E5C</color>
+</resources>
