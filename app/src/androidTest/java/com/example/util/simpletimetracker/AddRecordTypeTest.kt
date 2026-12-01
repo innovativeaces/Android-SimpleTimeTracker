@@ -48,17 +48,9 @@ class AddRecordTypeTest : BaseUiTest() {
     @Test
     fun addRecordType() {
         val name = "Test"
-        val categoryName1 = "category1"
-        val categoryName2 = "category2"
         val note = "note"
         val lastColorPosition = ColorMapper.getAvailableColors().size - 1
 
-        NavUtils.openSettingsScreen()
-        NavUtils.openCategoriesScreen()
-        NavUtils.addCategory(categoryName1)
-        NavUtils.addCategory(categoryName2)
-
-        pressBack()
         NavUtils.openRunningRecordsScreen()
         clickOnViewWithText(coreR.string.running_records_add_type)
 
@@ -113,50 +105,8 @@ class AddRecordTypeTest : BaseUiTest() {
         clickOnRecyclerItem(changeRecordTypeR.id.rvIconSelection, withTag(lastIcon))
         checkPreviewUpdated(hasDescendant(withTag(lastIcon)))
 
-        // Open category chooser
+        // Close icon chooser (categories and goals are hidden in this app)
         clickOnViewWithId(changeRecordTypeR.id.fieldChangeRecordTypeIcon)
-        clickOnViewWithText(coreR.string.category_hint)
-        checkViewIsNotDisplayed(withId(changeRecordTypeR.id.rvIconSelection))
-        checkViewIsDisplayed(withId(changeRecordTypeR.id.rvChangeRecordTypeCategories))
-        checkViewIsDisplayed(withText(categoryName1))
-        checkViewIsDisplayed(withText(categoryName2))
-        checkViewDoesNotExist(withText(coreR.string.something_selected))
-        onView(withText(categoryName1)).check(isCompletelyBelow(withText(coreR.string.something_available)))
-        onView(withText(categoryName2)).check(isCompletelyBelow(withText(coreR.string.something_available)))
-        onView(withText(categoryName2)).check(isTopAlignedWith(withText(categoryName1)))
-
-        // Selecting category
-        clickOnRecyclerItem(changeRecordTypeR.id.rvChangeRecordTypeCategories, withText(categoryName1))
-        checkViewIsDisplayed(withText(coreR.string.something_selected))
-        onView(withText(categoryName1)).check(isCompletelyBelow(withText(coreR.string.something_selected)))
-        onView(withText(categoryName2)).check(isCompletelyBelow(withText(categoryName1)))
-
-        clickOnRecyclerItem(changeRecordTypeR.id.rvChangeRecordTypeCategories, withText(categoryName2))
-        checkViewIsDisplayed(withText(coreR.string.something_selected))
-        onView(withText(categoryName2)).check(isTopAlignedWith(withText(categoryName1)))
-
-        clickOnRecyclerItem(changeRecordTypeR.id.rvChangeRecordTypeCategories, withText(categoryName1))
-        clickOnRecyclerItem(changeRecordTypeR.id.rvChangeRecordTypeCategories, withText(categoryName2))
-        checkViewDoesNotExist(withText(coreR.string.something_selected))
-        onView(withText(categoryName1)).check(isCompletelyBelow(withText(coreR.string.something_available)))
-        onView(withText(categoryName2)).check(isCompletelyBelow(withText(coreR.string.something_available)))
-        onView(withText(categoryName2)).check(isTopAlignedWith(withText(categoryName1)))
-
-        clickOnRecyclerItem(changeRecordTypeR.id.rvChangeRecordTypeCategories, withText(categoryName1))
-        clickOnViewWithText(coreR.string.category_hint)
-
-        // Selecting goal time
-        openGoals()
-        GoalsTestUtils.addGoal(RecordTypeGoal.Range.Session)
-        clickOnView(GoalsTestUtils.visibleGoalField(changeGoalsR.id.fieldChangeRecordTypeGoalDuration))
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard1)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithText(coreR.string.duration_dialog_save)
-        checkViewIsDisplayed(withText("10$minuteString"))
-        GoalsTestUtils.saveGoal()
-        openGoals()
 
         // Adding note
         onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo())
@@ -170,13 +120,8 @@ class AddRecordTypeTest : BaseUiTest() {
         checkViewIsDisplayed(withCardColor(lastColor))
         checkViewIsDisplayed(withTag(lastIcon))
 
-        // Check categories saved
+        // Check note saved
         longClickOnView(withText(name))
-        clickOnViewWithText(coreR.string.category_hint)
-        checkViewIsDisplayed(withText(coreR.string.something_selected))
-        onView(withText(categoryName1)).check(isCompletelyBelow(withText(coreR.string.something_selected)))
-        onView(withText(categoryName2)).check(isCompletelyBelow(withText(categoryName1)))
-        clickOnViewWithText(coreR.string.category_hint)
         onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo())
         checkViewIsDisplayed(allOf(withId(changeRecordTypeR.id.etChangeRecordTypeNote), withText(note)))
     }

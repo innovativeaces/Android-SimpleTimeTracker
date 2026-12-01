@@ -162,18 +162,6 @@ class ChangeRecordTypeTest : BaseUiTest() {
         clickOnRecyclerItem(changeRecordTypeR.id.rvIconSelection, withTag(lastIcon))
         clickOnViewWithId(changeRecordTypeR.id.fieldChangeRecordTypeIcon)
 
-        openGoals()
-        GoalsTestUtils.addGoal(RecordTypeGoal.Range.Session)
-        clickOnView(GoalsTestUtils.visibleGoalField(changeGoalsR.id.fieldChangeRecordTypeGoalDuration))
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard1)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
-        clickOnViewWithText(coreR.string.duration_dialog_save)
-        tryAction { checkViewIsDisplayed(withText("10$minuteString")) }
-        GoalsTestUtils.saveGoal()
-        openGoals()
-
         clickOnViewWithText(coreR.string.change_record_type_save)
 
         // Record running record updated
@@ -188,7 +176,6 @@ class ChangeRecordTypeTest : BaseUiTest() {
         checkViewIsDisplayed(
             allOf(isDescendantOfA(withId(changeRecordTypeR.id.viewRunningRecordItem)), withTag(lastIcon)),
         )
-        checkViewIsDisplayed(withSubstring(getString(coreR.string.change_record_type_session_goal_time).lowercase()))
     }
 
     private fun checkPreviewUpdated(matcher: Matcher<View>) =
