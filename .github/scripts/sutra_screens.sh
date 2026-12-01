@@ -27,23 +27,51 @@ for mode in light dark; do
 done
 adb shell wm size 1080x2400; adb shell wm density 420; adb shell cmd uimode night no
 
-# Sutra flow: pretend the phone applies "restricted settings" so the unlock interstitial is exercised.
+# Sutra flow 1: pretend the phone applies "restricted settings" so the usage-access unlock guide is exercised.
 adb shell pm clear $PKG >/dev/null
 adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS ignore || echo "appops op not available on this image"
 launch
-$TAP "Dashboard" exact || $TAP "Dashboard"
 shot "sutra-1-consent"
 $TAP "I understand and agree"
 $TAP "Start" exact
-shot "sutra-2-first-permission-page-restricted-interstitial"
+shot "sutra-2-usage-access-step-2-of-4"
 $TAP "Allow usage access"; shot "sutra-2a-system-usage-access-page"
 adb shell input keyevent KEYCODE_BACK; sleep 3
-shot "sutra-2b-after-return-restricted-guide"
+shot "sutra-2b-after-return-unlock-guide"
 $TAP "Not now"
-shot "sutra-3-dashboard"
-$TAP "Settings" exact
-shot "sutra-4-sutra-settings"
-$TAP "Count notifications per app" exact
-shot "sutra-5-notification-disclosure-or-interstitial"
+shot "sutra-3-today-setup-needed"
+
+# Sutra flow 2 (light and dark): guided setup with usage access already granted, then every main screen with real data.
+for mode in light dark; do
+  adb shell cmd uimode night $([ $mode = dark ] && echo yes || echo no)
+  adb shell pm clear $PKG >/dev/null
+  adb shell appops set $PKG GET_USAGE_STATS allow
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+  # Some real app use for the timeline.
+  adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1; sleep 4
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+  shot "setup-$mode-1-welcome"
+  $TAP "Next" exact; shot "setup-$mode-2-welcome-2"
+  $TAP "Skip" exact || $TAP "go" ; sleep 2
+  shot "setup-$mode-3-consent-step-1-of-4"
+  $TAP "I understand and agree"; $TAP "Start" exact
+  shot "setup-$mode-4-battery-step-3-of-4"
+  $TAP "Not now"
+  shot "setup-$mode-5-ready-step-4-of-4"
+  $TAP "Go to Today"
+  shot "main-$mode-1-today"
+  $TAP "Preview and share report"
+  sleep 3; shot "main-$mode-2-report-preview"
+  adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-3-preview-pages"
+  adb shell input swipe 540 1700 540 300 400; adb shell input swipe 540 1700 540 300 400; sleep 1; shot "main-$mode-4-preview-hide-choices"
+  $TAP "Share on WhatsApp"; sleep 3; shot "main-$mode-5-share-step"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  $TAP "Report" exact; shot "main-$mode-6-report-tab"
+  $TAP "Settings" exact; shot "main-$mode-7-settings"
+  $TAP "Timers" exact; shot "main-$mode-8-timers"
+done
+adb shell cmd uimode night no
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat-errors.txt" || true
 ls -l "$OUT"

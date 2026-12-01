@@ -57,7 +57,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         }
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         supportFragmentManager.addOnBackStackChangedListener { updateBackIcon() }
-        navBar = SutraNavBar(this, onDashboard = ::goDashboard, onTimers = ::openTimers, onSettings = ::goSettings)
+        navBar = SutraNavBar(this, onToday = ::goToday, onTimers = ::openTimers, onReport = ::goReport, onSettings = ::goSettings)
         (root as android.view.ViewGroup).addView(navBar.view)
         supportFragmentManager.registerFragmentLifecycleCallbacks(
             object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
@@ -88,7 +88,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         val prefs = InsightsPrefs.get(this)
         val first: Fragment = when {
             !prefs.onboardingDone -> OnboardingFragment()
-            prefs.hasConsent -> HomeFragment()
+            prefs.hasConsent -> TodayFragment()
             else -> ConsentFragment()
         }
         supportFragmentManager.beginTransaction()
@@ -157,23 +157,27 @@ class PhoneInsightsActivity : AppCompatActivity() {
         updateBackIcon()
     }
 
-    /** The bottom bar only shows on the two top-level screens. */
+    /** The bottom bar only shows on the four top-level tabs (Timers is a different screen). */
     private fun updateNavBar(current: Fragment) {
         when (current) {
-            is HomeFragment -> navBar.show(SutraNavBar.DASHBOARD)
+            is TodayFragment -> navBar.show(SutraNavBar.TODAY)
+            is ReportTabFragment -> navBar.show(SutraNavBar.REPORT)
             is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
-            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
+            is ScreenFragment<*>, is ReadyFragment, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
             else -> Unit
         }
     }
 
-    private fun goDashboard() {
-        supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is HomeFragment) showRoot()
+    private fun goToday() {
+        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is TodayFragment) showRoot()
+    }
+
+    private fun goReport() {
+        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is ReportTabFragment) replaceRoot(ReportTabFragment())
     }
 
     private fun goSettings() {
-        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is SettingsFragment) open(SettingsFragment())
+        if (supportFragmentManager.findFragmentById(R.id.piContainer) !is SettingsFragment) replaceRoot(SettingsFragment())
     }
 
     private fun updateBackIcon() {

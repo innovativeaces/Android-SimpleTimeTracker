@@ -5,11 +5,12 @@ import android.view.View
 import android.widget.LinearLayout
 import com.example.util.simpletimetracker.feature_phone_insights.R
 
-/** Slim bottom bar: Dashboard, Timers, Settings. Makes the dashboard and the timers one obvious tap apart. */
+/** Bottom bar: Today, Timers, Report, Settings. Four equal tabs, one line of label each. */
 class SutraNavBar(
     private val activity: PhoneInsightsActivity,
-    onDashboard: () -> Unit,
+    onToday: () -> Unit,
     onTimers: () -> Unit,
+    onReport: () -> Unit,
     onSettings: () -> Unit,
 ) {
 
@@ -22,8 +23,9 @@ class SutraNavBar(
         elevation = ui.dp(8).toFloat()
         background = ui.rounded(ui.cardColor, 0)
         layoutParams = ui.lp()
-        addView(item(R.drawable.ic_dashboard_24px, R.string.pi_nav_dashboard, onDashboard))
+        addView(item(R.drawable.ic_today_24px, R.string.pi_nav_today, onToday))
         addView(item(R.drawable.ic_timer_24px, R.string.pi_nav_timers, onTimers))
+        addView(item(R.drawable.ic_description_24px, R.string.pi_nav_report, onReport))
         addView(item(R.drawable.ic_settings_24px, R.string.pi_nav_settings, onSettings))
     }
 
@@ -44,7 +46,11 @@ class SutraNavBar(
             contentDescription = activity.getString(label)
         }
         row.addView(ui.icon(icon, ICON_DP, ui.textMuted))
-        row.addView(ui.text(activity.getString(label), Ui.CAPTION, bold = true, color = ui.textMuted))
+        row.addView(ui.text(activity.getString(label), Ui.CAPTION, bold = true, color = ui.textMuted).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+        })
         ui.makeTappable(row, onClick)
         items += row
         return row
@@ -57,8 +63,9 @@ class SutraNavBar(
     }
 
     companion object {
-        const val DASHBOARD = 0
-        const val SETTINGS = 2
+        const val TODAY = 0
+        const val REPORT = 2
+        const val SETTINGS = 3
         private const val ITEM_HEIGHT_DP = 60
         private const val ICON_DP = 24
     }

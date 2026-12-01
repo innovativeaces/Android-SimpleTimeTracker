@@ -297,6 +297,31 @@ class Ui(val context: Context) {
         return track
     }
 
+    /** "Step 2 of 4" with a thin segmented bar, for the guided setup. Light text: it sits on the hero gradient. */
+    fun stepBar(step: Int, total: Int): View {
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = lp()
+        }
+        box.addView(text("Step $step of $total", CAPTION, bold = true, color = Color.WHITE))
+        box.addView(spacer(SPACE_1 * 2))
+        val bar = LinearLayout(context).apply { gravity = Gravity.CENTER }
+        repeat(total) { index ->
+            val alpha = if (index < step) FULL_ALPHA else DIM_ALPHA
+            bar.addView(View(context).apply {
+                background = rounded(ColorUtils.setAlphaComponent(Color.WHITE, alpha), 2)
+                layoutParams = LinearLayout.LayoutParams(dp(STEP_SEGMENT_DP), dp(4)).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+            })
+        }
+        box.addView(bar)
+        box.addView(spacer(SPACE_2))
+        return box
+    }
+
     companion object {
         const val DISPLAY = 40f
         const val TITLE = 20f
@@ -324,5 +349,8 @@ class Ui(val context: Context) {
         private const val STAGGER_MS = 40L
         private const val ANIM_MS = 200L
         private const val MIN_FILL = 0.02f
+        private const val FULL_ALPHA = 255
+        private const val DIM_ALPHA = 90
+        private const val STEP_SEGMENT_DP = 36
     }
 }

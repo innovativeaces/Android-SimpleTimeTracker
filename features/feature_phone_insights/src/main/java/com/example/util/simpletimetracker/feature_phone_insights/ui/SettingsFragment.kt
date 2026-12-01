@@ -79,23 +79,29 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
 
     private fun habitCard(container: LinearLayout, data: InsightsPrefs) {
         val ctx = requireContext()
-        val card = ui.card(container, getString(R.string.pi_t_daily_habit))
-        card.addView(toggle(getString(R.string.pi_t_daily_reminder), data.reminderEnabled) { on ->
+        val card = ui.card(container, "Report reminder")
+        card.addView(toggle("Remind me to share my report", data.reminderEnabled) { on ->
             data.reminderEnabled = on
             syncReminder()
             if (on && !PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATIONS)) {
                 (activity as? PhoneInsightsActivity)?.openStep(PermissionStepFragment.of(PermissionItem.NOTIFICATIONS))
             }
         })
-        card.addView(ui.muted(getString(R.string.pi_t_one_gentle_nudge_a_day_only)))
-        card.addView(ui.textButton("Reminder time: ${"%02d:00".format(data.reminderHour)}") {
-            android.app.TimePickerDialog(ctx, { _, hour, _ ->
+        card.addView(ui.muted("One reminder a day. It stays silent once today's report has been shared."))
+        card.addView(ui.textButton("Reminder time: " + reminderTimeText(data)) {
+            android.app.TimePickerDialog(ctx, { _, hour, minute ->
                 data.reminderHour = hour
+                data.reminderMinute = minute
                 syncReminder()
                 refresh()
-            }, data.reminderHour, 0, true).show()
+            }, data.reminderHour, data.reminderMinute, false).show()
         })
-        card.addView(toggle(getString(R.string.pi_t_open_sutra_dashboard_first), data.openSutraFirst) { data.openSutraFirst = it })
+    }
+
+    private fun reminderTimeText(data: InsightsPrefs): String {
+        val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
+        val at = java.time.LocalDate.now(zone).atTime(data.reminderHour, data.reminderMinute).atZone(zone).toInstant().toEpochMilli()
+        return com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.timeShort(at)
     }
 
     private fun toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchMaterial(requireContext()).apply {

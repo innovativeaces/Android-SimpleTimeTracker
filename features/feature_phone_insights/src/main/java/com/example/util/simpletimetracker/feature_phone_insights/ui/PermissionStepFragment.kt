@@ -120,6 +120,8 @@ class PermissionStepFragment : Fragment() {
             val args = requireArguments()
             box.addView(ui.text("Step ${args.getInt(ARG_INDEX)} of ${args.getInt(ARG_TOTAL)}", Ui.CAPTION, bold = true, color = Color.WHITE))
             box.addView(ui.spacer(Ui.SPACE_2))
+        } else if (isRoot && setupStep() > 0) {
+            box.addView(ui.stepBar(setupStep(), SETUP_TOTAL))
         }
         box.addView(ui.badge(iconFor(item), Color.WHITE, 80))
         box.addView(ui.spacer(Ui.SPACE_3))
@@ -300,16 +302,29 @@ class PermissionStepFragment : Fragment() {
         host.openStep(of(rest.first(), root = isRoot, express = ExpressPlan(rest.drop(1), args.getInt(ARG_INDEX) + 1, args.getInt(ARG_TOTAL))))
     }
 
+    /** Guided setup: consent (1), usage access (2), battery (3), ready (4). 0 outside that path. */
+    private fun setupStep(): Int = when (item) {
+        PermissionItem.USAGE_ACCESS -> 2
+        PermissionItem.BATTERY -> 3
+        else -> 0
+    }
+
     private fun close() {
         finished = true
         val host = activity as? PhoneInsightsActivity ?: return
-        if (isRoot && !isExpress && item == PermissionItem.USAGE_ACCESS && checker.isGranted(item)) {
+        if (isRoot && !isExpress) {
             val prefs = InsightsPrefs.get(requireContext())
-            if (!prefs.expressOffered) {
-                // Offered once, right after the core permission. Skippable, never forced.
-                prefs.expressOffered = true
-                host.replaceRoot(ExpressIntroFragment.of(root = true))
-                return
+            when {
+                item == PermissionItem.USAGE_ACCESS && checker.isGranted(item) -> {
+                    val skipBattery = checker.isGranted(PermissionItem.BATTERY) || PermissionItem.BATTERY.name in prefs.wizardSkipped
+                    host.replaceRoot(if (skipBattery) ReadyFragment() else of(PermissionItem.BATTERY, root = true))
+                    return
+                }
+                item == PermissionItem.BATTERY -> {
+                    prefs.wizardSkipped = prefs.wizardSkipped + PermissionItem.BATTERY.name
+                    host.replaceRoot(ReadyFragment())
+                    return
+                }
             }
         }
         if (isRoot) host.showRoot() else host.closeSteps()
@@ -349,6 +364,7 @@ class PermissionStepFragment : Fragment() {
         private const val STATE_STEP = "unlock_step"
         private const val STATE_AWAITING = "awaiting"
         private const val RETURN_DELAY_MS = 350L
+        private const val SETUP_TOTAL = 4
 
         const val NOTIFICATION_DISCLOSURE = "Sutra only counts that a notification arrived: the app name and the time. " +
             "It never reads the title, the message, the sender or any attachment, and nothing leaves this phone. " +
@@ -402,7 +418,7 @@ class PermissionStepFragment : Fragment() {
         }
 
         fun benefitFor(item: PermissionItem, flag: FeatureFlag? = null): String = when (item) {
-            PermissionItem.USAGE_ACCESS -> "Sutra reads which apps you used and for how long. This is what powers your dashboard."
+            PermissionItem.USAGE_ACCESS -> "Sutra reads which apps you used and for how long. This is what powers your day timeline and report."
             PermissionItem.NOTIFICATIONS -> if (flag == FeatureFlag.PLACES) {
                 "A small note shows while Places runs, so you always know it is on."
             } else {

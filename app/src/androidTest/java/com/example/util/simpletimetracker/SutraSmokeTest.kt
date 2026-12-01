@@ -69,7 +69,7 @@ class SutraSmokeTest {
             Thread.sleep(SETTLE_MS)
             onView(withText(label("pi_nav_settings"))).perform(click())
             Thread.sleep(SETTLE_MS)
-            onView(withText(label("pi_nav_dashboard"))).perform(click())
+            onView(withText(label("pi_nav_today"))).perform(click())
             Thread.sleep(SETTLE_MS)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }
