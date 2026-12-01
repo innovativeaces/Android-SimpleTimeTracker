@@ -28,9 +28,16 @@ class PhoneInsightsActivity : AppCompatActivity() {
     private lateinit var toolbar: MaterialToolbar
     private lateinit var navBar: SutraNavBar
 
+    override fun attachBaseContext(newBase: Context?) {
+        // AppCompat reads its stored per-app language file here on Android below 13; that is a known, tiny read.
+        com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess.allowSmallRead {
+            com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess.allowSmallWrite { super.attachBaseContext(newBase) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(if (isDarkTheme(this)) R.style.AppThemeDark else R.style.AppTheme)
-        super.onCreate(savedInstanceState)
+        com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess.allowSmallRead { super.onCreate(savedInstanceState) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.pi_activity)
         val root = findViewById<android.view.View>(R.id.piRoot)
