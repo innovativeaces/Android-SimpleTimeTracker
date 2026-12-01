@@ -95,7 +95,7 @@ object ShareCardRenderer {
                 .setEllipsize(TextUtils.TruncateAt.END)
                 .build()
             c.save()
-            c.translate(PAD + 36f, y)
+            c.translate(PAD + 36f, y.toFloat())
             layout.draw(c)
             c.restore()
             y += INSIGHT_ROW_H

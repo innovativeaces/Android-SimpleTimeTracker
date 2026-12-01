@@ -244,6 +244,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
         body.addView(ui.text("More tools", Ui.CAPTION, bold = true, color = ui.accent).apply {
             setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
         })
+        val gate = InsightsPrefs.get(requireContext()).gate
         val off = FeatureFlag.values().filter { !gate.isEnabled(it) }.joinToString(", ") { it.title.lowercase() }
         body.addView(ui.muted("Switched off: $off. Turn them on in Settings and privacy."))
     }
