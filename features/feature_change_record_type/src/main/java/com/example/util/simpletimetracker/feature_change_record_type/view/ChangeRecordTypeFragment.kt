@@ -383,10 +383,9 @@ class ChangeRecordTypeFragment :
         val isClosed = state.current is Closed
         spaceChangeRecordTypeFieldsTop.isVisible = !isClosed
         inputChangeRecordTypeName.isVisible = isClosed
-        btnChangeRecordTypeStatistics.isVisible =
-            viewModel.statsIconVisibility.value.orFalse() && isClosed
-        btnChangeRecordTypeArchive.isVisible =
-            viewModel.archiveIconVisibility.value.orFalse() && isClosed
+        // Sutra cut-down: statistics, archive, categories and goals are not offered in the activity editor.
+        btnChangeRecordTypeStatistics.isVisible = false
+        btnChangeRecordTypeArchive.isVisible = false
         btnChangeRecordTypeDelete.isVisible =
             viewModel.deleteIconVisibility.value.orFalse() && isClosed
 
@@ -397,8 +396,8 @@ class ChangeRecordTypeFragment :
         // Additional fields
         val isAdditionalVisible = fieldsState.additionalFieldsVisible
         containerChangeRecordTypeMoreFields.isVisible = isClosed
-        fieldChangeRecordTypeCategory.isVisible = (isAdditionalVisible && isClosed) || state.current is Category
-        fieldChangeRecordTypeGoalTime.isVisible = (isAdditionalVisible && isClosed) || state.current is GoalTime
+        fieldChangeRecordTypeCategory.isVisible = false
+        fieldChangeRecordTypeGoalTime.isVisible = false
         layoutChangeRecordTypeAdditional.root.isVisible = isAdditionalVisible && isClosed
         inputChangeRecordTypeNote.isVisible = isAdditionalVisible && isClosed
         dividerChangeRecordTypeBottom.isInvisible = isClosed

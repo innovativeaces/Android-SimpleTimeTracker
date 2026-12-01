@@ -340,9 +340,8 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.showUntrackedInStatistics = isEnabled
     }
 
-    suspend fun getShowRecordsCalendar(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.showRecordsCalendar
-    }
+    // Sutra cut-down: the calendar view is hidden, so the list view is always used.
+    suspend fun getShowRecordsCalendar(): Boolean = false
 
     suspend fun setShowRecordsCalendar(isEnabled: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.showRecordsCalendar = isEnabled
@@ -380,9 +379,8 @@ class PrefsInteractor @Inject constructor(
         }
     }
 
-    suspend fun getShowActivityFilters(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.showActivityFilters
-    }
+    // Sutra cut-down: feature removed from the app, so it is always off.
+    suspend fun getShowActivityFilters(): Boolean = false
 
     suspend fun setShowActivityFilters(isEnabled: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.showActivityFilters = isEnabled
@@ -412,9 +410,8 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.enableSearchOnMain = isEnabled
     }
 
-    suspend fun getEnablePomodoroMode(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.enablePomodoroMode
-    }
+    // Sutra cut-down: feature removed from the app, so it is always off.
+    suspend fun getEnablePomodoroMode(): Boolean = false
 
     suspend fun setEnablePomodoroMode(isEnabled: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.enablePomodoroMode = isEnabled
@@ -502,9 +499,8 @@ class PrefsInteractor @Inject constructor(
             .map(Long::toString).toSet()
     }
 
-    suspend fun getShowGoalsSeparately(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.showGoalsSeparately
-    }
+    // Sutra cut-down: feature removed from the app, so it is always off.
+    suspend fun getShowGoalsSeparately(): Boolean = false
 
     suspend fun setShowGoalsSeparately(isEnabled: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.showGoalsSeparately = isEnabled
@@ -840,17 +836,15 @@ class PrefsInteractor @Inject constructor(
             .map(Long::toString).toSet()
     }
 
-    suspend fun getAutomatedTrackingSendEvents(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.automatedTrackingSendEvents
-    }
+    // Sutra cut-down: feature removed from the app, so it is always off.
+    suspend fun getAutomatedTrackingSendEvents(): Boolean = false
 
     suspend fun setAutomatedTrackingSendEvents(value: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.automatedTrackingSendEvents = value
     }
 
-    suspend fun getAutomatedTrackingReceiveQueries(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.automatedTrackingReceiveQueries
-    }
+    // Sutra cut-down: feature removed from the app, so it is always off.
+    suspend fun getAutomatedTrackingReceiveQueries(): Boolean = false
 
     suspend fun setAutomatedTrackingReceiveQueries(value: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.automatedTrackingReceiveQueries = value
@@ -952,9 +946,8 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.automaticBackupUri = uri
     }
 
-    suspend fun getAutomaticBackupUri(): String = withContext(Dispatchers.IO) {
-        prefsRepo.automaticBackupUri
-    }
+    // Sutra cut-down: automatic backup is removed, an empty address keeps its worker idle.
+    suspend fun getAutomaticBackupUri(): String = ""
 
     suspend fun setAutomaticBackupError(isError: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.automaticBackupError = isError
@@ -992,9 +985,8 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.automaticExportUri = uri
     }
 
-    suspend fun getAutomaticExportUri(): String = withContext(Dispatchers.IO) {
-        prefsRepo.automaticExportUri
-    }
+    // Sutra cut-down: automatic export is removed, an empty address keeps its worker idle.
+    suspend fun getAutomaticExportUri(): String = ""
 
     suspend fun setAutomaticExportError(isError: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.automaticExportError = isError

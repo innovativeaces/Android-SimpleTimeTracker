@@ -30,7 +30,8 @@ class SettingsExportViewModelDelegate @Inject constructor(
     override suspend fun getViewData(): SettingsDelegate.ViewData {
         return SettingsDelegate.ViewData(
             key = Companion,
-            data = settingsExportViewDataInteractor.execute(isCollapsed),
+            // Sutra cut-down: the export section (CSV and other formats) is hidden, code kept.
+            data = emptyList(),
         )
     }
 

@@ -269,7 +269,7 @@ class ChangeRecordViewDelegateImpl(
 
         // Chooser fields
         fieldChangeRecordType.isVisible = isClosed || state.current is Activity
-        fieldChangeRecordCategory.isVisible = isClosed || state.current is Tag
+        fieldChangeRecordCategory.isVisible = false // Sutra cut-down: tags are hidden.
         fieldChangeRecordComment.isVisible = isClosed || state.current is Comment
         fieldChangeRecordAction.isVisible = isClosed || state.current is Action
 

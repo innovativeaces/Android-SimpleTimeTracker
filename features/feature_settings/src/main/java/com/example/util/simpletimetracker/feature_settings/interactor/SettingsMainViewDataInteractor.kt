@@ -49,19 +49,7 @@ class SettingsMainViewDataInteractor @Inject constructor(
             processSameItemSelected = false,
         )
 
-        result += SettingsTextViewData(
-            block = SettingsBlock.Categories,
-            title = resourceRepo.getString(R.string.settings_edit_categories),
-            subtitle = resourceRepo.getString(R.string.settings_edit_categories_hint),
-        )
-
-        result += SettingsTextViewData(
-            block = SettingsBlock.Archive,
-            title = resourceRepo.getString(R.string.settings_archive),
-            subtitle = "",
-            dividerIsVisible = false,
-        )
-
+        // Sutra cut-down: categories and archive are not offered.
         result += SettingsBottomViewData(
             block = SettingsBlock.MainBottom,
         )

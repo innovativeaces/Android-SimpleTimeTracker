@@ -62,67 +62,7 @@ class SettingsAdditionalViewDataInteractor @Inject constructor(
                 dividerIsVisible = true,
             )
 
-            val showRecordTagSelection = prefsInteractor.getShowRecordTagSelection()
-            result += SettingsCheckboxWithButtonViewData(
-                data = SettingsCheckboxViewData(
-                    block = SettingsBlock.AdditionalShowTagSelection,
-                    title = resourceRepo.getString(R.string.settings_show_record_tag_selection),
-                    subtitle = resourceRepo.getString(R.string.settings_show_record_tag_selection_hint),
-                    isChecked = showRecordTagSelection,
-                    bottomSpaceIsVisible = !showRecordTagSelection,
-                    dividerIsVisible = !showRecordTagSelection,
-                ),
-                buttonBlock = SettingsBlock.AdditionalTagSelectionExcludeActivities,
-                isButtonVisible = showRecordTagSelection,
-            )
-            if (showRecordTagSelection) {
-                val closeAfterOne = prefsInteractor.getRecordTagSelectionCloseAfterOne()
-                result += SettingsCheckboxWithButtonViewData(
-                    data = SettingsCheckboxViewData(
-                        block = SettingsBlock.AdditionalCloseAfterOneTag,
-                        title = resourceRepo.getString(R.string.settings_show_record_tag_close_hint),
-                        subtitle = "",
-                        isChecked = closeAfterOne,
-                        bottomSpaceIsVisible = true,
-                        dividerIsVisible = true,
-                    ),
-                    buttonBlock = SettingsBlock.AdditionalCloseAfterOneTagExcludeActivities,
-                    isButtonVisible = closeAfterOne,
-                )
-            }
-
-            val showCommentInput = prefsInteractor.getShowCommentInput()
-            result += SettingsCheckboxWithButtonViewData(
-                data = SettingsCheckboxViewData(
-                    block = SettingsBlock.AdditionalShowCommentInput,
-                    title = resourceRepo.getString(R.string.settings_show_comment_input),
-                    subtitle = resourceRepo.getString(R.string.settings_show_comment_input_hint),
-                    isChecked = showCommentInput,
-                    bottomSpaceIsVisible = true,
-                    dividerIsVisible = true,
-                ),
-                buttonBlock = SettingsBlock.AdditionalCommentInputExcludeActivities,
-                isButtonVisible = showCommentInput,
-            )
-
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.AdditionalKeepStatisticsRange,
-                title = resourceRepo.getString(R.string.settings_keep_statistics_range),
-                subtitle = resourceRepo.getString(R.string.settings_keep_statistics_range_hint),
-                isChecked = prefsInteractor.getKeepStatisticsRange(),
-                bottomSpaceIsVisible = true,
-                dividerIsVisible = true,
-            )
-
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.AdditionalRetroactiveTrackingMode,
-                title = resourceRepo.getString(R.string.settings_retroactive_tracking_mode),
-                subtitle = resourceRepo.getString(R.string.settings_retroactive_tracking_mode_hint),
-                isChecked = prefsInteractor.getRetroactiveTrackingMode(),
-                bottomSpaceIsVisible = true,
-                dividerIsVisible = true,
-            )
-
+            // Sutra cut-down: tag selection, comment input, retroactive mode and statistics range are hidden.
             result += SettingsCheckboxViewData(
                 block = SettingsBlock.AdditionalKeepScreenOn,
                 title = resourceRepo.getString(R.string.settings_keep_screen_on),
@@ -138,55 +78,9 @@ class SettingsAdditionalViewDataInteractor @Inject constructor(
                 subtitle = "",
                 isChecked = prefsInteractor.getStartTimerByLongClick(),
                 bottomSpaceIsVisible = true,
-                dividerIsVisible = true,
-            )
-
-            result += SettingsTextWithButtonViewData(
-                buttonBlock = SettingsBlock.AdditionalAutomatedTracking,
-                data = SettingsTextViewData(
-                    block = SettingsBlock.AdditionalAutomatedTracking,
-                    title = resourceRepo.getString(R.string.settings_automated_tracking),
-                    subtitle = "",
-                    dividerIsVisible = false,
-                    layoutIsClickable = false,
-                ),
-            )
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.AdditionalSendEvents,
-                title = resourceRepo.getString(R.string.settings_automated_tracking_send_events),
-                subtitle = "",
-                isChecked = prefsInteractor.getAutomatedTrackingSendEvents(),
-                topSpaceIsVisible = false,
                 dividerIsVisible = false,
             )
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.AdditionalReceiveQueries,
-                title = resourceRepo.getString(R.string.settings_automated_tracking_receive_queries),
-                subtitle = "",
-                isChecked = prefsInteractor.getAutomatedTrackingReceiveQueries(),
-                topSpaceIsVisible = false,
-            )
-            result += SettingsTextViewData(
-                block = SettingsBlock.AdditionalDataEdit,
-                title = resourceRepo.getString(R.string.settings_data_edit),
-                subtitle = "",
-            )
-            result += SettingsTextViewData(
-                block = SettingsBlock.AdditionalComplexRules,
-                title = resourceRepo.getString(R.string.settings_complex_rules),
-                subtitle = "",
-            )
-            result += SettingsTextViewData(
-                block = SettingsBlock.AdditionalActivitySuggestions,
-                title = resourceRepo.getString(R.string.settings_activity_suggestions),
-                subtitle = "",
-            )
-            result += SettingsTextViewData(
-                block = SettingsBlock.AdditionalShortcuts,
-                title = resourceRepo.getString(R.string.change_record_shortcut),
-                subtitle = "",
-                dividerIsVisible = false,
-            )
+            // Sutra cut-down: automation, bulk edit, complex rules, suggestions and shortcuts are removed.
         }
 
         result += SettingsBottomViewData(

@@ -57,58 +57,9 @@ class SettingsBackupViewDataInteractor @Inject constructor(
                 title = resourceRepo.getString(R.string.settings_restore_backup),
                 subtitle = resourceRepo.getString(R.string.settings_restore_description),
                 subtitleColor = SettingsTextColor.Attention,
-            )
-
-            val automaticBackupEnabled = loadAutomaticBackupEnabled()
-            val automaticBackupLastSaveTime = loadAutomaticBackupLastSaveTime()
-            val automaticBackupLastSaveTimeVisible = automaticBackupLastSaveTime.isNotEmpty()
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.BackupAutomatic,
-                title = resourceRepo.getString(R.string.settings_automatic_backup),
-                subtitle = resourceRepo.getString(R.string.settings_automatic_description),
-                isChecked = automaticBackupEnabled,
-                bottomSpaceIsVisible = !automaticBackupEnabled,
-                dividerIsVisible = !automaticBackupEnabled,
-                forceBind = true,
-            )
-            if (automaticBackupLastSaveTimeVisible) {
-                result += SettingsHintViewData(
-                    block = SettingsBlock.BackupAutomaticHint,
-                    text = automaticBackupLastSaveTime,
-                    textColor = SettingsTextColor.Success,
-                    topSpaceIsVisible = false,
-                    dividerIsVisible = false,
-                    bottomSpaceIsVisible = false,
-                )
-            }
-            if (automaticBackupEnabled) {
-                result += SettingsSelectorViewData(
-                    block = SettingsBlock.BackupAutomaticTime,
-                    title = resourceRepo.getString(R.string.settings_automatic_save_time),
-                    subtitle = "",
-                    selectedValue = loadAutomaticBackupTriggerTime(),
-                    bottomSpaceIsVisible = true,
-                    dividerIsVisible = false,
-                )
-                val automaticBackupIntervalViewData = loadAutomaticBackupIntervalViewData()
-                result += SettingsSpinnerViewData(
-                    block = SettingsBlock.BackupAutomaticInterval,
-                    title = resourceRepo.getString(R.string.settings_automatic_save_interval),
-                    value = automaticBackupIntervalViewData.items
-                        .getOrNull(automaticBackupIntervalViewData.selectedPosition)?.text.orEmpty(),
-                    items = automaticBackupIntervalViewData.items,
-                    selectedPosition = automaticBackupIntervalViewData.selectedPosition,
-                    processSameItemSelected = false,
-                    topSpaceIsVisible = false,
-                )
-            }
-
-            result += SettingsTextViewData(
-                block = SettingsBlock.BackupCustomized,
-                title = resourceRepo.getString(R.string.settings_backup_options),
-                subtitle = "",
                 dividerIsVisible = false,
             )
+            // Sutra cut-down: automatic backup and backup options are removed.
         }
 
         result += SettingsBottomViewData(

@@ -209,30 +209,25 @@ class RecordQuickActionsViewDataInteractor @Inject constructor(
         canContinue: Boolean,
         hasTags: Boolean,
     ): List<RecordQuickActionsButton> {
+        // Sutra cut-down: statistics and bulk (multi-select) actions are not offered.
         return when (extra.type) {
             is Type.RecordTracked -> listOfNotNull(
-                RecordQuickActionsButton.STATISTICS,
                 RecordQuickActionsButton.DELETE,
                 RecordQuickActionsButton.CONTINUE.takeIf { canContinue },
                 RecordQuickActionsButton.REPEAT,
                 RecordQuickActionsButton.DUPLICATE,
                 RecordQuickActionsButton.MOVE,
-                RecordQuickActionsButton.MULTISELECT,
                 RecordQuickActionsButton.CHANGE_ACTIVITY,
                 RecordQuickActionsButton.CHANGE_TAG.takeIf { hasTags },
             )
             is Type.RecordUntracked -> listOfNotNull(
-                RecordQuickActionsButton.STATISTICS,
                 RecordQuickActionsButton.MERGE,
-                RecordQuickActionsButton.MULTISELECT,
                 RecordQuickActionsButton.CHANGE_ACTIVITY,
             )
             is Type.RecordRunning -> listOfNotNull(
-                RecordQuickActionsButton.STATISTICS,
                 RecordQuickActionsButton.DELETE,
                 RecordQuickActionsButton.DUPLICATE,
                 RecordQuickActionsButton.STOP,
-                RecordQuickActionsButton.MULTISELECT,
                 RecordQuickActionsButton.CHANGE_ACTIVITY,
                 RecordQuickActionsButton.CHANGE_TAG.takeIf { hasTags },
             )

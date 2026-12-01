@@ -114,44 +114,7 @@ class SettingsNotificationsViewDataInteractor @Inject constructor(
                 )
             }
 
-            val activityViewData = loadActivityReminderViewData()
-            result += SettingsSelectorWithButtonViewData(
-                data = SettingsSelectorViewData(
-                    block = SettingsBlock.NotificationsActivity,
-                    title = resourceRepo.getString(R.string.settings_activity_reminder),
-                    subtitle = resourceRepo.getString(R.string.settings_activity_reminder_hint),
-                    selectedValue = activityViewData.text,
-                    bottomSpaceIsVisible = !activityViewData.enabled,
-                    dividerIsVisible = !activityViewData.enabled,
-                ),
-                buttonBlock = SettingsBlock.NotificationsActivityOptions,
-                buttonContent = if (activityViewData.enabled) {
-                    SettingsSelectorWithButtonViewData.Button.Icon(R.drawable.ic_settings)
-                } else {
-                    null
-                },
-            )
-            if (activityViewData.enabled) {
-                result += SettingsHintViewData(
-                    block = SettingsBlock.NotificationsActivityOptionsHint,
-                    text = reminderSummaryMapper.map(
-                        isRecurrent = prefsInteractor.getActivityReminderRecurrent(),
-                        doNotDisturbStart = prefsInteractor.getActivityReminderDoNotDisturbStart(),
-                        doNotDisturbEnd = prefsInteractor.getActivityReminderDoNotDisturbEnd(),
-                        selectedDaysOfWeek = prefsInteractor.getActivityReminderDaysOfWeek(),
-                        firstDayOfWeek = prefsInteractor.getFirstDayOfWeek(),
-                        useMilitaryTime = prefsInteractor.getUseMilitaryTimeFormat(),
-                    ),
-                )
-            }
-
-            result += SettingsTextViewData(
-                block = SettingsBlock.NotificationsReminders,
-                title = resourceRepo.getString(R.string.settings_reminders_title),
-                subtitle = resourceRepo.getString(R.string.settings_reminders_hint),
-                dividerIsVisible = true,
-            )
-
+            // Sutra cut-down: the activity reminder and the old reminders list are removed.
             result += SettingsTextViewData(
                 block = SettingsBlock.NotificationsSystemSettings,
                 title = resourceRepo.getString(R.string.settings_notifications_system_settings),

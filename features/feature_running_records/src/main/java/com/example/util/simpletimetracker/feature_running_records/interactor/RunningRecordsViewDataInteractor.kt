@@ -72,8 +72,9 @@ class RunningRecordsViewDataInteractor @Inject constructor(
         val isNavBarAtTheBottom = prefsInteractor.getIsNavBarAtTheBottom()
         val enableSearchOnMain = prefsInteractor.getEnableSearchOnMain()
         val startTimersByLongClick = prefsInteractor.getStartTimerByLongClick()
+        // Sutra cut-down: goals are removed, so no goal is ever loaded or shown.
         val goals = filterGoalsByDayOfWeekInteractor
-            .execute(recordTypeGoalInteractor.getAllTypeGoals())
+            .execute(emptyList())
             .groupBy { it.idData.value }
         val dailyCurrentTypeIds = if (goals.isNotEmpty()) {
             // Have goals - load all data.
@@ -157,25 +158,10 @@ class RunningRecordsViewDataInteractor @Inject constructor(
             emptyList()
         }
 
+        // Sutra cut-down: activity filters, suggestions and record shortcuts are removed from this screen.
         val filter = activityFilterViewDataInteractor.getFilter()
-        val filtersViewData = activityFilterViewDataInteractor.getFilterViewData(
-            filter = filter,
-            searchText = actualSearchText,
-            isDarkTheme = isDarkTheme,
-            isFiltersCollapsed = isFiltersCollapsed,
-            appendAddButton = true,
-        )
-
-        val suggestionsViewData = activitySuggestionViewDataInteractor.getSuggestionsViewData(
-            recordTypesMap = recordTypesMap,
-            goals = goals,
-            runningRecords = runningRecords,
-            allDailyCurrents = allDailyCurrents,
-            completeTypeIds = completeTypeIds,
-            searchText = actualSearchText,
-            numberOfCards = numberOfCards,
-            isDarkTheme = isDarkTheme,
-        )
+        val filtersViewData = emptyList<ViewHolderType>()
+        val suggestionsViewData = emptyList<ViewHolderType>()
 
         val recordTypesViewData = recordTypes
             .filterNot {
@@ -230,14 +216,7 @@ class RunningRecordsViewDataInteractor @Inject constructor(
                 }
             }
 
-        val shortcutsViewData = recordsShortcutsViewDataInteractor.getShortcutsViewData(
-            filter = filter,
-            recordTypesMap = recordTypesMap,
-            recordTags = recordTags,
-            runningRecords = runningRecords,
-            searchText = actualSearchText,
-            isDarkTheme = isDarkTheme,
-        )
+        val shortcutsViewData = emptyList<ViewHolderType>()
 
         // Flexbox layout doesn't fully support clipToPadding = false.
         // Because of that bottom padding with nav bar insets are not applied to main recycler.
