@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /**
  * Foreground service (type location) that saves a position about every 15 minutes (low-power network + passive fixes),
  * a little faster (3 min) only while you are moving. A persistent notification is always shown.
- * Uses the platform LocationManager, so the same code runs in the Play and F-Droid builds.
+ * Play build: Google's fused provider at balanced / low power. F-Droid build: the platform LocationManager.
  */
 class PlaceTrackingService : Service() {
 
@@ -140,6 +140,11 @@ class PlaceTrackingService : Service() {
     @SuppressLint("MissingPermission")
     private fun requestUpdates(fast: Boolean) {
         fastMode = fast
+        // Play build: Google's fused provider at balanced / low power. If it cannot start, the platform provider below runs.
+        if (FusedUpdates.isSupported) {
+            locationManager.removeUpdates(listener)
+            if (FusedUpdates.start(this, fast, ::handleLocation)) return
+        }
         try {
             locationManager.removeUpdates(listener)
             val interval = if (fast) FAST_INTERVAL_MS else BALANCED_INTERVAL_MS
@@ -220,6 +225,7 @@ class PlaceTrackingService : Service() {
     override fun onDestroy() {
         running = false
         if (::locationManager.isInitialized) locationManager.removeUpdates(listener)
+        FusedUpdates.stop(this)
         scope.cancel()
         super.onDestroy()
     }
