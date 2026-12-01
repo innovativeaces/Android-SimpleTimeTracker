@@ -27,10 +27,18 @@ class SutraSmokeTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
-    private lateinit var oldPolicy: StrictMode.ThreadPolicy
+    private var oldPolicy: StrictMode.ThreadPolicy? = null
 
     @Before
     fun setUp() {
+        try {
+            seedPrefsAndStrictMode()
+        } catch (e: Throwable) {
+            throw AssertionError("setUp failed: $e", e)
+        }
+    }
+
+    private fun seedPrefsAndStrictMode() {
         val prefs = InsightsPrefs.get(context)
         prefs.clearAll()
         prefs.consentTimeMs = System.currentTimeMillis()
@@ -45,7 +53,7 @@ class SutraSmokeTest {
 
     @After
     fun tearDown() {
-        instrumentation.runOnMainSync { StrictMode.setThreadPolicy(oldPolicy) }
+        oldPolicy?.let { old -> instrumentation.runOnMainSync { StrictMode.setThreadPolicy(old) } }
         InsightsPrefs.get(context).clearAll()
     }
 
