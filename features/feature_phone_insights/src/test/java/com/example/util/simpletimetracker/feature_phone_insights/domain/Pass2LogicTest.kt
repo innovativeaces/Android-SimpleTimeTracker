@@ -20,9 +20,23 @@ class FeatureGateTest {
     private val gate = FeatureGate(MemoryStore())
 
     @Test
-    fun `every optional feature starts off, data usage included`() {
-        listOf(FeatureFlag.PLACES, FeatureFlag.STEPS, FeatureFlag.ACTIVITY, FeatureFlag.NOTIFICATION_COUNTS, FeatureFlag.DATA_USAGE)
-            .forEach { assertFalse(it.name, gate.isEnabled(it)) }
+    fun `every feature starts on until the user switches it off`() {
+        FeatureFlag.values().forEach { assertTrue(it.name, gate.isEnabled(it)) }
+        gate.setEnabled(FeatureFlag.PLACES, false)
+        assertFalse(gate.isEnabled(FeatureFlag.PLACES))
+        assertFalse(gate.isEnabled(FeatureFlag.OUTDOOR_ESTIMATE))
+    }
+
+    @Test
+    fun `consent queue asks usage access first then only what the on features need`() {
+        val flags = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+        val none: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { false }
+        val all = flags.consentQueue(FeatureFlag.values().toSet(), none).map { it.name }
+        assertEquals("USAGE_ACCESS", all.first())
+        assertFalse(all.contains("BACKGROUND_LOCATION"))
+        assertEquals(all.size, all.toSet().size)
+        val off = flags.consentQueue(setOf(FeatureFlag.DATA_USAGE), none).map { it.name }
+        assertEquals(listOf("USAGE_ACCESS", "BATTERY"), off)
     }
 
     @Test

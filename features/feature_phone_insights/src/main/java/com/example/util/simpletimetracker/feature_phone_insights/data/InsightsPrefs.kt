@@ -211,7 +211,7 @@ class InsightsPrefs(context: Context) : FlagStore {
     }
 
     companion object {
-        const val CONSENT_VERSION = 3
+        const val CONSENT_VERSION = 4
         private const val FILE_NAME = "phone_insights_prefs"
         private const val KEY_CONSENT_TIME = "consent_time"
         private const val KEY_CONSENT_VERSION = "consent_version"

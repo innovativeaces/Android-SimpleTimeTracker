@@ -84,10 +84,10 @@ class ChangeRunningRecordTest : BaseUiTest() {
         val currentTime = System.currentTimeMillis()
         var timeStartedTimestamp = currentTime
         var timeStarted = timeMapper.getFormattedDateTime(
-            time = timeStartedTimestamp, useMilitaryTime = true, showSeconds = false,
+            time = timeStartedTimestamp, useMilitaryTime = false, showSeconds = false,
         )
         var timeStartedPreview = timeStartedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
         val goalString = getString(coreR.string.change_record_type_session_goal_time).lowercase() + " 9$minuteString"
 
         checkRunningRecordDisplayed(
@@ -152,9 +152,9 @@ class ChangeRunningRecordTest : BaseUiTest() {
             timeInMillis
         }
         timeStarted = timeStartedTimestamp
-            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = false, showSeconds = false) }
         timeStartedPreview = timeStartedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
 
         checkViewIsDisplayed(allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedDate), withText(timeStarted.date)))
         checkViewIsDisplayed(allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedTime), withText(timeStarted.time)))

@@ -35,6 +35,13 @@ object FeatureFlags {
         PermissionItem.NOTIFICATION_ACCESS,
     )
 
+    /** Permission pages after consent: usage access, battery, then what each ON feature needs. Granted ones are skipped. */
+    fun consentQueue(enabled: Set<FeatureFlag>, isGranted: (PermissionItem) -> Boolean): List<PermissionItem> {
+        val wanted = listOf(PermissionItem.USAGE_ACCESS, PermissionItem.BATTERY) +
+            FeatureFlag.values().filter { it in enabled }.flatMap { it.permissions }
+        return wanted.distinct().filter { it != PermissionItem.BACKGROUND_LOCATION && !isGranted(it) }
+    }
+
     /** Express steps still to do, in order. Granted ones are skipped. */
     fun expressPending(isGranted: (PermissionItem) -> Boolean): List<PermissionItem> =
         EXPRESS_ORDER.filter { !isGranted(it) }

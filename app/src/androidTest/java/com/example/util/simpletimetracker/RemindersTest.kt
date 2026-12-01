@@ -499,7 +499,7 @@ class RemindersTest : BaseUiTest() {
         checkViewIsDisplayed(
             withText(
                 "${getString(R.string.reminders_schedule_one_time)} · " +
-                    timeMapper.formatDateTimeYear(oneTimeTimestamp, useMilitaryTime = true),
+                    timeMapper.formatDateTimeYear(oneTimeTimestamp, useMilitaryTime = false),
             ),
         )
         checkViewIsDisplayed(

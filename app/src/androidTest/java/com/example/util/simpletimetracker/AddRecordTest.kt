@@ -67,10 +67,10 @@ class AddRecordTest : BaseUiTest() {
         checkViewIsNotDisplayed(withId(changeRecordR.id.rvChangeRecordCategories))
         val currentTime = System.currentTimeMillis()
         var timeStarted = timeMapper.getFormattedDateTime(
-            time = currentTime - 60 * 60 * 1000, useMilitaryTime = true, showSeconds = false,
+            time = currentTime - 60 * 60 * 1000, useMilitaryTime = false, showSeconds = false,
         )
         var timeEnded = timeMapper.getFormattedDateTime(
-            time = currentTime, useMilitaryTime = true, showSeconds = false,
+            time = currentTime, useMilitaryTime = false, showSeconds = false,
         )
         checkViewIsDisplayed(
             allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedDate), withText(timeStarted.date)),
@@ -99,7 +99,7 @@ class AddRecordTest : BaseUiTest() {
             timeInMillis
         }
         timeStarted = timeStartedTimestamp.let {
-            timeMapper.getFormattedDateTime(time = it, useMilitaryTime = true, showSeconds = false)
+            timeMapper.getFormattedDateTime(time = it, useMilitaryTime = false, showSeconds = false)
         }
         checkViewIsDisplayed(
             allOf(withId(changeRecordR.id.tvChangeRecordTimeStartedDate), withText(timeStarted.date)),
@@ -122,7 +122,7 @@ class AddRecordTest : BaseUiTest() {
             timeInMillis
         }
         timeEnded = timeEndedTimestamp.let {
-            timeMapper.getFormattedDateTime(time = it, useMilitaryTime = true, showSeconds = false)
+            timeMapper.getFormattedDateTime(time = it, useMilitaryTime = false, showSeconds = false)
         }
         checkViewIsDisplayed(
             allOf(withId(changeRecordR.id.tvChangeRecordTimeEndedDate), withText(timeEnded.date)),
@@ -133,10 +133,10 @@ class AddRecordTest : BaseUiTest() {
 
         // Preview is updated
         val timeStartedPreview = timeStartedTimestamp.let {
-            timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false)
+            timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false)
         }
         val timeEndedPreview = timeEndedTimestamp.let {
-            timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false)
+            timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false)
         }
         checkPreviewUpdated(hasDescendant(withText(timeStartedPreview)))
         checkPreviewUpdated(hasDescendant(withText(timeEndedPreview)))

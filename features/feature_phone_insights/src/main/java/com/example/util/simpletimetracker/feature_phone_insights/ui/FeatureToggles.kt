@@ -9,7 +9,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureF
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.google.android.material.switchmaterial.SwitchMaterial
 
-/** One switch per heavy feature. Sensitive ones start off; turning one on asks for exactly what it needs, one page at a time. */
+/** One switch per heavy feature, all on by default. Turning one on later asks for exactly what it needs, one page at a time. */
 object FeatureToggles {
 
     /**
@@ -21,7 +21,7 @@ object FeatureToggles {
         val prefs = InsightsPrefs.get(ctx)
         val gate = prefs.gate
         val card = if (beforeConsent) {
-            ui.card(container, "Choose what Sutra may collect", "Only app usage is needed. Everything below is optional and starts OFF (data usage reuses usage access, so it starts on). Nothing asks for a permission until you switch it on here or later in Settings.")
+            ui.card(container, "Choose what Sutra may collect", "These are all ON. Switch off anything you do not want; you can change this any time in Settings. After you tap Start, Sutra asks Android for the permissions of the features that are on, one page at a time.")
         } else {
             ui.card(container, "Optional features", "Switch one on and Sutra asks for just the permission it needs, on its own page. Turn it off any time.")
         }

@@ -173,7 +173,7 @@ open class BaseUiTest {
     }
 
     internal fun Long.formatTime(): String {
-        return timeMapper.formatTime(time = this, useMilitaryTime = true, showSeconds = false)
+        return timeMapper.formatTime(time = this, useMilitaryTime = false, showSeconds = false)
     }
 
     internal fun Long.formatDate(): String {
@@ -181,11 +181,11 @@ open class BaseUiTest {
     }
 
     internal fun Long.formatDateTime(): String {
-        return timeMapper.formatDateTime(time = this, useMilitaryTime = true, showSeconds = false)
+        return timeMapper.formatDateTime(time = this, useMilitaryTime = false, showSeconds = false)
     }
 
     internal fun Long.formatDateTimeYear(): String {
-        return timeMapper.formatDateTimeYear(time = this, useMilitaryTime = true)
+        return timeMapper.formatDateTimeYear(time = this, useMilitaryTime = false)
     }
 
     internal fun Long.formatInterval(): String {

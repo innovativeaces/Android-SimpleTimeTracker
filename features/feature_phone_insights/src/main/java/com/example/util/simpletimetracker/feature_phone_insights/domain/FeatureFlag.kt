@@ -3,9 +3,9 @@ package com.example.util.simpletimetracker.feature_phone_insights.domain
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 
 /**
- * Each heavy feature can be switched on or off on its own. Features that need a sensitive permission start OFF:
- * turning one on asks for exactly the permissions it needs, one screen at a time. Data usage reuses Usage Access
- * (already granted at setup), so it needs nothing extra and starts ON.
+ * Each heavy feature can be switched on or off on its own. By the owner's decision every feature starts ON and the
+ * consent screen shows each switch with its explanation, so the person can turn any of them off before starting.
+ * After consent the guided pages ask the permissions of the features that are ON, one screen at a time.
  *
  * [permissions] are the steps asked, in order, when the switch is turned on. [required] are the ones the feature
  * cannot work without; the rest (for example the tracking note) only improve it.
@@ -15,7 +15,7 @@ enum class FeatureFlag(
     val description: String,
     val permissions: List<PermissionItem>,
     val dependsOn: FeatureFlag? = null,
-    val defaultEnabled: Boolean = false,
+    val defaultEnabled: Boolean = true,
     val required: List<PermissionItem> = permissions,
 ) {
     PLACES(

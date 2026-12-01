@@ -71,15 +71,15 @@ class ChangeRecordTest : BaseUiTest() {
         var timeStartedTimestamp = currentTime - 60 * 60 * 1000
         var timeEndedTimestamp = currentTime
         var timeStarted = timeMapper.getFormattedDateTime(
-            time = timeStartedTimestamp, useMilitaryTime = true, showSeconds = false,
+            time = timeStartedTimestamp, useMilitaryTime = false, showSeconds = false,
         )
         var timeEnded = timeMapper.getFormattedDateTime(
-            time = timeEndedTimestamp, useMilitaryTime = true, showSeconds = false,
+            time = timeEndedTimestamp, useMilitaryTime = false, showSeconds = false,
         )
         var timeStartedPreview = timeStartedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
         var timeEndedPreview = timeEndedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
         var timeRangePreview = (timeEndedTimestamp - timeStartedTimestamp)
             .let {
                 timeMapper.formatInterval(interval = it, forceSeconds = false, durationFormat = DurationFormat.HOURS)
@@ -168,13 +168,13 @@ class ChangeRecordTest : BaseUiTest() {
             timeInMillis
         }
         timeStarted = timeStartedTimestamp
-            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = false, showSeconds = false) }
         timeEnded = timeEndedTimestamp
-            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.getFormattedDateTime(time = it, useMilitaryTime = false, showSeconds = false) }
         timeStartedPreview = timeStartedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
         timeEndedPreview = timeEndedTimestamp
-            .let { timeMapper.formatTime(time = it, useMilitaryTime = true, showSeconds = false) }
+            .let { timeMapper.formatTime(time = it, useMilitaryTime = false, showSeconds = false) }
         timeRangePreview = (timeEndedTimestamp - timeStartedTimestamp)
             .let {
                 timeMapper.formatInterval(interval = it, forceSeconds = false, durationFormat = DurationFormat.HOURS)

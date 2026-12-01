@@ -142,17 +142,16 @@ class ConsentFragment : Fragment() {
             wizardAutoShown = true
         }
         CollectWorker.schedule(ctx)
-        // Setup asks for the one core permission only. Everything else is asked later, when a feature is turned on.
+        // Every feature starts on, so the guided pages ask for the permissions of whatever is still switched on.
         val host = activity as PhoneInsightsActivity
-        val missing = FeatureFlags.onboardingMissing(PermissionChecker(ctx)::isGranted).firstOrNull()
-        if (missing != null) {
-            host.replaceRoot(PermissionStepFragment.of(missing, root = true))
+        val prefs = InsightsPrefs.get(ctx)
+        val queue = FeatureFlags.consentQueue(prefs.gate.enabledFlags(), PermissionChecker(ctx)::isGranted)
+        if (queue.isNotEmpty()) {
+            // Usage access first (with the 2-tap guide when Android restricts it), then one page per remaining permission.
+            host.replaceRoot(PermissionStepFragment.of(queue.first(), root = true, express = ExpressPlan(queue.drop(1), 1, queue.size)))
             return
         }
-        // Usage access is already on: carry on with the guided setup (battery, then ready).
-        val prefs = InsightsPrefs.get(ctx)
-        val batteryDone = PermissionChecker(ctx).isGranted(PermissionItem.BATTERY) || PermissionItem.BATTERY.name in prefs.wizardSkipped
-        host.replaceRoot(if (batteryDone) ReadyFragment() else PermissionStepFragment.of(PermissionItem.BATTERY, root = true))
+        host.replaceRoot(ReadyFragment())
     }
 
     companion object {

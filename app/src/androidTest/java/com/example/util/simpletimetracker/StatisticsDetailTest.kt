@@ -1289,12 +1289,12 @@ class StatisticsDetailTest : BaseUiTest() {
         clickOnStatDetailRecycler(withPluralText(R.plurals.statistics_detail_times_tracked, 1))
         val started = timeMapper.formatTime(
             time = time + TimeUnit.HOURS.toMillis(1),
-            useMilitaryTime = true,
+            useMilitaryTime = false,
             showSeconds = false,
         )
         val ended = timeMapper.formatTime(
             time = time + TimeUnit.HOURS.toMillis(2),
-            useMilitaryTime = true,
+            useMilitaryTime = false,
             showSeconds = false,
         )
         checkViewIsDisplayed(

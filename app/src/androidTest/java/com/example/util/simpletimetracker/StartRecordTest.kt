@@ -62,7 +62,7 @@ class StartRecordTest : BaseUiTest() {
         tryAction { clickOnViewWithText(name) }
 
         var currentTime = System.currentTimeMillis()
-        var timeStarted = timeMapper.formatTime(time = currentTime, useMilitaryTime = true, showSeconds = false)
+        var timeStarted = timeMapper.formatTime(time = currentTime, useMilitaryTime = false, showSeconds = false)
         val goalString = getString(coreR.string.change_record_type_session_goal_time).lowercase() + " 9$minuteString"
         checkViewIsDisplayed(
             allOf(
@@ -78,7 +78,7 @@ class StartRecordTest : BaseUiTest() {
         // Start timer
         clickOnViewWithText(newName)
         currentTime = System.currentTimeMillis()
-        timeStarted = timeMapper.formatTime(time = currentTime, useMilitaryTime = true, showSeconds = false)
+        timeStarted = timeMapper.formatTime(time = currentTime, useMilitaryTime = false, showSeconds = false)
         checkViewIsDisplayed(
             allOf(
                 withId(baseR.id.viewRunningRecordItem),
