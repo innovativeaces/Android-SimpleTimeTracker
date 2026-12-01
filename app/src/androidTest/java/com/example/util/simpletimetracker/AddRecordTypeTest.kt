@@ -118,8 +118,11 @@ class AddRecordTypeTest : BaseUiTest() {
 
         // Check note saved
         longClickOnView(withText(name))
-        onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo())
-        checkViewIsDisplayed(allOf(withId(changeRecordTypeR.id.etChangeRecordTypeNote), withText(note)))
+        ensureTypeAdditionalFieldsShown()
+        tryAction {
+            onView(withId(changeRecordTypeR.id.etChangeRecordTypeNote)).perform(nestedScrollTo())
+            checkViewIsDisplayed(allOf(withId(changeRecordTypeR.id.etChangeRecordTypeNote), withText(note)))
+        }
     }
 
     @Test

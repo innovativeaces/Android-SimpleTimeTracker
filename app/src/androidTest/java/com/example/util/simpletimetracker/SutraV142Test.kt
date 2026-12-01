@@ -140,9 +140,11 @@ class SutraV142Test : BaseUiTest() {
                         android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                     )
                     parent.layout(0, 0, parent.measuredWidth, parent.measuredHeight)
-                    val bitmap = android.graphics.Bitmap.createBitmap(parent.measuredWidth.coerceAtLeast(1), parent.measuredHeight.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
-                    parent.draw(android.graphics.Canvas(bitmap))
-                    assertTrue(bitmap.width > 0)
+                    // Recording draws every operation without allocating a bitmap (the test process heap is small).
+                    val picture = android.graphics.Picture()
+                    parent.draw(picture.beginRecording(parent.measuredWidth.coerceAtLeast(1), parent.measuredHeight.coerceAtLeast(1)))
+                    picture.endRecording()
+                    assertTrue(picture.width > 0)
                 }
             }
         }
