@@ -73,6 +73,9 @@ jobs:
           S="$RUNNER_TEMP/sign"
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
           echo "build-tools: $BT"
+          # Fail early with a clear message about WHICH keystore cannot be opened (no secret values are printed).
+          keytool -list -keystore "$S/old.p12" -storetype PKCS12 -storepass android >/dev/null 2>&1 || { echo "::error::OLD keystore secret cannot be opened with password android"; exit 1; }
+          keytool -list -keystore "$S/new.p12" -storetype PKCS12 -storepass:env KS_PASS >/dev/null 2>&1 || { echo "::error::NEW keystore cannot be opened with SUTRA_STORE_PASSWORD"; exit 1; }
           # old = the previously shipped (public debug) cert that staff phones already trust.
           # NOTE: old.p12 is the public Android debug key (password literally "android"), not a secret.
           "$BT/apksigner" rotate --out "$S/lineage"             --old-signer --ks "$S/old.p12" --ks-key-alias androiddebugkey --ks-pass pass:android             --new-signer --ks "$S/new.p12" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS
