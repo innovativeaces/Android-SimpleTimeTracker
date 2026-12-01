@@ -29,6 +29,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Geo
 import com.example.util.simpletimetracker.feature_phone_insights.domain.FeatureFlag
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
 import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
+import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -81,6 +82,9 @@ class PlaceTrackingService : Service() {
         }
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         requestUpdates(fast = false)
+        running = true
+        startBlocked = false
+        PlacesResumeNotification.cancel(this)
         return START_STICKY
     }
 
@@ -118,7 +122,7 @@ class PlaceTrackingService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val open = Intent().setClassName(packageName, ACTIVITY_CLASS)
+        val open = Intent(this, PhoneInsightsActivity::class.java)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -214,6 +218,7 @@ class PlaceTrackingService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         if (::locationManager.isInitialized) locationManager.removeUpdates(listener)
         scope.cancel()
         super.onDestroy()
@@ -229,20 +234,47 @@ class PlaceTrackingService : Service() {
         private const val MIN_SAVE_GAP_MS = 45_000L
         private const val MOVING_DISTANCE_M = 150f
         private const val MOVING_SPEED_MPS = 1.5f
-        const val ACTIVITY_CLASS = "com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity"
 
-        /** Starts the service if the user enabled Places and permissions allow it. Never throws. */
+        @Volatile
+        private var running = false
+
+        @Volatile
+        private var startBlocked = false
+
+        /** True while the tracking service is alive in this process. A fresh process (boot, update, kill) starts false. */
+        val isRunning: Boolean get() = running
+
+        /** True when the last start was refused by Android; the screen then offers a "Resume Places" button. */
+        val wasStartBlocked: Boolean get() = startBlocked
+
+        /**
+         * Starts the service if the user enabled Places and permissions allow it. Never throws.
+         * Call it only while the app is on screen or from a user tap: Android 12+ forbids starting a location
+         * foreground service from the background, so a call from a worker or receiver is skipped on purpose.
+         */
         fun ensureRunning(context: Context) {
             val prefs = InsightsPrefs.get(context)
             if (!prefs.placesEnabled || !prefs.hasConsent || prefs.isPaused) return
             if (!PermissionChecker(context).isGranted(PermissionItem.LOCATION)) return
+            if (!isAppInForeground()) {
+                startBlocked = true
+                return
+            }
             try {
                 ContextCompat.startForegroundService(context, Intent(context, PlaceTrackingService::class.java))
             } catch (e: IllegalStateException) {
-                // Android refuses background starts at times. The next foreground visit retries.
+                // ForegroundServiceStartNotAllowedException lands here. Reported on screen instead of failing silently.
+                startBlocked = true
             } catch (e: SecurityException) {
                 // Missing foreground-service-location permission at runtime.
+                startBlocked = true
             }
+        }
+
+        private fun isAppInForeground(): Boolean {
+            val info = android.app.ActivityManager.RunningAppProcessInfo()
+            android.app.ActivityManager.getMyMemoryState(info)
+            return info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
         }
 
         fun stop(context: Context) {

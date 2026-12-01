@@ -105,6 +105,20 @@ class PhoneInsightsActivity : AppCompatActivity() {
             .commit()
     }
 
+    /** Opens one permission page. Pages of one feature stack under a shared name so [closeSteps] removes them together. */
+    fun openStep(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .replace(R.id.piContainer, fragment)
+            .addToBackStack(STEP_STACK)
+            .commit()
+    }
+
+    /** Leaves every permission page and returns to the screen that opened the first one. */
+    fun closeSteps() {
+        supportFragmentManager.popBackStack(STEP_STACK, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    }
+
     /** Opens [fragment]. With a [sharedView], the view grows into the new screen (container transform). */
     fun open(fragment: Fragment, sharedView: View? = null) {
         val tx = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
@@ -126,7 +140,12 @@ class PhoneInsightsActivity : AppCompatActivity() {
 
     /** Brings the time tracker (timers) to the front. It always sits underneath this screen. */
     fun openTimers() {
-        val intent = Intent().setClassName(packageName, TIMERS_CLASS)
+        // The launcher entry of this app is the timers screen. Its action and category are dropped so the
+        // timers screen does not treat this as a fresh home-screen launch and bounce back here.
+        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        val intent = Intent(launch)
+            .setAction(null)
+            .removeCategory(Intent.CATEGORY_LAUNCHER)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         startActivity(intent)
         finish()
@@ -142,7 +161,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         when (current) {
             is HomeFragment -> navBar.show(SutraNavBar.DASHBOARD)
             is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
-            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is WizardFragment -> navBar.hide()
+            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment -> navBar.hide()
             else -> Unit
         }
     }
@@ -170,7 +189,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
 
     companion object {
         private const val TRANSFORM_MS = 350L
-        private const val TIMERS_CLASS = "com.example.util.simpletimetracker.ui.MainActivity"
+        private const val STEP_STACK = "permission_steps"
         private const val STT_PREFS = "prefs_simple_time_tracker"
         private const val STT_KEY_DARK_MODE = "darkMode2"
         private const val DARK_ENABLED = 1

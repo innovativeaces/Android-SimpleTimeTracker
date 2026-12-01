@@ -12,7 +12,6 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Retentio
 import com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
-import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import java.util.concurrent.TimeUnit
 
 /** Runs every ~15 minutes and on app open: collects usage, data, steps and applies retention. */
@@ -60,6 +59,7 @@ object InsightsCollection {
         gate.guard(FeatureFlag.STEPS) { StepRecorder(context).recordOnce(nowMs) }
         gate.guardSync(FeatureFlag.ACTIVITY) { FeatureController.apply(context, FeatureFlag.ACTIVITY, true) }
         InsightsGraph.repository(context).purgeOlderThan(Retention.cutoffMs(nowMs, prefs.retentionDays))
-        if (gate.isEnabled(FeatureFlag.PLACES)) PlaceTrackingService.ensureRunning(context)
+        // Places is never started from here: this also runs in a background worker, where Android 12+ refuses
+        // to start a location foreground service. It starts from the screen (PhoneInsightsActivity) or a user tap.
     }
 }

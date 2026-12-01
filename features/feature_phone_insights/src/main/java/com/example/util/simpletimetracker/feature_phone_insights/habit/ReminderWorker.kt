@@ -19,6 +19,7 @@ import androidx.work.WorkerParameters
 import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.data.DiskAccess
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -48,7 +49,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 NotificationChannel(CHANNEL_ID, "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
-        val open = Intent().setClassName(ctx.packageName, ACTIVITY_CLASS)
+        val open = Intent(ctx, PhoneInsightsActivity::class.java)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val body = if (summary.streakDays > 0) {
             "Keep your ${summary.streakDays}-day streak going. One tap is enough."
@@ -77,8 +78,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         private const val UNIQUE_NAME = "sutra_daily_reminder"
         private const val CHANNEL_ID = "sutra_daily_reminder"
         private const val NOTIFICATION_ID = 7301
-        private const val ACTIVITY_CLASS =
-            "com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity"
 
         /** Schedules (or cancels) the daily reminder. [restart] re-times it after the user changed the hour or switch. */
         fun sync(context: Context, restart: Boolean = false) {
