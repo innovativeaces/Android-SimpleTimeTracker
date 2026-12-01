@@ -61,6 +61,8 @@ object InsightsCollection {
         val cutoff = Retention.cutoffMs(nowMs, prefs.retentionDays)
         InsightsGraph.repository(context).purgeOlderThan(cutoff)
         prefs.prunePauseLog(cutoff)
+        // Retention covers the manual timer records too, not only the phone data.
+        com.example.util.simpletimetracker.feature_phone_insights.habit.HabitBridge.purgeTimerRecordsBefore(cutoff)
         // Places is never started from here: this also runs in a background worker, where Android 12+ refuses
         // to start a location foreground service. It starts from the screen (PhoneInsightsActivity) or a user tap.
     }

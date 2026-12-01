@@ -12,6 +12,9 @@ interface HabitDataSource {
 
     /** Removes every timer record and running timer (activity types stay). Used by "Delete everything". */
     suspend fun deleteTimerRecords()
+
+    /** Removes finished timer records that ended before [beforeMs]. Running timers are never touched. Retention uses this. */
+    suspend fun deleteTimerRecordsBefore(beforeMs: Long)
 }
 
 object HabitBridge {
@@ -53,6 +56,19 @@ object HabitBridge {
         val source = runCatching { provider?.invoke() }.getOrNull() ?: return false
         return try {
             source.deleteTimerRecords()
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Retention: drops finished timer records older than the cutoff. Returns false when the tracker is not reachable. */
+    suspend fun purgeTimerRecordsBefore(beforeMs: Long): Boolean {
+        val source = runCatching { provider?.invoke() }.getOrNull() ?: return false
+        return try {
+            source.deleteTimerRecordsBefore(beforeMs)
             true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

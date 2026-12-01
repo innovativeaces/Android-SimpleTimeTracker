@@ -65,4 +65,10 @@ class SutraHabitSource @Inject constructor(
         recordRepo.clear()
         runningRecordRepo.clear()
     }
+
+    override suspend fun deleteTimerRecordsBefore(beforeMs: Long) = withContext(Dispatchers.IO) {
+        recordRepo.getFromRange(Range(0L, beforeMs))
+            .filter { it.timeEnded < beforeMs }
+            .forEach { recordRepo.remove(it.id) }
+    }
 }
