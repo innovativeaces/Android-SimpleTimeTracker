@@ -141,7 +141,8 @@ open class BaseUiTest {
     /** The app always shows 12-hour AM/PM clock times. Turns an "HH:mm" test literal into that text; other text is unchanged. */
     fun String.asAppClockTime(): String {
         val match = Regex("^([0-9]{2}):([0-9]{2})$").find(this) ?: return this
-        val (hour, minute) = match.destructured
+        val hour = match.groupValues[1]
+        val minute = match.groupValues[2]
         val time = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour.toInt())
             set(Calendar.MINUTE, minute.toInt())
