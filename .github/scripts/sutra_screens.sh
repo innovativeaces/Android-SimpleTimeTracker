@@ -92,6 +92,13 @@ for mode in light dark; do
   adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
   $TAP "Settings" exact; shot "main-$mode-7-settings"
   $TAP "Timers" exact; shot "main-$mode-8-timers"
+  # The Timers screen has its own Settings tab (after the cut-down): open it and expand each section.
+  $TAP "Settings" exact; shot "main-$mode-9-timers-settings"
+  $TAP "Notification settings"; shot "main-$mode-9b-timers-settings-notifications"
+  adb shell input swipe 540 1700 540 500 400; $TAP "Display settings"; shot "main-$mode-9c-timers-settings-display"
+  adb shell input swipe 540 1700 540 300 400; $TAP "Additional settings"; shot "main-$mode-9d-timers-settings-additional"
+  adb shell input swipe 540 1700 540 300 400; sleep 1; shot "main-$mode-9e-timers-settings-more"
+  $TAP "Records" exact; shot "main-$mode-9f-timers-records"
 done
 adb shell cmd uimode night no
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat-errors.txt" || true
