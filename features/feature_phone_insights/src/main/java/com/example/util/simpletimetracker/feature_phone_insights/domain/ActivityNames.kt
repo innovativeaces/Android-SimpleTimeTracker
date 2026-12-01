@@ -7,7 +7,7 @@ object ActivityNames {
 
     /** Trimmed, single-spaced, capped name, or null when nothing usable was typed (empty, or only symbols and emoji). */
     fun clean(input: String): String? {
-        val collapsed = input.trim().replace(Regex("\s+"), " ")
+        val collapsed = input.trim().replace(Regex("\\s+"), " ")
         if (collapsed.none { it.isLetterOrDigit() }) return null
         return collapsed.take(MAX_LENGTH).trim()
     }
