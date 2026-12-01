@@ -32,19 +32,19 @@ jobs:
       - name: Compile base (F-Droid) flavor
         run: ./gradlew assembleBaseDebug
 
-      - name: Upload
+      - name: Upload internal debug APK (StrictMode build, not for staff)
         uses: actions/upload-artifact@v4
         with:
-          name: phone-insights-play-debug-apk
+          name: internal-DEBUG-do-not-install-play-debug-apk
           path: app/build/outputs/apk/play/debug/*.apk
 
       - name: Upload base (no Wear, no Play Services) debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: phone-insights-base-debug-apk
+          name: internal-DEBUG-do-not-install-base-debug-apk
           path: app/build/outputs/apk/base/debug/*.apk
 
-      - name: Assemble play release (R8 + resource shrinking, debug-keystore signed)
+      - name: Assemble play release (R8 + resource shrinking, committed debug keystore, stable cert)
         run: ./gradlew assemblePlayRelease
 
       - name: Verify signature, label, application id
@@ -57,7 +57,7 @@ jobs:
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|application-label:|application-debuggable" | tee badging.txt || true
           ls -l app/build/outputs/apk/play/debug/*.apk
 
-      - name: Upload signed release APK
+      - name: Upload signed release APK (the staff-facing build)
         uses: actions/upload-artifact@v4
         with:
           name: sutra-play-release-signed-apk

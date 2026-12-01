@@ -148,40 +148,14 @@ class LanguageInteractor @Inject constructor(
     }
 
     companion object {
+        // Only the languages Sutra ships (see localeFilters in app/build.gradle.kts); others would just show English.
         val languageList: List<AppLanguage> = listOf(
             AppLanguage.System,
             AppLanguage.English,
-            AppLanguage.Arabic,
-            AppLanguage.Catalan,
-            AppLanguage.Danish,
-            AppLanguage.German,
-            AppLanguage.Spanish,
-            AppLanguage.Farsi,
-            AppLanguage.French,
-            AppLanguage.Galician,
-            AppLanguage.Hebrew,
             AppLanguage.Hindi,
-            AppLanguage.Indonesian,
-            AppLanguage.Italian,
-            AppLanguage.Japanese,
-            AppLanguage.Korean,
-            AppLanguage.Dutch,
-            AppLanguage.Polish,
-            AppLanguage.Portuguese,
-            AppLanguage.PortuguesePortugal,
-            AppLanguage.Romanian,
-            AppLanguage.Russian,
-            AppLanguage.Swedish,
             AppLanguage.Gujarati,
             AppLanguage.Marathi,
             AppLanguage.Odia,
-            AppLanguage.Tamil,
-            AppLanguage.Vietnamese,
-            AppLanguage.Turkish,
-            AppLanguage.Ukrainian,
-            AppLanguage.ChineseSimplified,
-            AppLanguage.ChineseTraditional,
-            AppLanguage.Zulu,
         )
     }
 }

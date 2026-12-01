@@ -4,6 +4,9 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.viewpager2.widget.ViewPager2
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -95,14 +98,53 @@ class MainActivity : BaseActivity<Binding>() {
         }
         val host = supportFragmentManager.findFragmentById(R.id.container) as? NavHostFragment ?: return
         host.navController.addOnDestinationChangedListener { _, destination, _ ->
-            fab.visibility = if (destination.id == R.id.mainFragment) android.view.View.VISIBLE else android.view.View.GONE
+            if (destination.id == R.id.mainFragment) {
+                bindFabToRunningTab(fab, host)
+            } else {
+                fab.visibility = android.view.View.GONE
+            }
         }
     }
+
+    /**
+     * The button would cover the date selector and bottom tabs on Records and Statistics, so it is only shown on
+     * the first (Running records) tab. The pager is not ready yet when the destination changes, so look for it
+     * a bounded number of times instead of watching the whole view tree.
+     */
+    private fun bindFabToRunningTab(fab: View, host: NavHostFragment, attempt: Int = 0) {
+        val pager = findPager(host.childFragmentManager.primaryNavigationFragment?.view)
+        if (pager == null) {
+            fab.visibility = View.GONE
+            if (attempt < FAB_BIND_MAX_ATTEMPTS) fab.postDelayed({ bindFabToRunningTab(fab, host, attempt + 1) }, FAB_BIND_RETRY_MS)
+            return
+        }
+        fab.visibility = if (pager.currentItem == RUNNING_TAB_POSITION) View.VISIBLE else View.GONE
+        if (boundPager === pager) return
+        boundPager = pager
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                fab.visibility = if (position == RUNNING_TAB_POSITION) View.VISIBLE else View.GONE
+            }
+        })
+    }
+
+    private fun findPager(view: View?): ViewPager2? {
+        if (view is ViewPager2) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) findPager(view.getChildAt(i))?.let { return it }
+        }
+        return null
+    }
+
+    private var boundPager: ViewPager2? = null
 
     private companion object {
         const val FAB_MARGIN_DP = 16
         const val FAB_ELEVATION = 4f
         const val FAB_COLOR = "#07162B"
+        const val RUNNING_TAB_POSITION = 0
+        const val FAB_BIND_MAX_ATTEMPTS = 20
+        const val FAB_BIND_RETRY_MS = 100L
     }
 
     override fun initViewModel() = with(viewModel) {

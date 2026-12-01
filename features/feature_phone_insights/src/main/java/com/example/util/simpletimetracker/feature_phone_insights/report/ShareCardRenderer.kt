@@ -8,6 +8,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatters
 
 /** Draws the branded 1080px-wide share card. Pure Canvas, nothing leaves the phone. */
@@ -16,7 +19,9 @@ object ShareCardRenderer {
     fun render(content: ReportContent, logo: Bitmap?, isDark: Boolean = false): Bitmap {
         val pal = if (isDark) DARK else LIGHT
         val topApps = content.apps.take(MAX_APPS)
-        val height = HEADER_H + STATS_H + CHART_H + TITLE_H + topApps.size * ROW_H + FOOTER_H
+        val insights = content.insights.take(MAX_INSIGHTS)
+        val insightsH = if (insights.isEmpty()) 0 else TITLE_H + insights.size * INSIGHT_ROW_H
+        val height = HEADER_H + STATS_H + CHART_H + insightsH + TITLE_H + topApps.size * ROW_H + FOOTER_H
         val bitmap = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -25,6 +30,7 @@ object ShareCardRenderer {
         var y = drawHeader(canvas, paint, content, logo)
         y = drawStats(canvas, paint, content, y, pal)
         y = drawChart(canvas, paint, content.dailyBars, y, pal)
+        y = drawInsights(canvas, insights, y, pal)
         y = drawApps(canvas, paint, topApps, y, pal)
         drawFooter(canvas, paint, y, pal)
         return bitmap
@@ -36,6 +42,7 @@ object ShareCardRenderer {
         p.shader = null
         logo?.let { c.drawBitmap(Bitmap.createScaledBitmap(it, LOGO, LOGO, true), PAD.toFloat(), 56f, null) }
         text(c, p, "Sutra", PAD + LOGO + 28f, 126f, 64f, Color.WHITE, bold = true)
+        // The title no longer repeats the app name.
         text(c, p, content.title, PAD.toFloat(), 232f, 44f, Color.WHITE, bold = true)
         text(c, p, content.periodText, PAD.toFloat(), 284f, 34f, CYAN)
         return HEADER_H
@@ -66,9 +73,34 @@ object ShareCardRenderer {
             val left = PAD + slot * i + slot * 0.18f
             p.color = if (i == bars.lastIndex) pal.accent else pal.chartMuted
             c.drawRoundRect(RectF(left, baseline - barH, left + slot * 0.64f, baseline), 14f, 14f, p)
-            text(c, p, label, left, baseline + 44f, 26f, pal.muted)
+            p.textSize = 26f
+            p.typeface = Typeface.DEFAULT
+            val labelX = left + slot * 0.32f - p.measureText(label) / 2f
+            text(c, p, label, labelX, baseline + 44f, 26f, pal.muted)
         }
         return top + CHART_H
+    }
+
+    private fun drawInsights(c: Canvas, insights: List<String>, top: Int, pal: Palette): Int {
+        if (insights.isEmpty()) return top
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        text(c, p, "What stands out", PAD.toFloat(), top + 70f, 40f, pal.ink, bold = true)
+        var y = top + TITLE_H
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.ink; textSize = 32f }
+        insights.forEach { line ->
+            p.color = pal.accent
+            c.drawCircle(PAD + 10f, y + 24f, 8f, p)
+            val layout = StaticLayout.Builder.obtain(line, 0, line.length, tp, WIDTH - PAD * 2 - 40)
+                .setMaxLines(2)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
+            c.save()
+            c.translate(PAD + 36f, y)
+            layout.draw(c)
+            c.restore()
+            y += INSIGHT_ROW_H
+        }
+        return y
     }
 
     private fun drawApps(c: Canvas, p: Paint, apps: List<ReportApp>, top: Int, pal: Palette): Int {
@@ -109,6 +141,8 @@ object ShareCardRenderer {
     private const val ROW_H = 120
     private const val FOOTER_H = 130
     private const val MAX_APPS = 8
+    private const val MAX_INSIGHTS = 3
+    private const val INSIGHT_ROW_H = 100
     private const val NAME_CHARS = 28
     private class Palette(val bg: Int, val card: Int, val ink: Int, val muted: Int, val chartMuted: Int, val accent: Int)
 

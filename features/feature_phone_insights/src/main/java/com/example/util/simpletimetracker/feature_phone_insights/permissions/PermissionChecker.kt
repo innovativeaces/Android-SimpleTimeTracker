@@ -26,7 +26,7 @@ enum class PermissionItem(
     ),
     LOCATION(
         "Location while using the app",
-        "Needed only for Places: it works out how long you spend at Home, Office and other places you save.",
+        "Needed only for Places: it works out how long you spend at Home, Office and other places you save. Precise is best, approximate also works.",
         false,
     ),
     BACKGROUND_LOCATION(
@@ -64,7 +64,8 @@ class PermissionChecker(context: Context) {
         PermissionItem.NOTIFICATIONS ->
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 runtime(Manifest.permission.POST_NOTIFICATIONS)
-        PermissionItem.LOCATION -> runtime(Manifest.permission.ACCESS_FINE_LOCATION)
+        // Approximate location is enough: the network provider still gives place-level fixes.
+        PermissionItem.LOCATION -> runtime(Manifest.permission.ACCESS_FINE_LOCATION) || runtime(Manifest.permission.ACCESS_COARSE_LOCATION)
         PermissionItem.BACKGROUND_LOCATION ->
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
                 runtime(Manifest.permission.ACCESS_BACKGROUND_LOCATION)

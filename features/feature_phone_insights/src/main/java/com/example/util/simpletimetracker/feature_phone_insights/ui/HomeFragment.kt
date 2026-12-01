@@ -300,7 +300,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
     }
 }
 
-/** "Tracking healthy" or "Tracking paused since HH:MM" for the home screen. */
+/** "Tracking healthy", "Last updated HH:MM" or "Tracking paused" for the home screen. */
 data class TrackingStatus(val healthy: Boolean, val text: String) {
     companion object {
         private const val STALE_MS = 45 * 60_000L
@@ -312,7 +312,7 @@ data class TrackingStatus(val healthy: Boolean, val text: String) {
                 prefs.isPaused -> TrackingStatus(false, "Tracking paused" + (if (last > 0) " since ${Formatters.time(last)}" else ""))
                 !PermissionChecker(context).hasUsageAccess() -> TrackingStatus(false, "Needs usage access")
                 last == 0L -> TrackingStatus(true, "Getting started")
-                nowMs - last > STALE_MS -> TrackingStatus(false, "Tracking paused since ${Formatters.time(last)}")
+                nowMs - last > STALE_MS -> TrackingStatus(false, "Last updated ${Formatters.time(last)}")
                 else -> TrackingStatus(true, "Tracking healthy")
             }
         }

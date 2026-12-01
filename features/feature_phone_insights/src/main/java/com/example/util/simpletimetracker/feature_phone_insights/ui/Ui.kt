@@ -44,7 +44,9 @@ class Ui(val context: Context) {
 
     val textPrimary: Int get() = attr(R.attr.appTextPrimaryColor)
     val textMuted: Int get() = ColorUtils.setAlphaComponent(textPrimary, MUTED_ALPHA)
-    val cardColor: Int get() = attr(R.attr.appCardBackgroundColor)
+    /** Page and card surfaces for Sutra screens: tinted light, navy dark, so cards never vanish into the page. */
+    val backgroundColor: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_bg_dark else R.color.pi_bg_light)
+    val cardColor: Int get() = ContextCompat.getColor(context, if (isDark) R.color.pi_card_dark else R.color.pi_card_light)
     val isDark: Boolean get() = ColorUtils.calculateLuminance(attr(R.attr.appBackgroundColor)) < DARK_LUMINANCE
     /** Warm streak colour, readable on cards in light and dark. */
     val streakColor: Int get() = if (isDark) Color.parseColor("#FFB74D") else Color.parseColor("#B45309")
@@ -185,6 +187,7 @@ class Ui(val context: Context) {
     fun card(parent: LinearLayout, title: String? = null, subtitle: String? = null): LinearLayout {
         val root = LayoutInflater.from(context).inflate(R.layout.pi_card, parent, false)
         parent.addView(root)
+        (root as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(cardColor)
         val body = root.findViewById<LinearLayout>(R.id.piCardBody)
         if (title != null) {
             body.addView(text(title, HEADLINE, bold = true))

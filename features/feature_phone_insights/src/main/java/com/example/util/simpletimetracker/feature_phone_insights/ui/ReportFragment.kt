@@ -37,11 +37,11 @@ class ReportFragment : ScreenFragment<ReportData>() {
     private var current: ReportData? = null
 
     private val savePdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        uri?.let { write(it) { out -> current?.let { d -> ReportExporter.writePdf(d.content, out) } } }
+        uri?.let { write(it) { out -> current?.let { d -> ReportExporter.writePdf(d.content, out); true } ?: false } }
     }
 
     private val saveCsv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { write(it) { out -> current?.let { d -> out.write(ReportExporter.csv(d.csvRows).toByteArray()) } } }
+        uri?.let { write(it) { out -> current?.let { d -> out.write(ReportExporter.csv(d.csvRows).toByteArray()); true } ?: false } }
     }
 
     override suspend fun load(fromMs: Long, toMs: Long, nowMs: Long): ReportData {
@@ -60,13 +60,13 @@ class ReportFragment : ScreenFragment<ReportData>() {
 
         val insights = InsightGenerator.generate(summary(week, info, nowMs, weekFrom, tomorrow), summary(prev, info, nowMs, prevFrom, weekFrom).takeIf { it.totalMs > 0 })
         val content = ReportContent(
-            title = "Sutra weekly report",
+            title = "Weekly report",
             periodText = "${Formatters.date(weekFrom)} to ${Formatters.date(today)}",
             totalScreenText = Formatters.duration(week.screen.totalScreenMs),
             unlocks = week.screen.unlocks,
             insights = insights,
             apps = week.apps.map { ReportApp(info.label(it.packageName), info.category(it.packageName).label, it.totalMs, it.opens) },
-            dailyBars = dailyBars(week, weekFrom),
+            dailyBars = dailyBars(week, weekFrom, nowMs),
         )
         val csv = thirty.apps.flatMap { app ->
             app.perDayMs.map { (date, ms) ->
@@ -79,12 +79,16 @@ class ReportFragment : ScreenFragment<ReportData>() {
     private fun dailyBars(
         snap: com.example.util.simpletimetracker.feature_phone_insights.data.UsageSnapshot,
         fromMs: Long,
+        nowMs: Long,
     ): List<Pair<String, Long>> {
         val start = Instant.ofEpochMilli(fromMs).atZone(zone).toLocalDate()
-        val totals = snap.apps.flatMap { it.perDayMs.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
+        // Same calculator as the dashboard, so the report bars always match what the dashboard shows.
         return (0..DAYS_BACK).map { i ->
             val d = start.plusDays(i)
-            d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) to (totals[d] ?: 0L)
+            val dayFrom = TimeSplit.startOfDay(d, zone)
+            val dayTo = TimeSplit.startOfDay(d.plusDays(1), zone)
+            val total = ScreenStatsCalculator.calculate(snap.screenEvents, snap.sessions, dayFrom, dayTo, nowMs, zone).totalScreenMs
+            d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) to total
         }
     }
 
@@ -145,17 +149,20 @@ class ReportFragment : ScreenFragment<ReportData>() {
         }
     }
 
-    private fun write(uri: Uri, block: (java.io.OutputStream) -> Unit) {
+    /** [block] returns true only when it really wrote the file; otherwise the empty file is removed and no success is shown. */
+    private fun write(uri: Uri, block: (java.io.OutputStream) -> Boolean) {
         val resolver = requireContext().contentResolver
         viewLifecycleOwner.lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) {
-                try {
-                    resolver.openOutputStream(uri)?.use(block) != null
+                val written = try {
+                    resolver.openOutputStream(uri)?.use(block) == true
                 } catch (e: java.io.IOException) {
                     false
                 }
+                if (!written) runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }
+                written
             }
-            Toast.makeText(requireContext(), if (ok) "Saved" else "Could not save the file", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), if (ok) "Saved" else "Could not save the file. Open the report again and retry.", Toast.LENGTH_SHORT).show()
         }
     }
 

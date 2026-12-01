@@ -1,5 +1,6 @@
 package com.example.util.simpletimetracker.feature_phone_insights.report
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -20,6 +21,8 @@ object ShareImage {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, content.title)
+            // clipData makes the share sheet show a reliable preview and grants the read permission to the target.
+            clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         return Intent.createChooser(send, "Share report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -29,7 +32,9 @@ object ShareImage {
         val logo = BitmapFactory.decodeResource(context.resources, R.drawable.sutra_logo_color)
         val bitmap = ShareCardRenderer.render(content, logo, isDark)
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
-        val file = File(dir, FILE_NAME)
+        // Remove earlier cards so the cache never fills up; a new name avoids a stale cached preview.
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "sutra-report-${System.currentTimeMillis()}.png")
         return try {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
             file
@@ -42,6 +47,5 @@ object ShareImage {
 
     private const val AUTHORITY_SUFFIX = ".provider"
     private const val DIR = "shared_reports"
-    private const val FILE_NAME = "sutra-report.png"
     private const val PNG_QUALITY = 100
 }

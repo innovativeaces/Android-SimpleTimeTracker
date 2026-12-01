@@ -117,6 +117,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.viewpager2)
     implementation(project(":core"))
     implementation(project(":data_local"))
     implementation(project(":resources"))

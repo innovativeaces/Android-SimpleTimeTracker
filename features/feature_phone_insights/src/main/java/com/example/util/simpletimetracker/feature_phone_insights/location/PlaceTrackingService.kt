@@ -144,7 +144,7 @@ class PlaceTrackingService : Service() {
                     LocationManager.NETWORK_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
                 )
             }
-            if (fast && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            if (fast && hasFineLocation() && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER, interval, 0f, listener, Looper.getMainLooper(),
                 )
@@ -160,6 +160,11 @@ class PlaceTrackingService : Service() {
             stopSelf()
         }
     }
+
+    /** GPS needs the precise permission; with approximate only, the network provider is used. */
+    private fun hasFineLocation(): Boolean =
+        androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun handleLocation(location: Location) {
         val previous = lastSaved

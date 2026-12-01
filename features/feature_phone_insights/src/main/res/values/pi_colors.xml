@@ -3,11 +3,16 @@
     <color name="pi_blue_deep">#00478F</color>
     <color name="pi_blue_indigo">#2E3192</color>
     <color name="pi_cyan">#5EF9F6</color>
-    <!-- Trend colours, calmer than pure red/green, still distinct in colour-blind modes by icon and sign. -->
+    <!-- Sutra surfaces: tinted light page, navy dark pair (matches the share card). -->
+    <color name="pi_bg_light">#F4F7FB</color>
+    <color name="pi_card_light">#FFFFFF</color>
+    <color name="pi_bg_dark">#07162B</color>
+    <color name="pi_card_dark">#102640</color>
+    <!-- Icon and badge tints only, about 4:1 on cards; text always goes through Ui.chip / Ui.readable. Calmer than pure red/green, still distinct in colour-blind modes by icon and sign. -->
     <color name="pi_good">#2E8F68</color>
     <color name="pi_bad">#C65D57</color>
     <!-- Category set adapted from the Okabe-Ito colour-blind-safe palette; cyan is not used here. -->
-    <color name="pi_cat_social">#7A6FD0</color>
+    <color name="pi_cat_social">#C2185B</color>
     <color name="pi_cat_work">#2F6FB5</color>
     <color name="pi_cat_communication">#56B4E9</color>
     <color name="pi_cat_entertainment">#D9772B</color>

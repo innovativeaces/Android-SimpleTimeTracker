@@ -51,6 +51,10 @@ class PhoneInsightsActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !isDarkTheme(this@PhoneInsightsActivity)
         }
         toolbar = findViewById(R.id.piToolbar)
+        Ui(this).backgroundColor.let { bg ->
+            root.setBackgroundColor(bg)
+            toolbar.setBackgroundColor(bg)
+        }
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         supportFragmentManager.addOnBackStackChangedListener { updateBackIcon() }
         navBar = SutraNavBar(this, onDashboard = ::goDashboard, onTimers = ::openTimers, onSettings = ::goSettings)
