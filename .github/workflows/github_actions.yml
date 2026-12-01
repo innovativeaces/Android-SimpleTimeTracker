@@ -26,6 +26,20 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
+      - name: Auto-format (manual runs only) and publish the patch
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          ./gradlew ktlintFormat --continue || true
+          git diff > ktlint-format.patch || true
+          wc -l ktlint-format.patch
+
+      - name: Upload format patch
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ktlint-format-patch
+          path: ktlint-format.patch
+
       - name: Run style check
         run: ./gradlew ktlintCheck --continue
 
