@@ -1,0 +1,10 @@
+<resources>
+    <color name="pi_widget_surface">@color/pi_card_dark</color>
+    <color name="pi_widget_hero">@color/pi_primary_container_dark</color>
+    <color name="pi_widget_on_hero">@color/pi_on_primary_container_dark</color>
+    <color name="pi_widget_chip">@color/pi_secondary_container_dark</color>
+    <color name="pi_widget_timer">@color/pi_tertiary_container_dark</color>
+    <color name="pi_widget_on_timer">@color/pi_on_tertiary_container_dark</color>
+    <color name="pi_widget_text">#E6E8F2</color>
+    <color name="pi_widget_muted">#B4B9C8</color>
+</resources>

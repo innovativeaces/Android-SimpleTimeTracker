@@ -17,6 +17,7 @@ import com.example.util.simpletimetracker.feature_phone_insights.R
 import com.example.util.simpletimetracker.feature_phone_insights.collector.CollectWorker
 import com.example.util.simpletimetracker.feature_phone_insights.collector.InsightsCollection
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.habit.RecapWorker
 import com.example.util.simpletimetracker.feature_phone_insights.habit.ReminderWorker
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
 import com.google.android.material.appbar.MaterialToolbar
@@ -68,6 +69,15 @@ class PhoneInsightsActivity : AppCompatActivity() {
         if (savedInstanceState == null) showRoot()
     }
 
+    /** A tap on the daily recap while Sutra is already open lands on the Report tab (Today). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_REPORT, false) && InsightsPrefs.get(this).hasConsent) {
+            replaceRoot(ReportTabFragment())
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val appContext = applicationContext
@@ -86,7 +96,10 @@ class PhoneInsightsActivity : AppCompatActivity() {
             PlaceTrackingService.ensureRunning(appContext)
         }
         // Keeps the daily reminder in step with the saved choice (needs no consent).
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { ReminderWorker.sync(appContext) } }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { ReminderWorker.sync(appContext) }
+            runCatching { RecapWorker.sync(appContext) }
+        }
     }
 
     fun showRoot() {
@@ -94,6 +107,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         val prefs = InsightsPrefs.get(this)
         val first: Fragment = when {
             !prefs.onboardingDone -> OnboardingFragment()
+            prefs.hasConsent && intent?.getBooleanExtra(EXTRA_OPEN_REPORT, false) == true -> ReportTabFragment()
             prefs.hasConsent -> TodayFragment()
             else -> ConsentFragment()
         }
@@ -199,6 +213,8 @@ class PhoneInsightsActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Set by the daily recap notification: open on the Report tab, Today. */
+        const val EXTRA_OPEN_REPORT = "sutra_open_report"
         private const val TRANSFORM_MS = 350L
         private const val STEP_STACK = "permission_steps"
         private const val STT_PREFS = "prefs_simple_time_tracker"

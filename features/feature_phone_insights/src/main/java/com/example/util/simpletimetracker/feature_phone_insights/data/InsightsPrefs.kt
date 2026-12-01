@@ -169,6 +169,11 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getBoolean(KEY_REMINDER, false)
         set(value) = prefs.edit().putBoolean(KEY_REMINDER, value).apply()
 
+    /** Daily recap notification (today's numbers, built on the phone). On by default; it stays silent without notification permission. */
+    var recapEnabled: Boolean
+        get() = prefs.getBoolean(KEY_RECAP, true)
+        set(value) = prefs.edit().putBoolean(KEY_RECAP, value).apply()
+
     var reminderHour: Int
         get() = prefs.getInt(KEY_REMINDER_HOUR, DEFAULT_REMINDER_HOUR).coerceIn(0, 23)
         set(value) = prefs.edit().putInt(KEY_REMINDER_HOUR, value.coerceIn(0, 23)).apply()
@@ -233,6 +238,7 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_WIZARD_AUTO = "wizard_auto_shown"
         private const val KEY_ONBOARDED = "onboarding_done"
         private const val KEY_REMINDER = "reminder_enabled"
+        private const val KEY_RECAP = "recap_enabled"
         private const val KEY_REMINDER_HOUR = "reminder_hour"
         private const val KEY_REMINDER_MINUTE = "reminder_minute"
         private const val KEY_LAST_SHARED_DAY = "last_shared_day"
