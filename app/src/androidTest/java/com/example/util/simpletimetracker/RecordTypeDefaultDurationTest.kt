@@ -50,7 +50,8 @@ class RecordTypeDefaultDurationTest : BaseUiTest() {
 
         // Change
         longClickOnView(withText(type1))
-        onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo())
+        ensureTypeAdditionalFieldsShown()
+        tryAction { onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo()) }
         clickOnViewWithId(changeRecordTypeR.id.tvChangeRecordTypeAdditionalDefaultDurationSelectorValue)
         clickOnViewWithId(dialogsR.id.tvNumberKeyboard1)
         clickOnViewWithId(dialogsR.id.tvNumberKeyboard0)
@@ -61,7 +62,8 @@ class RecordTypeDefaultDurationTest : BaseUiTest() {
 
         // Disable
         longClickOnView(withText(type1))
-        onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo())
+        ensureTypeAdditionalFieldsShown()
+        tryAction { onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo()) }
         clickOnViewWithText("1$minuteString")
         clickOnViewWithId(dialogsR.id.btnNumberKeyboardDelete)
         clickOnViewWithId(dialogsR.id.btnNumberKeyboardDelete)
@@ -77,7 +79,8 @@ class RecordTypeDefaultDurationTest : BaseUiTest() {
 
         // Check
         longClickOnView(withText(type1))
-        onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo())
+        ensureTypeAdditionalFieldsShown()
+        tryAction { onView(withText(coreR.string.change_record_type_default_duration)).perform(nestedScrollTo()) }
         checkViewIsDisplayed(
             allOf(
                 withId(changeRecordTypeR.id.tvChangeRecordTypeAdditionalDefaultDurationSelectorValue),
