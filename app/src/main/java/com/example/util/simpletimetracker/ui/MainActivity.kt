@@ -1,14 +1,13 @@
 package com.example.util.simpletimetracker.ui
 
 import android.view.LayoutInflater
-import com.example.util.simpletimetracker.core.utils.SHORTCUT_NAVIGATION_KEY
-import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
-import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import androidx.activity.viewModels
-import com.example.util.simpletimetracker.R
 import com.example.util.simpletimetracker.core.base.BaseActivity
 import com.example.util.simpletimetracker.core.manager.ThemeManager
 import com.example.util.simpletimetracker.core.provider.ContextProvider
+import com.example.util.simpletimetracker.core.utils.SHORTCUT_NAVIGATION_KEY
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
+import com.example.util.simpletimetracker.feature_phone_insights.ui.PhoneInsightsActivity
 import com.example.util.simpletimetracker.feature_views.extension.visible
 import com.example.util.simpletimetracker.navigation.Router
 import dagger.hilt.android.AndroidEntryPoint
