@@ -31,6 +31,7 @@ data class UsageSnapshot(
 class InsightsRepository(
     private val db: InsightsDatabase,
     private val ignoredPackages: () -> Set<String> = { emptySet() },
+    private val launchablePackages: () -> Set<String> = { emptySet() },
 ) {
 
     private val usage get() = db.usageDao()
@@ -39,8 +40,9 @@ class InsightsRepository(
     suspend fun sessions(fromMs: Long, toMs: Long): List<AppSession> = withContext(Dispatchers.IO) {
         // Home screen, system UI, keyboards and Sutra are not something the person used.
         val extra = ignoredPackages()
+        val launchable = launchablePackages()
         usage.sessionsIn(fromMs, toMs).map { AppSession(it.packageName, it.startMs, it.endMs) }
-            .filterNot { AppFilter.isIgnored(it.packageName, extra) }
+            .filterNot { AppFilter.isIgnored(it.packageName, extra, launchable) }
     }
 
     suspend fun screenEvents(fromMs: Long, toMs: Long): List<RawEvent> = withContext(Dispatchers.IO) {
@@ -171,7 +173,7 @@ object InsightsGraph {
 
     fun repository(context: Context): InsightsRepository {
         val app = context.applicationContext
-        return InsightsRepository(InsightsDatabase.get(context)) { IgnoredApps.get(app) }
+        return InsightsRepository(InsightsDatabase.get(context), { IgnoredApps.get(app) }, { IgnoredApps.launchable(app) })
     }
 
     fun database(context: Context): InsightsDatabase = InsightsDatabase.get(context)

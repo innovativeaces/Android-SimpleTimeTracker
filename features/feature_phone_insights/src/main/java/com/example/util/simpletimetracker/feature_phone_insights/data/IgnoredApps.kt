@@ -15,6 +15,15 @@ object IgnoredApps {
     @Volatile
     private var cachedAtMs = 0L
 
+    @Volatile
+    private var launchable: Set<String> = emptySet()
+
+    /** Packages that have an app icon in the launcher; empty when the lookup failed (then the rule is skipped). */
+    fun launchable(context: Context): Set<String> {
+        get(context)
+        return launchable
+    }
+
     /** Does a few package-manager lookups, so call it off the main thread. */
     fun get(context: Context): Set<String> {
         val now = System.currentTimeMillis()
@@ -29,6 +38,10 @@ object IgnoredApps {
         runCatching {
             val imm = app.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.enabledInputMethodList?.forEach { result += it.packageName }
+        }
+        runCatching {
+            val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            launchable = app.packageManager.queryIntentActivities(main, 0).map { it.activityInfo.packageName }.toSet()
         }
         cached = result
         cachedAtMs = now

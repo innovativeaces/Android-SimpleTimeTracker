@@ -169,6 +169,25 @@ class TimelineTest {
     }
 
     @Test
+    fun `setup wizard permission controller and installer are never shown`() {
+        assertTrue(AppFilter.isIgnored("com.google.android.googlesdksetup"))
+        assertTrue(AppFilter.isIgnored("com.google.android.permissioncontroller"))
+        assertTrue(AppFilter.isIgnored("com.google.android.packageinstaller"))
+        assertTrue(AppFilter.isIgnored("com.google.android.setupwizard"))
+    }
+
+    @Test
+    fun `an app without a launcher icon is left out once the launcher list is known`() {
+        val launchable = setOf("com.whatsapp", "com.android.chrome")
+        assertTrue(AppFilter.isIgnored("com.vendor.hiddenservice", emptySet(), launchable))
+        assertFalse(AppFilter.isIgnored("com.whatsapp", emptySet(), launchable))
+        // No launcher list (lookup failed): the rule is skipped rather than hiding everything.
+        assertFalse(AppFilter.isIgnored("com.vendor.hiddenservice", emptySet(), emptySet()))
+        val sessions = listOf(AppSession("com.whatsapp", 0, 10), AppSession("com.vendor.hiddenservice", 0, 10))
+        assertEquals(listOf("com.whatsapp"), AppFilter.filter(sessions, emptySet(), launchable).map { it.packageName })
+    }
+
+    @Test
     fun `whatsapp is communication even when android says social`() {
         assertEquals(AppCategory.COMMUNICATION, CategoryMapper.map("com.whatsapp", CategoryMapper.SYSTEM_SOCIAL, null))
         assertEquals(AppCategory.COMMUNICATION, CategoryMapper.map("com.whatsapp.w4b", CategoryMapper.SYSTEM_SOCIAL, null))
