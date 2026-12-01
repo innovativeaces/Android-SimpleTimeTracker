@@ -44,24 +44,82 @@ jobs:
           name: internal-DEBUG-do-not-install-base-debug-apk
           path: app/build/outputs/apk/base/debug/*.apk
 
-      - name: Assemble play release (R8 + resource shrinking, committed debug keystore, stable cert)
-        run: ./gradlew assemblePlayRelease
+      - name: Require signing secrets (fail loudly, never fall back to a debug key)
+        env:
+          KS_B64: ${{ secrets.SUTRA_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.SUTRA_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SUTRA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SUTRA_KEY_PASSWORD }}
+          OLD_KS_B64: ${{ secrets.SUTRA_OLD_KEYSTORE_B64 }}
+        run: |
+          for v in KS_B64 KS_PASS KS_ALIAS KEY_PASS OLD_KS_B64; do
+            if [ -z "${!v}" ]; then echo "::error::Missing GitHub secret for $v (SUTRA_* signing secrets). Refusing to build a release."; exit 1; fi
+          done
+          mkdir -p "$RUNNER_TEMP/sign"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/sign/new.p12"
+          echo "$OLD_KS_B64" | base64 -d > "$RUNNER_TEMP/sign/old.p12"
+          echo "::add-mask::$KS_PASS"; echo "::add-mask::$KEY_PASS"
 
-      - name: Verify signature, label, application id
+      - name: Assemble play release APK + AAB (unsigned, R8 + resource shrinking)
+        run: ./gradlew assemblePlayRelease bundlePlayRelease
+
+      - name: Sign release APK (v3 key rotation, lineage old -> new) and AAB
+        env:
+          KS_PASS: ${{ secrets.SUTRA_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SUTRA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SUTRA_KEY_PASSWORD }}
         run: |
           set -e
-          APK=$(ls app/build/outputs/apk/play/release/*.apk | head -n 1)
-          echo "APK: $APK"; ls -l "$APK"
+          S="$RUNNER_TEMP/sign"
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
-          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|application-label:|application-debuggable" | tee badging.txt || true
-          ls -l app/build/outputs/apk/play/debug/*.apk
+          echo "build-tools: $BT"
+          # old = the previously shipped (public debug) cert that staff phones already trust.
+          # NOTE: old.p12 is the public Android debug key (password literally "android"), not a secret.
+          "$BT/apksigner" rotate --out "$S/lineage"             --old-signer --ks "$S/old.p12" --ks-key-alias androiddebugkey --ks-pass pass:android             --new-signer --ks "$S/new.p12" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS
+          UNSIGNED=$(ls app/build/outputs/apk/play/release/*.apk | head -n 1)
+          mkdir -p signed
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$S/aligned.apk"
+          # First signer (old) signs v1/v2 so API < 28 devices still see the old cert and can update;
+          # v3 carries the lineage and the new key for API 28+.
+          "$BT/apksigner" sign             --ks "$S/old.p12" --ks-key-alias androiddebugkey --ks-pass pass:android             --next-signer --ks "$S/new.p12" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS             --lineage "$S/lineage" --rotation-min-sdk-version 28             --out signed/Sutra.apk "$S/aligned.apk"
+          rm -f signed/*.idsig
+          cp "$S/lineage" signed/sutra-signing-lineage.bin
+          # AAB: Play upload key = the NEW key (jar signing; no lineage in bundles)
+          AAB=$(ls app/build/outputs/bundle/playRelease/*.aab | head -n 1)
+          jarsigner -keystore "$S/new.p12" -storetype PKCS12 -storepass:env KS_PASS -keypass:env KEY_PASS             -signedjar signed/Sutra.aab "$AAB" "$KS_ALIAS"
+          jarsigner -verify signed/Sutra.aab | head -3
+
+      - name: Verify signature, lineage, label, application id
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          "$BT/apksigner" verify --verbose --print-certs signed/Sutra.apk | tee signer.txt
+          "$BT/apksigner" lineage --print-certs -i signed/sutra-signing-lineage.bin | tee lineage.txt || true
+          "$BT/aapt2" dump badging signed/Sutra.apk | grep -E "^package:|application-label:|application-debuggable|sdkVersion" | tee badging.txt || true
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" signer.txt
+          grep -q "^Verifies" signer.txt
+          cat signer.txt lineage.txt | grep -qi "0626d928778b3263" || { echo "::error::new release cert not present in signer output"; exit 1; }
+          ls -l signed
 
       - name: Upload signed release APK (the staff-facing build)
         uses: actions/upload-artifact@v4
         with:
           name: sutra-play-release-signed-apk
-          path: app/build/outputs/apk/play/release/*.apk
+          path: signed/Sutra.apk
+          if-no-files-found: error
+
+      - name: Upload signed AAB (future Play upload key = new key)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-play-release-signed-aab
+          path: signed/Sutra.aab
+          if-no-files-found: error
+
+      - name: Upload signing lineage (certs only, safe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-signing-lineage
+          path: signed/sutra-signing-lineage.bin
           if-no-files-found: error
 
       - name: Upload verification output
@@ -71,5 +129,6 @@ jobs:
           name: sutra-release-verification
           path: |
             signer.txt
+            lineage.txt
             badging.txt
           if-no-files-found: ignore

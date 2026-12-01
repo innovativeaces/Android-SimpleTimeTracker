@@ -7,3 +7,9 @@ build/
 /captures
 .externalNativeBuild
 .cxx
+
+# signing material must never be committed
+*.keystore
+*.jks
+*.p12
+*.pfx
