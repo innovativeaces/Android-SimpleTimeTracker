@@ -78,13 +78,14 @@ for mode in light dark; do
   adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-3-preview-pages"
   adb shell input swipe 540 1700 540 300 400; adb shell input swipe 540 1700 540 300 400; sleep 1; shot "main-$mode-4-preview-hide-choices"
   $TAP "Share on WhatsApp"; sleep 3; shot "main-$mode-5-share-step"
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-  adb shell input keyevent KEYCODE_BACK; sleep 2
+  # The share sheet or WhatsApp is now in front: start Sutra again (it lands on Today) instead of guessing how many Backs.
+  adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
   $TAP "Report" exact; shot "main-$mode-6-report-today"
   $TAP "Yesterday" exact; shot "main-$mode-6b-report-yesterday"
   $TAP "Weekly" exact; shot "main-$mode-6c-report-weekly"
   $TAP "Share report"; sleep 4; shot "main-$mode-6d-weekly-preview"
-  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-6e-weekly-preview-pages"
+  adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
   $TAP "Settings" exact; shot "main-$mode-7-settings"
   $TAP "Timers" exact; shot "main-$mode-8-timers"
 done
