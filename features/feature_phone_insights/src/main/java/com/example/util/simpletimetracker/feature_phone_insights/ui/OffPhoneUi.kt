@@ -164,15 +164,23 @@ object OffPhoneUi {
                 addView(endBtn)
             },
         )
+        var saving = false
         saveAction = {
-            val typed = field.findViewWithTag<EditText>(FIELD_TAG).text.toString()
-            fragment.viewLifecycleOwner.lifecycleScope.launch {
-                val typeId = if (typed.isNotBlank()) HabitBridge.activityForTypedName(typed) else chosen?.id ?: 0L
-                when {
-                    typeId == 0L -> toast(ui, if (typed.isNotBlank()) "Type a name with letters or numbers" else "Pick or type what you did")
-                    end <= start -> toast(ui, "The end time must be after the start time")
-                    end > state.nowMs -> toast(ui, "That time has not happened yet")
-                    else -> {
+            if (!saving) {
+                saving = true
+                val typed = field.findViewWithTag<EditText>(FIELD_TAG).text.toString()
+                fragment.viewLifecycleOwner.lifecycleScope.launch {
+                    val typeId = if (typed.isNotBlank()) HabitBridge.activityForTypedName(typed) else chosen?.id ?: 0L
+                    val problem = when {
+                        typeId == 0L -> if (typed.isNotBlank()) "Type a name with letters or numbers" else "Pick or type what you did"
+                        end <= start -> "The end time must be after the start time"
+                        end > state.nowMs -> "That time has not happened yet"
+                        else -> null
+                    }
+                    if (problem != null) {
+                        saving = false
+                        toast(ui, problem)
+                    } else {
                         toast(ui, save(typeId, start, end, existing, state))
                         dialog.dismiss()
                         reload()
@@ -188,7 +196,9 @@ object OffPhoneUi {
     /** Saves without overlapping other blocks: only the free part is kept. Returns what to tell the person. */
     private suspend fun save(typeId: Long, start: Long, end: Long, existing: TimerBlock?, state: OffPhoneState): String {
         val editing = existing?.takeIf { it.recordId != 0L }
-        val others = state.blocks.filter { editing == null || it.recordId != editing.recordId }
+        // Read the blocks again: a quick double tap or Enter must not save the same range twice.
+        val latest = HabitBridge.blocks(state.dayStartMs, state.nowMs).ifEmpty { state.blocks }
+        val others = latest.filter { editing == null || it.recordId != editing.recordId }
         if (editing != null) {
             val taken = others.map { TimeSpan(it.startMs, if (it.running) state.nowMs else it.endMs) }
             val parts = OffPhone.freeParts(TimeSpan(start, end), taken)
@@ -233,8 +243,10 @@ object OffPhoneUi {
             setTextColor(ui.textPrimary)
             setHintTextColor(ui.textMuted)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnEditorActionListener { v, action, _ ->
-                if (action == EditorInfo.IME_ACTION_DONE) {
+            setOnEditorActionListener { v, action, event ->
+                // A hardware Enter reports both key down and key up: only the first one saves.
+                if (event != null && event.action != android.view.KeyEvent.ACTION_DOWN) return@setOnEditorActionListener true
+                if (action == EditorInfo.IME_ACTION_DONE || event != null) {
                     onSave(v.text.toString())
                     true
                 } else {
