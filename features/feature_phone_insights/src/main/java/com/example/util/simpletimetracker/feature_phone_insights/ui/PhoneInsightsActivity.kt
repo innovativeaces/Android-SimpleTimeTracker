@@ -143,10 +143,11 @@ class PhoneInsightsActivity : AppCompatActivity() {
         // The launcher entry of this app is the timers screen. Its action and category are dropped so the
         // timers screen does not treat this as a fresh home-screen launch and bounce back here.
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        val intent = Intent(launch)
-            .setAction(null)
-            .removeCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = Intent(launch).apply {
+            action = null
+            removeCategory(Intent.CATEGORY_LAUNCHER)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
         startActivity(intent)
         finish()
     }
