@@ -40,7 +40,6 @@ class SutraSmokeTest {
 
     private fun seedPrefsAndStrictMode() {
         val prefs = InsightsPrefs.get(context)
-        prefs.clearAll()
         prefs.consentTimeMs = System.currentTimeMillis()
         prefs.consentVersion = InsightsPrefs.CONSENT_VERSION
         prefs.onboardingDone = true
@@ -54,7 +53,6 @@ class SutraSmokeTest {
     @After
     fun tearDown() {
         oldPolicy?.let { old -> instrumentation.runOnMainSync { StrictMode.setThreadPolicy(old) } }
-        InsightsPrefs.get(context).clearAll()
     }
 
     private fun label(name: String): String {
