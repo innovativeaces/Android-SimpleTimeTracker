@@ -104,13 +104,14 @@ class PlaceTrackingService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+            InsightsPrefs.get(this).gate.recordSuccess(FeatureFlag.PLACES)
             true
         } catch (e: SecurityException) {
-            InsightsPrefs.get(this).gate.recordFailure(FeatureFlag.PLACES)
+            // Missing permission: an OS policy refusal, not a fault in the feature. Do not count it.
             stopSelf()
             false
         } catch (e: IllegalStateException) {
-            InsightsPrefs.get(this).gate.recordFailure(FeatureFlag.PLACES)
+            // ForegroundServiceStartNotAllowedException and background-start limits land here. Also not a fault.
             stopSelf()
             false
         }
@@ -180,17 +181,20 @@ class PlaceTrackingService : Service() {
     private fun saveFix(location: Location) {
         val onWifi = isOnWifi()
         scope.launch {
-            InsightsGraph.database(applicationContext).placesDao().insertFix(
-                LocationFixEntity(
-                    timeMs = location.time,
-                    lat = location.latitude,
-                    lon = location.longitude,
-                    accuracyM = location.accuracy,
-                    speedMps = if (location.hasSpeed()) location.speed else 0f,
-                    isGps = location.provider == LocationManager.GPS_PROVIDER,
-                    onWifi = onWifi,
-                ),
-            )
+            // A failed save is a genuine fault: guard() counts it (3 in a row switch Places off) and resets on success.
+            InsightsPrefs.get(applicationContext).gate.guard(FeatureFlag.PLACES) {
+                InsightsGraph.database(applicationContext).placesDao().insertFix(
+                    LocationFixEntity(
+                        timeMs = location.time,
+                        lat = location.latitude,
+                        lon = location.longitude,
+                        accuracyM = location.accuracy,
+                        speedMps = if (location.hasSpeed()) location.speed else 0f,
+                        isGps = location.provider == LocationManager.GPS_PROVIDER,
+                        onWifi = onWifi,
+                    ),
+                )
+            }
             InsightsPrefs.get(applicationContext).lastFixMs = location.time
             InsightsPrefs.get(applicationContext).gate.guard(FeatureFlag.STEPS) {
                 StepRecorder(applicationContext).recordOnce()

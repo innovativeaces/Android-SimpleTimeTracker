@@ -244,7 +244,8 @@ class HomeFragment : ScreenFragment<HomeData>() {
         body.addView(ui.text("More tools", Ui.CAPTION, bold = true, color = ui.accent).apply {
             setPadding(0, ui.dp(Ui.SPACE_3), 0, ui.dp(Ui.SPACE_1))
         })
-        body.addView(ui.muted("Places, activity and steps, data per app and notification counts are off until you turn them on in Settings and privacy."))
+        val off = FeatureFlag.values().filter { !gate.isEnabled(it) }.joinToString(", ") { it.title.lowercase() }
+        body.addView(ui.muted("Switched off: $off. Turn them on in Settings and privacy."))
     }
 
     private fun shortcutRow(title: String, icon: Int, onClick: () -> Unit): View {

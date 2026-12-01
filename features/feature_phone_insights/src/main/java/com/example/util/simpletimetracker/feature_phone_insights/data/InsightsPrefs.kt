@@ -60,6 +60,20 @@ class InsightsPrefs(context: Context) : FlagStore {
         get() = prefs.getLong(KEY_CHECKPOINT, 0L)
         set(value) = prefs.edit().putLong(KEY_CHECKPOINT, value).apply()
 
+    /**
+     * Start of the data Sutra is allowed to hold. Set when data is deleted or consent is withdrawn so the
+     * collectors never re-read the history the user just removed. 0 means no limit.
+     */
+    var dataSinceMs: Long
+        get() = prefs.getLong(KEY_DATA_SINCE, 0L)
+        set(value) = prefs.edit().putLong(KEY_DATA_SINCE, value).apply()
+
+    /** Marks "now" as the point history is read from, for after a wipe or withdrawal. */
+    fun startFreshFromNow(nowMs: Long = System.currentTimeMillis()) {
+        usageCheckpointMs = nowMs
+        dataSinceMs = nowMs
+    }
+
     var lastCollectMs: Long
         get() = prefs.getLong(KEY_LAST_COLLECT, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_COLLECT, value).apply()
@@ -106,13 +120,14 @@ class InsightsPrefs(context: Context) : FlagStore {
     }
 
     companion object {
-        const val CONSENT_VERSION = 1
+        const val CONSENT_VERSION = 2
         private const val FILE_NAME = "phone_insights_prefs"
         private const val KEY_CONSENT_TIME = "consent_time"
         private const val KEY_CONSENT_VERSION = "consent_version"
         private const val KEY_PAUSED = "paused"
         private const val KEY_RETENTION = "retention_days"
         private const val KEY_CHECKPOINT = "usage_checkpoint"
+        private const val KEY_DATA_SINCE = "data_since"
         private const val KEY_LAST_COLLECT = "last_collect"
         private const val KEY_LAST_FIX = "last_fix"
         private const val KEY_SKIPPED = "wizard_skipped"

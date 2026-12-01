@@ -8,6 +8,9 @@ import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPr
 import com.example.util.simpletimetracker.feature_phone_insights.domain.Retention
 import com.example.util.simpletimetracker.feature_phone_insights.habit.ReminderWorker
 import com.example.util.simpletimetracker.feature_phone_insights.location.PlaceTrackingService
+import com.example.util.simpletimetracker.feature_phone_insights.motion.ActivityRecognitionRegistrar
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionChecker
+import com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
 
@@ -154,11 +157,31 @@ class SettingsFragment : ScreenFragment<InsightsPrefs>() {
         prefs.consentVersion = 0
         prefs.placesEnabled = false
         PlaceTrackingService.stop(ctx)
+        ActivityRecognitionRegistrar.unregister(ctx)
         CollectWorker.cancel(ctx)
+        // Nothing is collected while consent is withdrawn, and old history is never re-read later.
+        prefs.startFreshFromNow()
         viewLifecycleOwner.lifecycleScope.launch {
             if (deleteData) repo.deleteEverything(ctx)
-            (activity as? PhoneInsightsActivity)?.showRoot()
+            if (PermissionChecker(ctx).isGranted(PermissionItem.NOTIFICATION_ACCESS)) {
+                promptTurnOffNotificationAccess()
+            } else {
+                (activity as? PhoneInsightsActivity)?.showRoot()
+            }
         }
+    }
+
+    private fun promptTurnOffNotificationAccess() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Turn off notification access?")
+            .setMessage("Sutra has stopped counting notifications. To remove the access completely, switch it off for Sutra on the next screen.")
+            .setPositiveButton("Open settings") { _, _ ->
+                runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                (activity as? PhoneInsightsActivity)?.showRoot()
+            }
+            .setNegativeButton("Later") { _, _ -> (activity as? PhoneInsightsActivity)?.showRoot() }
+            .setCancelable(false)
+            .show()
     }
 
     private companion object {

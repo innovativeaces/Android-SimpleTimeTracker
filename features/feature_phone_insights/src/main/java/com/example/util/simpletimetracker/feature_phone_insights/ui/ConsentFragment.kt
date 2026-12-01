@@ -20,15 +20,22 @@ object ConsentText {
     val tracked = listOf(
         Triple(R.drawable.ic_smartphone_24px, "App usage", "Which apps you open and for how long."),
         Triple(R.drawable.ic_schedule_24px, "Screen time and unlocks", "When the screen is on and how often you unlock."),
-        Triple(R.drawable.ic_data_usage_24px, "Data use", "Mobile and Wi-Fi data per app."),
-        Triple(R.drawable.ic_notifications_24px, "Notification counts", "How many each app sends. Never the message."),
-        Triple(R.drawable.ic_place_24px, "Places (optional)", "Time at Home, Office and other places you save."),
-        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (optional)", "Walking, sitting and daily steps."),
+        Triple(R.drawable.ic_data_usage_24px, "Data usage (optional, starts on)", "Mobile and Wi-Fi data used by each app."),
+        Triple(R.drawable.ic_notifications_24px, "Notification counts (optional, starts on)", "How many each app sends. Only the app name and time, never the message."),
+        Triple(
+            R.drawable.ic_place_24px,
+            "Places (optional, starts on)",
+            "Saves your GPS position on this phone every few minutes and keeps it for about 90 days. " +
+                "Only the time you spend at Home, Office and other places is shown.",
+        ),
+        Triple(R.drawable.ic_directions_walk_24px, "Activity and steps (optional, starts on)", "Walking, sitting and daily steps."),
+        Triple(R.drawable.ic_place_24px, "Probably-outdoor estimate (optional, starts on)", "A rough guess of time outdoors from signal and movement. It needs Places."),
     )
     val promises = listOf(
         "Everything stays on this phone only.",
         "Nothing is sent to iTechFixr or anyone else.",
         "You can pause, export or delete everything at any time.",
+        "The optional extras above start ON. Switch any of them off on this screen before you start, or later in Settings.",
         "You can withdraw by turning tracking off in Settings, or by uninstalling the app.",
     )
 }
@@ -60,6 +67,7 @@ class ConsentFragment : Fragment() {
             if (i > 0) promise.addView(ui.spacer(Ui.SPACE_2))
             promise.addView(row(ui, R.drawable.ic_check_circle_24px, null, line, ui.good))
         }
+        if (!readOnly) FeatureToggles.render(this, ui, column, beforeConsent = true) { }
         if (readOnly) {
             val info = ui.card(column)
             val whenText = if (prefs.consentTimeMs > 0) Formatters.date(prefs.consentTimeMs) + " " + Formatters.time(prefs.consentTimeMs) else "not given"
@@ -128,6 +136,8 @@ class ConsentFragment : Fragment() {
             consentTimeMs = System.currentTimeMillis()
             consentVersion = InsightsPrefs.CONSENT_VERSION
             isPaused = false
+            // The wizard is shown right now; it must never be forced again later (no surprise permission dialogs).
+            wizardAutoShown = true
         }
         CollectWorker.schedule(ctx)
         (activity as PhoneInsightsActivity).replaceRoot(WizardFragment())

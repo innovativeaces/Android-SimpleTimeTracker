@@ -29,7 +29,7 @@ class UsageCollector(context: Context) {
         if (!PermissionChecker(appContext).hasUsageAccess()) return@withContext false
 
         val checkpoint = prefs.usageCheckpointMs
-        val from = if (checkpoint > 0L) checkpoint else nowMs - FIRST_RUN_LOOKBACK_MS
+        val from = if (checkpoint > 0L) checkpoint else maxOf(nowMs - FIRST_RUN_LOOKBACK_MS, prefs.dataSinceMs)
         // Null while the phone is locked or access is missing: keep the checkpoint and retry later.
         val events = reader.read(from, nowMs) ?: return@withContext false
 

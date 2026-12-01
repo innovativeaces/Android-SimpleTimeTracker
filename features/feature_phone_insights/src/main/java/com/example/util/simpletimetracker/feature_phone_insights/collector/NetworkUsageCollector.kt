@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.os.RemoteException
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
+import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsPrefs
 import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageAggregator
 import com.example.util.simpletimetracker.feature_phone_insights.domain.DataUsageRow
 import com.example.util.simpletimetracker.feature_phone_insights.domain.TimeSplit
@@ -29,12 +30,16 @@ class NetworkUsageCollector(context: Context) {
         val uidToPackage = mapUidsToPackages()
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val rows = mutableListOf<DataUsageRow>()
+        val since = InsightsPrefs.get(appContext).dataSinceMs
         for (offset in 0 until days) {
             val date = today.minusDays(offset.toLong())
             val dayStart = TimeSplit.startOfDay(date, zone)
             val dayEnd = minOf(nowMs, TimeSplit.startOfDay(date.plusDays(1), zone))
-            val mobile = bytesPerUid(manager, ConnectivityManager.TYPE_MOBILE, dayStart, dayEnd)
-            val wifi = bytesPerUid(manager, ConnectivityManager.TYPE_WIFI, dayStart, dayEnd)
+            // Never read history from before the user deleted data or withdrew consent.
+            val readFrom = maxOf(dayStart, since)
+            if (readFrom >= dayEnd) continue
+            val mobile = bytesPerUid(manager, ConnectivityManager.TYPE_MOBILE, readFrom, dayEnd)
+            val wifi = bytesPerUid(manager, ConnectivityManager.TYPE_WIFI, readFrom, dayEnd)
             rows += DataUsageAggregator.rowsForDay(dayStart, mobile, wifi, uidToPackage)
         }
         if (rows.isNotEmpty()) repo.saveDataUsage(rows)
@@ -44,12 +49,15 @@ class NetworkUsageCollector(context: Context) {
         val result = HashMap<Int, Long>()
         try {
             val stats = manager.querySummary(type, null, fromMs, toMs)
-            val bucket = NetworkStats.Bucket()
-            while (stats.hasNextBucket()) {
-                stats.getNextBucket(bucket)
-                result[bucket.uid] = (result[bucket.uid] ?: 0L) + bucket.rxBytes + bucket.txBytes
+            try {
+                val bucket = NetworkStats.Bucket()
+                while (stats.hasNextBucket()) {
+                    stats.getNextBucket(bucket)
+                    result[bucket.uid] = (result[bucket.uid] ?: 0L) + bucket.rxBytes + bucket.txBytes
+                }
+            } finally {
+                stats.close()
             }
-            stats.close()
         } catch (e: SecurityException) {
             return emptyMap()
         } catch (e: RemoteException) {

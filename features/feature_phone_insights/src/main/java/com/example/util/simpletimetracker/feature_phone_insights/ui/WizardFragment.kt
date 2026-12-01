@@ -70,7 +70,7 @@ class WizardFragment : Fragment() {
         val bottom = ui.card(column)
         mainButton = ui.primaryButton("Allow all") { onMainClicked() }
         bottom.addView(mainButton)
-        bottom.addView(ui.textButton("Not now") { finish() })
+        bottom.addView(ui.textButton("Not now") { prefs.wizardAutoShown = true; finish() })
         refreshUi()
         return scroll
     }

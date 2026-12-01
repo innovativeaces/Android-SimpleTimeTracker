@@ -134,13 +134,16 @@ class InsightsRepository(private val db: InsightsDatabase) {
         places.clearSteps()
         usage.clearDataUsage()
         usage.clearNotifications()
-        InsightsPrefs.get(context).lastFixMs = 0L
+        InsightsPrefs.get(context).apply {
+            lastFixMs = 0L
+            dataSinceMs = System.currentTimeMillis()
+        }
     }
 
     suspend fun deleteEverything(context: Context) = withContext(Dispatchers.IO) {
         db.clearAllTables()
         InsightsPrefs.get(context).apply {
-            usageCheckpointMs = 0L
+            startFreshFromNow()
             lastCollectMs = 0L
             lastFixMs = 0L
         }
