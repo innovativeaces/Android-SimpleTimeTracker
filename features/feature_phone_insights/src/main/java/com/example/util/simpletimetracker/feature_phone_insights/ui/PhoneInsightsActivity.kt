@@ -161,7 +161,7 @@ class PhoneInsightsActivity : AppCompatActivity() {
         when (current) {
             is HomeFragment -> navBar.show(SutraNavBar.DASHBOARD)
             is SettingsFragment -> navBar.show(SutraNavBar.SETTINGS)
-            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment -> navBar.hide()
+            is ScreenFragment<*>, is OnboardingFragment, is ConsentFragment, is PermissionStepFragment, is PermissionListFragment, is ExpressIntroFragment, is ExpressSummaryFragment -> navBar.hide()
             else -> Unit
         }
     }

@@ -104,6 +104,28 @@ class FeatureGateTest {
     }
 
     @Test
+    fun `express walk lists only what is missing, in the agreed order`() {
+        val flags = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+        val none: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { false }
+        assertEquals(
+            listOf("USAGE_ACCESS", "BATTERY", "LOCATION", "NOTIFICATIONS", "BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION", "NOTIFICATION_ACCESS"),
+            flags.expressPending(none).map { it.name },
+        )
+        val usageOnly: (com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem) -> Boolean = { it.name == "USAGE_ACCESS" }
+        assertEquals("BATTERY", flags.expressPending(usageOnly).first().name)
+        assertTrue(flags.expressPending { true }.isEmpty())
+    }
+
+    @Test
+    fun `granting location switches on places and activity switches on steps`() {
+        val flags = com.example.util.simpletimetracker.feature_phone_insights.FeatureFlags
+        val loc = com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem.LOCATION
+        val act = com.example.util.simpletimetracker.feature_phone_insights.permissions.PermissionItem.ACTIVITY_RECOGNITION
+        assertTrue(flags.expressFlags(loc).contains(FeatureFlag.PLACES))
+        assertTrue(flags.expressFlags(act).containsAll(listOf(FeatureFlag.STEPS, FeatureFlag.ACTIVITY)))
+    }
+
+    @Test
     fun `steps and activity ask for activity recognition alone`() {
         listOf(FeatureFlag.STEPS, FeatureFlag.ACTIVITY).forEach {
             assertEquals(listOf("ACTIVITY_RECOGNITION"), it.permissions.map { p -> p.name })

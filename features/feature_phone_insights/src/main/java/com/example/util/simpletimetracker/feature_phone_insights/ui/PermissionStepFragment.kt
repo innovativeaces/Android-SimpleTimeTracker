@@ -42,6 +42,9 @@ class PermissionStepFragment : Fragment() {
     private val item: PermissionItem get() = PermissionItem.valueOf(requireArguments().getString(ARG_ITEM).orEmpty())
     private val flag: FeatureFlag? get() = requireArguments().getString(ARG_FLAG)?.let(FeatureFlag::valueOf)
     private val isRoot: Boolean get() = requireArguments().getBoolean(ARG_ROOT)
+    private val isExpress: Boolean get() = requireArguments().getBoolean(ARG_EXPRESS)
+    private val expressQueue: List<PermissionItem>
+        get() = requireArguments().getString(ARG_QUEUE).orEmpty().split(',').filter { it.isNotEmpty() }.map(PermissionItem::valueOf)
 
     /** 0 = normal page, 1..3 = the restricted-settings unlock steps. */
     private var unlockStep = 0
@@ -114,6 +117,11 @@ class PermissionStepFragment : Fragment() {
                 cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
             }
         }
+        if (isExpress) {
+            val args = requireArguments()
+            box.addView(ui.text("Step ${args.getInt(ARG_INDEX)} of ${args.getInt(ARG_TOTAL)}", Ui.CAPTION, bold = true, color = Color.WHITE))
+            box.addView(ui.spacer(Ui.SPACE_2))
+        }
         box.addView(ui.badge(iconFor(item), Color.WHITE, 80))
         box.addView(ui.spacer(Ui.SPACE_3))
         val title = if (unlockStep > 0) "Android blocks this for apps installed from a file" else titleFor(item, flag)
@@ -130,8 +138,9 @@ class PermissionStepFragment : Fragment() {
         body.addView(ui.spacer(Ui.SPACE_2))
         body.addView(ui.muted(item.reason, Ui.BODY))
         body.addView(ui.spacer(Ui.SPACE_3))
+        if (isExpress) body.addView(ui.muted(EXPRESS_NOTE, Ui.CAPTION))
         body.addView(ui.primaryButton("Continue") { onContinue() })
-        body.addView(ui.textButton("Not now") { onNotNow() })
+        body.addView(ui.textButton(if (isExpress) "Skip this one" else "Not now") { onNotNow() })
         if (checker.isSpecialAccess(item)) {
             body.addView(ui.textButton("The switch is greyed out?") { unlockStep = 2; render() })
         }
@@ -217,6 +226,10 @@ class PermissionStepFragment : Fragment() {
     }
 
     private fun onNotNow() {
+        if (isExpress) {
+            advanceExpress()
+            return
+        }
         // A feature that cannot work without this permission goes back to OFF, so the switch never lies.
         val f = flag
         if (f != null && item in f.required) switchFlagOff(f)
@@ -226,6 +239,11 @@ class PermissionStepFragment : Fragment() {
     /** The step is over: start the feature if it can work, offer the next page of the same feature, or close. */
     private fun complete() {
         if (finished) return
+        if (isExpress) {
+            ExpressSetup.applyGranted(requireContext().applicationContext, item)
+            advanceExpress()
+            return
+        }
         val f = flag
         if (f != null) {
             val next = FeatureFlags.nextStep(f, item, checker::isGranted)
@@ -252,9 +270,32 @@ class PermissionStepFragment : Fragment() {
         (activity as? PhoneInsightsActivity)?.openStep(of(next, f))
     }
 
+    /** Express walk: next page, or the summary after the last one. A skipped item just stays off. */
+    private fun advanceExpress() {
+        if (finished) return
+        finished = true
+        val host = activity as? PhoneInsightsActivity ?: return
+        val rest = expressQueue
+        val args = requireArguments()
+        if (rest.isEmpty()) {
+            host.openStep(ExpressSummaryFragment.of(isRoot))
+            return
+        }
+        host.openStep(of(rest.first(), root = isRoot, express = ExpressPlan(rest.drop(1), args.getInt(ARG_INDEX) + 1, args.getInt(ARG_TOTAL))))
+    }
+
     private fun close() {
         finished = true
         val host = activity as? PhoneInsightsActivity ?: return
+        if (isRoot && !isExpress && item == PermissionItem.USAGE_ACCESS && checker.isGranted(item)) {
+            val prefs = InsightsPrefs.get(requireContext())
+            if (!prefs.expressOffered) {
+                // Offered once, right after the core permission. Skippable, never forced.
+                prefs.expressOffered = true
+                host.replaceRoot(ExpressIntroFragment.of(root = true))
+                return
+            }
+        }
         if (isRoot) host.showRoot() else host.closeSteps()
     }
 
@@ -284,6 +325,11 @@ class PermissionStepFragment : Fragment() {
         private const val ARG_ITEM = "item"
         private const val ARG_FLAG = "flag"
         private const val ARG_ROOT = "root"
+        private const val ARG_EXPRESS = "express"
+        private const val ARG_QUEUE = "queue"
+        private const val ARG_INDEX = "index"
+        private const val ARG_TOTAL = "total"
+        const val EXPRESS_NOTE = "Sutra cannot turn this on by itself. It is your own tap, and you can skip it."
         private const val STATE_STEP = "unlock_step"
         private const val STATE_AWAITING = "awaiting"
         private const val RETURN_DELAY_MS = 350L
@@ -299,11 +345,22 @@ class PermissionStepFragment : Fragment() {
         val UNLOCK_BUTTONS = listOf("Step 1: Try the switch", "Step 2: Unlock", "Step 3: Turn it on")
 
         /** [flag] is the feature being switched on (null for setup). [root] replaces the whole screen instead of stacking. */
-        fun of(item: PermissionItem, flag: FeatureFlag? = null, root: Boolean = false) = PermissionStepFragment().apply {
+        fun of(
+            item: PermissionItem,
+            flag: FeatureFlag? = null,
+            root: Boolean = false,
+            express: ExpressPlan? = null,
+        ) = PermissionStepFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_ITEM, item.name)
                 flag?.let { putString(ARG_FLAG, it.name) }
                 putBoolean(ARG_ROOT, root)
+                express?.let {
+                    putBoolean(ARG_EXPRESS, true)
+                    putString(ARG_QUEUE, it.after.joinToString(",") { p -> p.name })
+                    putInt(ARG_INDEX, it.index)
+                    putInt(ARG_TOTAL, it.total)
+                }
             }
         }
 

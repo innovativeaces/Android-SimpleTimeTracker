@@ -24,6 +24,30 @@ object FeatureFlags {
         return flag.permissions.drop(index + 1).firstOrNull { !isGranted(it) }
     }
 
+    /** Order of the "turn on full tracking" walk. Each item is its own page and its own tap. */
+    val EXPRESS_ORDER: List<PermissionItem> = listOf(
+        PermissionItem.USAGE_ACCESS,
+        PermissionItem.BATTERY,
+        PermissionItem.LOCATION,
+        PermissionItem.NOTIFICATIONS,
+        PermissionItem.BACKGROUND_LOCATION,
+        PermissionItem.ACTIVITY_RECOGNITION,
+        PermissionItem.NOTIFICATION_ACCESS,
+    )
+
+    /** Express steps still to do, in order. Granted ones are skipped. */
+    fun expressPending(isGranted: (PermissionItem) -> Boolean): List<PermissionItem> =
+        EXPRESS_ORDER.filter { !isGranted(it) }
+
+    /** Features that get switched on once [item] is granted during the express walk. */
+    fun expressFlags(item: PermissionItem): List<FeatureFlag> = when (item) {
+        PermissionItem.USAGE_ACCESS -> listOf(FeatureFlag.DATA_USAGE)
+        PermissionItem.LOCATION -> listOf(FeatureFlag.PLACES, FeatureFlag.OUTDOOR_ESTIMATE)
+        PermissionItem.ACTIVITY_RECOGNITION -> listOf(FeatureFlag.ACTIVITY, FeatureFlag.STEPS)
+        PermissionItem.NOTIFICATION_ACCESS -> listOf(FeatureFlag.NOTIFICATION_COUNTS)
+        else -> emptyList()
+    }
+
     /** True when every permission [flag] cannot work without is granted. */
     fun isUsable(flag: FeatureFlag, isGranted: (PermissionItem) -> Boolean): Boolean = flag.required.all(isGranted)
 }

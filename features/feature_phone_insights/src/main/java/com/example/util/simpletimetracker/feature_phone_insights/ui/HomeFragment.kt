@@ -100,6 +100,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
         }
         placesPausedCard(container)
         batteryCard(container, data)
+        expressCard(container, data)
         data.habit?.let { HabitCard.render(ui, container, it, data.now, zone) { openTimers() } }
         hero(container, data)
         if (data.current.apps.isEmpty()) {
@@ -125,6 +126,16 @@ class HomeFragment : ScreenFragment<HomeData>() {
         body.addView(ui.textButton("Not now") {
             prefs.wizardSkipped = prefs.wizardSkipped + battery.name
             refresh()
+        })
+    }
+
+    /** Optional shortcut for people who want everything on in one sitting. The quick start stays the default. */
+    private fun expressCard(container: LinearLayout, data: HomeData) {
+        val checker = PermissionChecker(requireContext())
+        if (data.missingCount > 0 || FeatureFlags.expressPending(checker::isGranted).isEmpty()) return
+        val body = ui.card(container, "Want full tracking?", "Places, steps, activity and notification counts each need their own permission. Do them all in one sitting, one page at a time. You tap each one yourself and can skip any.")
+        body.addView(ui.primaryButton("Turn on full tracking") {
+            (activity as PhoneInsightsActivity).openStep(ExpressIntroFragment.of(root = false))
         })
     }
 

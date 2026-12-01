@@ -113,6 +113,11 @@ class InsightsPrefs(context: Context) : FlagStore {
         prefs.edit().putBoolean(KEY_DEFAULTS_MIGRATED, true).apply()
     }
 
+    /** The full-tracking offer is shown once after setup; this remembers it was shown. */
+    var expressOffered: Boolean
+        get() = prefs.getBoolean(KEY_EXPRESS_OFFERED, false)
+        set(value) = prefs.edit().putBoolean(KEY_EXPRESS_OFFERED, value).apply()
+
     /** True once the 2-screen welcome has been seen. */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDED, false)
@@ -154,6 +159,7 @@ class InsightsPrefs(context: Context) : FlagStore {
         private const val KEY_REMINDER = "reminder_enabled"
         private const val KEY_REMINDER_HOUR = "reminder_hour"
         private const val KEY_LAND = "open_sutra_first"
+        private const val KEY_EXPRESS_OFFERED = "express_offered"
         private const val KEY_UNLOCKED = "restricted_unlocked_confirmed"
         private const val KEY_DEFAULTS_MIGRATED = "defaults_migrated_v3"
         private const val DEFAULT_REMINDER_HOUR = 19
