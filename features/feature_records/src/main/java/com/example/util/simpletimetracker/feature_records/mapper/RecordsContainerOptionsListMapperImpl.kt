@@ -29,7 +29,7 @@ class RecordsContainerOptionsListMapperImpl @Inject constructor(
             .map(::mapItemFromModel)
 
         // Sutra cut-down: record filters and the calendar view are hidden from the menu (code kept).
-        result += listOf(
+        result += listOf<RecordsContainerOptionsListItem>(
             RecordsContainerOptionsListItem.Share,
             RecordsContainerOptionsListItem.SelectDate,
             RecordsContainerOptionsListItem.BackToToday,
