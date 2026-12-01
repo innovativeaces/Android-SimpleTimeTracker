@@ -98,11 +98,14 @@ jobs:
           set -e
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
           "$BT/apksigner" verify --verbose --print-certs signed/Sutra.apk | tee signer.txt
-          "$BT/apksigner" lineage --print-certs -i signed/sutra-signing-lineage.bin | tee lineage.txt || true
+          # What each Android version sees: API 24-27 use the v2 block (old cert, so installs update in place),
+          # API 28+ use v3 with the lineage (new cert, which also accepts an install signed by the old cert).
+          { echo "== API 24-27 =="; "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 24 --max-sdk-version 27 signed/Sutra.apk | grep -E "^Verifies|Verified using v[23] |certificate SHA-256";             echo "== API 28+ =="; "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 28 signed/Sutra.apk | grep -E "^Verifies|Verified using v3 |certificate SHA-256"; } | tee lineage.txt
+          grep -q "4f3f8465" lineage.txt || { echo "::error::old cert (4f3f8465) not visible to API 24-27: in-place update would fail there"; exit 1; }
           "$BT/aapt2" dump badging signed/Sutra.apk | grep -E "^package:|application-label:|application-debuggable|sdkVersion" | tee badging.txt || true
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" signer.txt
           grep -q "^Verifies" signer.txt
-          cat signer.txt lineage.txt | grep -qi "0626d928778b3263" || { echo "::error::new release cert not present in signer output"; exit 1; }
+          grep -qi "0626d928778b3263" signer.txt lineage.txt || { echo "::error::new release cert not present in signer output"; exit 1; }
           ls -l signed
 
       - name: Fail if the release manifest requests INTERNET (Sutra must be offline)
