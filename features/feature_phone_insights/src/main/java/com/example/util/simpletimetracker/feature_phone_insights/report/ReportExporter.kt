@@ -8,7 +8,14 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatte
 import java.io.OutputStream
 import java.time.LocalDate
 
-data class ReportApp(val name: String, val category: String, val totalMs: Long, val opens: Int)
+data class ReportApp(
+    val name: String,
+    val category: String,
+    val totalMs: Long,
+    val opens: Int,
+    /** Used only to look up the app icon for the share card; empty means "use the letter tile". */
+    val packageName: String = "",
+)
 
 data class ReportCsvRow(val date: LocalDate, val packageName: String, val appName: String, val category: String, val minutes: Long)
 

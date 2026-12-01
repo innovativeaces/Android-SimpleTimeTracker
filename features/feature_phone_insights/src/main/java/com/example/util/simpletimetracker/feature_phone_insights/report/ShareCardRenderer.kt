@@ -16,7 +16,12 @@ import com.example.util.simpletimetracker.feature_phone_insights.domain.Formatte
 /** Draws the branded 1080px-wide share card. Pure Canvas, nothing leaves the phone. */
 object ShareCardRenderer {
 
-    fun render(content: ReportContent, logo: Bitmap?, isDark: Boolean = false): Bitmap {
+    fun render(
+        content: ReportContent,
+        logo: Bitmap?,
+        isDark: Boolean = false,
+        icons: Map<String, Bitmap> = emptyMap(),
+    ): Bitmap {
         val pal = if (isDark) DARK else LIGHT
         val topApps = content.apps.take(MAX_APPS)
         val insights = content.insights.take(MAX_INSIGHTS)
@@ -31,7 +36,7 @@ object ShareCardRenderer {
         y = drawStats(canvas, paint, content, y, pal)
         y = drawChart(canvas, paint, content.dailyBars, y, pal)
         y = drawInsights(canvas, insights, y, pal)
-        y = drawApps(canvas, paint, topApps, y, pal)
+        y = drawApps(canvas, paint, topApps, y, pal, icons)
         drawFooter(canvas, paint, y, pal)
         return bitmap
     }
@@ -103,12 +108,14 @@ object ShareCardRenderer {
         return y
     }
 
-    private fun drawApps(c: Canvas, p: Paint, apps: List<ReportApp>, top: Int, pal: Palette): Int {
+    private fun drawApps(c: Canvas, p: Paint, apps: List<ReportApp>, top: Int, pal: Palette, icons: Map<String, Bitmap>): Int {
         text(c, p, "Top apps", PAD.toFloat(), top + 70f, 40f, pal.ink, bold = true)
         var y = top + TITLE_H
         apps.forEach { app ->
-            text(c, p, app.name.take(NAME_CHARS), PAD.toFloat(), y + 44f, 36f, pal.ink, bold = true)
-            text(c, p, app.category, PAD.toFloat(), y + 84f, 26f, pal.muted)
+            drawAppIcon(c, p, app, icons[app.packageName], y + (ROW_H - ICON_PX) / 2f, pal)
+            val textX = (PAD + ICON_PX + ICON_GAP).toFloat()
+            text(c, p, app.name.take(NAME_CHARS), textX, y + 44f, 36f, pal.ink, bold = true)
+            text(c, p, app.category, textX, y + 84f, 26f, pal.muted)
             val d = Formatters.duration(app.totalMs)
             p.textSize = 36f
             p.typeface = Typeface.DEFAULT_BOLD
@@ -116,6 +123,24 @@ object ShareCardRenderer {
             y += ROW_H
         }
         return y
+    }
+
+    /** Real app icon when we have it, otherwise a rounded tile with the first letter of the app name. */
+    private fun drawAppIcon(c: Canvas, p: Paint, app: ReportApp, icon: Bitmap?, top: Float, pal: Palette) {
+        val left = PAD.toFloat()
+        val rect = RectF(left, top, left + ICON_PX, top + ICON_PX)
+        if (icon != null) {
+            c.drawBitmap(icon, null, rect, null)
+            return
+        }
+        p.shader = null
+        p.color = pal.chartMuted
+        c.drawRoundRect(rect, ICON_RADIUS, ICON_RADIUS, p)
+        val letter = app.name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
+        p.color = pal.ink
+        p.textSize = ICON_PX * 0.5f
+        p.typeface = Typeface.DEFAULT_BOLD
+        c.drawText(letter, rect.centerX() - p.measureText(letter) / 2f, rect.centerY() + p.textSize * 0.35f, p)
     }
 
     private fun drawFooter(c: Canvas, p: Paint, top: Int, pal: Palette) {
@@ -140,7 +165,10 @@ object ShareCardRenderer {
     private const val TITLE_H = 120
     private const val ROW_H = 120
     private const val FOOTER_H = 130
-    private const val MAX_APPS = 8
+    const val MAX_APPS = 8
+    const val ICON_PX = 72
+    private const val ICON_GAP = 20
+    private const val ICON_RADIUS = 16f
     private const val MAX_INSIGHTS = 3
     private const val INSIGHT_ROW_H = 100
     private const val NAME_CHARS = 28
