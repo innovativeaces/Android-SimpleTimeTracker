@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ cloud backup and device transfer. Sutra phone insights stay on this phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="phone_insights.db" />
+        <exclude domain="database" path="phone_insights.db-wal" />
+        <exclude domain="database" path="phone_insights.db-shm" />
+        <exclude domain="database" path="phone_insights.db-journal" />
+        <exclude domain="sharedpref" path="phone_insights_prefs.xml" />
+        <exclude domain="sharedpref" path="sutra_starter.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="phone_insights.db" />
+        <exclude domain="database" path="phone_insights.db-wal" />
+        <exclude domain="database" path="phone_insights.db-shm" />
+        <exclude domain="database" path="phone_insights.db-journal" />
+        <exclude domain="sharedpref" path="phone_insights_prefs.xml" />
+        <exclude domain="sharedpref" path="sutra_starter.xml" />
+    </device-transfer>
+</data-extraction-rules>

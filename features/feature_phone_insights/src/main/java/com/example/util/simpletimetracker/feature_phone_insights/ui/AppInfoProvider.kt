@@ -9,6 +9,7 @@ import android.util.LruCache
 import android.widget.ImageView
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.LifecycleCoroutineScope
+import com.example.util.simpletimetracker.feature_phone_insights.collector.UidPackageResolver
 import com.example.util.simpletimetracker.feature_phone_insights.data.AppMetaEntity
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsRepository
 import com.example.util.simpletimetracker.feature_phone_insights.domain.AppCategory
@@ -28,6 +29,7 @@ class AppInfoProvider private constructor(
     private val iconSizePx = (ICON_DP * context.resources.displayMetrics.density).toInt()
 
     fun label(packageName: String): String {
+        if (packageName == UidPackageResolver.OTHER_BUCKET) return "Other / System"
         meta[packageName]?.label?.let { return it }
         return try {
             pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()

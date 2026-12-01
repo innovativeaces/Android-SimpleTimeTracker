@@ -3,6 +3,7 @@ package com.example.util.simpletimetracker.feature_phone_insights.collector
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.RemoteException
 import com.example.util.simpletimetracker.feature_phone_insights.data.InsightsGraph
@@ -27,8 +28,7 @@ class NetworkUsageCollector(context: Context) {
         val manager = appContext.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             ?: return@withContext
         val zone = ZoneId.systemDefault()
-        val uidToPackage = mapUidsToPackages()
-        val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+                val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val rows = mutableListOf<DataUsageRow>()
         val since = InsightsPrefs.get(appContext).dataSinceMs
         for (offset in 0 until days) {
@@ -40,6 +40,7 @@ class NetworkUsageCollector(context: Context) {
             if (readFrom >= dayEnd) continue
             val mobile = bytesPerUid(manager, ConnectivityManager.TYPE_MOBILE, readFrom, dayEnd)
             val wifi = bytesPerUid(manager, ConnectivityManager.TYPE_WIFI, readFrom, dayEnd)
+            val uidToPackage = UidPackageResolver(appContext.packageManager).resolve(mobile.keys + wifi.keys)
             rows += DataUsageAggregator.rowsForDay(dayStart, mobile, wifi, uidToPackage)
         }
         if (rows.isNotEmpty()) repo.saveDataUsage(rows)
@@ -68,13 +69,38 @@ class NetworkUsageCollector(context: Context) {
         return result
     }
 
-    private fun mapUidsToPackages(): Map<Int, String> {
-        val result = HashMap<Int, String>()
-        appContext.packageManager.getInstalledApplications(0).forEach { result.putIfAbsent(it.uid, it.packageName) }
-        return result
-    }
-
     private companion object {
         const val RECENT_DAYS = 8
+    }
+}
+
+/**
+ * Maps network-stat uids to a package without listing every installed app. A uid can be shared by several packages;
+ * the first one the launcher query can see wins. Anything that cannot be resolved goes into one "Other / System" bucket.
+ */
+class UidPackageResolver(private val pm: PackageManager) {
+
+    fun resolve(uids: Set<Int>): Map<Int, String> = uids.associateWith { uid -> packageFor(uid) }
+
+    private fun packageFor(uid: Int): String {
+        val packages = try {
+            pm.getPackagesForUid(uid)
+        } catch (e: RuntimeException) {
+            null
+        }
+        if (packages.isNullOrEmpty()) return OTHER_BUCKET
+        return packages.firstOrNull { isVisible(it) } ?: packages.first()
+    }
+
+    private fun isVisible(packageName: String): Boolean = try {
+        pm.getApplicationInfo(packageName, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    companion object {
+        /** Pseudo package name for traffic that belongs to no visible app. */
+        const val OTHER_BUCKET = "other.system"
     }
 }
