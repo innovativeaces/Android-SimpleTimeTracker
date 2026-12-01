@@ -31,7 +31,7 @@ object CaptionBuilder {
             }
             if (!report.hidden.isEmpty) append('\n').append(report.hidden.text)
         }
-        val summaryText = summary?.let { summaryBlock(it, MAX_CHARS - head.length - tail.length - RESERVE - MIN_TIMELINE) }.orEmpty()
+        val summaryText = summary?.let { summaryBlock(it, MAX_CHARS - head.length - tail.length - RESERVE - MIN_TIMELINE, report.showTimes) }.orEmpty()
         val budget = MAX_CHARS - head.length - summaryText.length - tail.length - RESERVE
         val lines = report.timeline.filter { it.kind != EntryKind.NO_DATA }.map { line(it, report.showTimes, report.isWeekly) }
         val body = fit(lines, budget)
@@ -39,13 +39,13 @@ object CaptionBuilder {
     }
 
     /** Phone / off-phone / not recorded, then one line per activity. Ranges are dropped first when space is short, then rows. */
-    private fun summaryBlock(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, budget: Int): String {
+    private fun summaryBlock(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, budget: Int, showTimes: Boolean): String {
         val top = "\nPhone use " + Formatters.duration(s.phoneMs) + " | Off-phone " + Formatters.duration(s.offPhoneMs) +
             " | Not recorded " + Formatters.duration(s.notRecordedMs)
         fun render(withRanges: Boolean, rows: Int): String =
             top + s.offPhone.take(rows).joinToString("") { "\n" + it.line(withRanges) } +
                 if (s.offPhone.size > rows) "\n+" + (s.offPhone.size - rows) + " more" else ""
-        for (withRanges in listOf(true, false)) {
+        for (withRanges in if (showTimes) listOf(true, false) else listOf(false)) {
             val text = render(withRanges, s.offPhone.size)
             if (text.length <= budget) return text
         }

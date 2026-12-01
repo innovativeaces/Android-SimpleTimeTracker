@@ -116,7 +116,7 @@ object DayReportPages {
         val rows = mutableListOf<Row>()
         rows += headerRow(report, logo)
         rows += tilesRow(report, pal)
-        report.summary?.takeIf { !it.isEmpty }?.let { rows += summaryRow(it, pal) }
+        report.summary?.takeIf { !it.isEmpty }?.let { rows += summaryRow(it, pal, report.showTimes) }
         if (report.categories.isNotEmpty()) rows += categoryRow(report, pal)
         if (!report.hidden.isEmpty) rows += noteRow(report.hidden.text, pal)
         val entries = report.timeline
@@ -161,7 +161,7 @@ object DayReportPages {
         text(c, p, fit(value, 56f, (w - 72).toInt(), bold = true), x + 36f, y + 140f, 56f, pal.ink, bold = true)
     }
 
-    private fun summaryRow(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, pal: Palette): Row {
+    private fun summaryRow(s: com.example.util.simpletimetracker.feature_phone_insights.domain.DaySummary, pal: Palette, showTimes: Boolean): Row {
         val shown = s.offPhone.take(SUMMARY_NAMES)
         val more = s.offPhone.size - shown.size
         val height = 24 + 64 + 66 + shown.size * SUMMARY_LINE_H + (if (more > 0) 44 else 0) + 76 + 24
@@ -175,7 +175,7 @@ object DayReportPages {
             summaryLine(c, p, x, y + 130f, w, "OFF-PHONE ACTIVITIES", Formatters.duration(s.offPhoneMs), pal)
             var ly = y + 130f + 20f
             shown.forEach {
-                drawWrapped(c, it.line(), x, ly + 38f, w, 28f, pal.muted, bold = false, maxLines = 2)
+                drawWrapped(c, it.line(showTimes), x, ly + 38f, w, 28f, pal.muted, bold = false, maxLines = 2)
                 ly += SUMMARY_LINE_H
             }
             if (more > 0) {
