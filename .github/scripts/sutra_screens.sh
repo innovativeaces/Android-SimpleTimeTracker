@@ -77,6 +77,8 @@ for mode in light dark; do
   $TAP "Keep these"
   sleep 3
   shot "main-$mode-1-today"
+  adb shell input swipe 540 1700 540 700 400; sleep 1; shot "main-$mode-1b-today-scrolled"
+  adb shell input swipe 540 700 540 1700 400; sleep 1
   $TAP "Preview and share report"
   sleep 3; shot "main-$mode-2-report-preview"
   adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-3-preview-pages"
@@ -87,6 +89,7 @@ for mode in light dark; do
   $TAP "Report" exact; shot "main-$mode-6-report-today"
   $TAP "Yesterday" exact; shot "main-$mode-6b-report-yesterday"
   $TAP "Weekly" exact; shot "main-$mode-6c-report-weekly"
+  adb shell input swipe 540 1700 540 600 400; sleep 1; shot "main-$mode-6c2-report-weekly-heatmap"
   $TAP "Share report"; sleep 4; shot "main-$mode-6d-weekly-preview"
   adb shell input swipe 540 1700 540 500 400; sleep 1; shot "main-$mode-6e-weekly-preview-pages"
   adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
