@@ -31,14 +31,14 @@ class StepRecorder(context: Context) {
     }
 
     suspend fun record(raw: Long, nowMs: Long) = withContext(Dispatchers.IO) {
-        val day = TimeSplit.startOfDay(nowMs, ZoneId.systemDefault())
+        val day = TimeSplit.startOfDay(nowMs, com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE)
         val today = dao.stepDay(day)?.let { StepAccumulator.State(it.steps, it.lastRaw) }
         val next = if (today != null) {
             StepAccumulator.apply(today, raw)
         } else {
             val yesterdayStart = TimeSplit.startOfDay(
-                Instant.ofEpochMilli(day).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(1),
-                ZoneId.systemDefault(),
+                Instant.ofEpochMilli(day).atZone(com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE).toLocalDate().minusDays(1),
+                com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE,
             )
             val yesterday = dao.stepDayAt(yesterdayStart)?.let { StepAccumulator.State(it.steps, it.lastRaw) }
             StepAccumulator.startOfDay(yesterday, raw)

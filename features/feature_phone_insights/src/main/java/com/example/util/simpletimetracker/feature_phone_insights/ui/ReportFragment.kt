@@ -88,7 +88,7 @@ class ReportFragment : ScreenFragment<ReportData>() {
             val dayFrom = TimeSplit.startOfDay(d, zone)
             val dayTo = TimeSplit.startOfDay(d.plusDays(1), zone)
             val total = ScreenStatsCalculator.calculate(snap.screenEvents, snap.sessions, dayFrom, dayTo, nowMs, zone).totalScreenMs
-            d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) to total
+            d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.LOCALE) to total
         }
     }
 

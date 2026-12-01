@@ -192,45 +192,6 @@ class SettingsDisplayViewDataInteractor @Inject constructor(
                 isChecked = prefsInteractor.getAlwaysShowWidgetActivityColors(),
             )
             result += SettingsCheckboxViewData(
-                block = SettingsBlock.DisplayMilitaryFormat,
-                title = resourceRepo.getString(R.string.settings_use_military_time),
-                subtitle = loadUseMilitaryTimeViewData(),
-                isChecked = prefsInteractor.getUseMilitaryTimeFormat(),
-            )
-            result += SettingsCheckboxViewData(
-                block = SettingsBlock.DisplayMonthDayFormat,
-                title = resourceRepo.getString(R.string.settings_use_monthday_time),
-                subtitle = loadUseMonthDayTimeViewData(),
-                isChecked = prefsInteractor.getUseMonthDayTimeFormat(),
-            )
-            val calendarTypeViewData = loadCalendarTypeViewData()
-            result += SettingsSpinnerViewData(
-                block = SettingsBlock.DisplayCalendarType,
-                title = resourceRepo.getString(R.string.settings_calendar),
-                value = calendarTypeViewData.items
-                    .getOrNull(calendarTypeViewData.selectedPosition)?.text.orEmpty(),
-                items = calendarTypeViewData.items,
-                selectedPosition = calendarTypeViewData.selectedPosition,
-                processSameItemSelected = false,
-            )
-            val durationFormatViewData = loadDurationFormatViewData()
-            result += SettingsSpinnerViewData(
-                block = SettingsBlock.DisplayDurationFormat,
-                title = resourceRepo.getString(R.string.settings_duration_format),
-                value = durationFormatViewData.items
-                    .getOrNull(durationFormatViewData.selectedPosition)?.text.orEmpty(),
-                items = durationFormatViewData.items,
-                selectedPosition = durationFormatViewData.selectedPosition,
-                processSameItemSelected = false,
-                dividerIsVisible = false,
-                bottomSpaceIsVisible = false,
-            )
-            result += SettingsHintViewData(
-                block = SettingsBlock.DisplayDurationFormatHint,
-                text = loadDurationFormatHintViewData(),
-                topSpaceIsVisible = false,
-            )
-            result += SettingsCheckboxViewData(
                 block = SettingsBlock.DisplayShowSeconds,
                 title = resourceRepo.getString(R.string.settings_show_seconds),
                 subtitle = "",

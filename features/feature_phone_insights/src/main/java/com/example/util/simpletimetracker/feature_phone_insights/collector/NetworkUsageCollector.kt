@@ -27,7 +27,7 @@ class NetworkUsageCollector(context: Context) {
         if (!PermissionChecker(appContext).hasUsageAccess()) return@withContext
         val manager = appContext.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             ?: return@withContext
-        val zone = ZoneId.systemDefault()
+        val zone = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
                 val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val rows = mutableListOf<DataUsageRow>()
         val since = InsightsPrefs.get(appContext).dataSinceMs

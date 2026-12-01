@@ -301,19 +301,8 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.retroactiveMultitaskingHintWasHidden = isEnabled
     }
 
-    suspend fun getFirstDayOfWeek(): DayOfWeek = withContext(Dispatchers.IO) {
-        // Same as in java Calendar
-        when (prefsRepo.firstDayOfWeek) {
-            1 -> DayOfWeek.SUNDAY
-            2 -> DayOfWeek.MONDAY
-            3 -> DayOfWeek.TUESDAY
-            4 -> DayOfWeek.WEDNESDAY
-            5 -> DayOfWeek.THURSDAY
-            6 -> DayOfWeek.FRIDAY
-            7 -> DayOfWeek.SATURDAY
-            else -> DayOfWeek.SUNDAY
-        }
-    }
+    // India only: weeks always start on Monday.
+    suspend fun getFirstDayOfWeek(): DayOfWeek = DayOfWeek.MONDAY
 
     suspend fun setFirstDayOfWeek(dayOfWeek: DayOfWeek) = withContext(Dispatchers.IO) {
         // Same as in java Calendar
@@ -328,9 +317,8 @@ class PrefsInteractor @Inject constructor(
         }
     }
 
-    suspend fun getStartOfDayShift(): Long = withContext(Dispatchers.IO) {
-        prefsRepo.startOfDayShift
-    }
+    // India only: the day is always 00:00 to 23:59 IST, no shift.
+    suspend fun getStartOfDayShift(): Long = 0L
 
     suspend fun setStartOfDayShift(startOfDay: Long) = withContext(Dispatchers.IO) {
         prefsRepo.startOfDayShift = startOfDay
@@ -723,17 +711,15 @@ class PrefsInteractor @Inject constructor(
         prefsRepo.numberOfCards = cardSize
     }
 
-    suspend fun getUseMilitaryTimeFormat(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.useMilitaryTimeFormat
-    }
+    // India only: always the 12-hour clock with AM/PM.
+    suspend fun getUseMilitaryTimeFormat(): Boolean = false
 
     suspend fun setUseMilitaryTimeFormat(isUsed: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.useMilitaryTimeFormat = isUsed
     }
 
-    suspend fun getUseMonthDayTimeFormat(): Boolean = withContext(Dispatchers.IO) {
-        prefsRepo.useMonthDayTimeFormat
-    }
+    // India only: dates are always day first.
+    suspend fun getUseMonthDayTimeFormat(): Boolean = false
 
     suspend fun setUseMonthDayTimeFormat(isUsed: Boolean) = withContext(Dispatchers.IO) {
         prefsRepo.useMonthDayTimeFormat = isUsed

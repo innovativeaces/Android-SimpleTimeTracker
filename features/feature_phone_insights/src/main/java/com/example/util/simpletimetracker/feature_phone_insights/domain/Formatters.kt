@@ -32,15 +32,9 @@ object Formatters {
 
     fun signedPercent(value: Int): String = if (value >= 0) "+$value%" else "-${abs(value)}%"
 
-    fun time(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String {
-        return DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
-            .format(Instant.ofEpochMilli(ms).atZone(zone))
-    }
+    fun time(ms: Long, zone: ZoneId = IndiaTime.ZONE): String = IndiaTime.time(ms)
 
-    fun date(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String {
-        return DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
-            .format(Instant.ofEpochMilli(ms).atZone(zone))
-    }
+    fun date(ms: Long, zone: ZoneId = IndiaTime.ZONE): String = IndiaTime.date(ms)
 
     fun bytes(value: Long): String {
         val kb = 1024.0

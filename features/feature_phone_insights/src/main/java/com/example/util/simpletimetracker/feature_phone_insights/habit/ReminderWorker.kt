@@ -34,7 +34,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         if (!InsightsPrefs.get(ctx).reminderEnabled) return Result.success()
-        val summary = HabitBridge.summary(System.currentTimeMillis(), ZoneId.systemDefault())
+        val summary = HabitBridge.summary(System.currentTimeMillis(), com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE)
         // Unknown data means we cannot say anything useful, so stay quiet.
         if (summary == null || summary.todayMs > 0L) return Result.success()
         notify(ctx, summary)

@@ -35,7 +35,7 @@ class ActivityFragment : ScreenFragment<ActivityData>() {
     override fun render(data: ActivityData, container: LinearLayout) {
         val totalSteps = data.stepsPerDay.sumOf { it.second }
         val hero = ui.card(container, getString(R.string.pi_t_steps))
-        hero.addView(ui.text(String.format(Locale.getDefault(), "%,d", totalSteps), Ui.DISPLAY, bold = true, color = ui.accent))
+        hero.addView(ui.text(String.format(com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.LOCALE, "%,d", totalSteps), Ui.DISPLAY, bold = true, color = ui.accent))
         hero.addView(ui.muted(if (data.stepsPerDay.isEmpty()) getString(R.string.pi_t_no_steps_counted_yet_allow_physical) else "in this period"))
         if (data.stepsPerDay.size > 1) {
             hero.addView(ui.spacer(Ui.SPACE_3))

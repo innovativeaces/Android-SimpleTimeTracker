@@ -141,39 +141,6 @@ class SettingsAdditionalViewDataInteractor @Inject constructor(
                 dividerIsVisible = true,
             )
 
-            val firstDayOfWeekViewData = loadFirstDayOfWeekViewData()
-            result += SettingsSpinnerViewData(
-                block = SettingsBlock.AdditionalFirstDayOfWeek,
-                title = resourceRepo.getString(R.string.settings_first_day_of_week),
-                value = firstDayOfWeekViewData.items
-                    .getOrNull(firstDayOfWeekViewData.selectedPosition)?.text.orEmpty(),
-                items = firstDayOfWeekViewData.items,
-                selectedPosition = firstDayOfWeekViewData.selectedPosition,
-                processSameItemSelected = false,
-            )
-
-            val startOfDayViewData = loadStartOfDayViewData()
-            result += SettingsSelectorWithButtonViewData(
-                data = SettingsSelectorViewData(
-                    block = SettingsBlock.AdditionalShiftStartOfDay,
-                    title = resourceRepo.getString(R.string.settings_start_of_day),
-                    subtitle = startOfDayViewData.hint,
-                    selectedValue = startOfDayViewData.startOfDayValue,
-                    bottomSpaceIsVisible = false,
-                    dividerIsVisible = false,
-                ),
-                buttonBlock = SettingsBlock.AdditionalShiftStartOfDayButton,
-                buttonContent = if (startOfDayViewData.startOfDaySign.isNotEmpty()) {
-                    SettingsSelectorWithButtonViewData.Button.Text(text = startOfDayViewData.startOfDaySign)
-                } else {
-                    null
-                },
-            )
-            result += SettingsHintViewData(
-                block = SettingsBlock.AdditionalShiftStartOfDayHint,
-                text = resourceRepo.getString(R.string.settings_start_of_day_hint),
-                topSpaceIsVisible = false,
-            )
             result += SettingsTextWithButtonViewData(
                 buttonBlock = SettingsBlock.AdditionalAutomatedTracking,
                 data = SettingsTextViewData(

@@ -335,7 +335,7 @@ class HomeFragment : ScreenFragment<HomeData>() {
     }
 
     private fun dayName(startMs: Long): String =
-        Instant.ofEpochMilli(startMs).atZone(zone).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+        Instant.ofEpochMilli(startMs).atZone(zone).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.LOCALE)
 
     private fun bigDuration(ms: Long): CharSequence {
         val totalMin = ms / MIN_MS

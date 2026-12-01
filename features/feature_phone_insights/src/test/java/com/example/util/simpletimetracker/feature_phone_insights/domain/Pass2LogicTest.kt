@@ -336,3 +336,36 @@ class RetentionTest {
         assertEquals(1000 * day - 90 * day, Retention.cutoffMs(1000 * day, 1))
     }
 }
+
+class IndiaTimeTest {
+
+    // 2026-11-30T18:30:00Z is exactly 00:00 IST on 1 December 2026.
+    private val istMidnight = java.time.Instant.parse("2026-11-30T18:30:00Z").toEpochMilli()
+
+    @Test
+    fun `day starts at IST midnight`() {
+        assertEquals(istMidnight, IndiaTime.startOfDay(istMidnight))
+        assertEquals(istMidnight, IndiaTime.startOfDay(istMidnight + 86_399_999L))
+    }
+
+    @Test
+    fun `one millisecond before IST midnight is still the previous day`() {
+        assertEquals(istMidnight - 86_400_000L, IndiaTime.startOfDay(istMidnight - 1))
+    }
+
+    @Test
+    fun `times use a 12 hour clock with AM and PM and dates are dd mm yyyy`() {
+        val nineTwelveAm = istMidnight + (9 * 60 + 12) * 60_000L
+        val twoThirtyPm = istMidnight + (14 * 60 + 30) * 60_000L
+        assertEquals("09:12 AM", IndiaTime.time(nineTwelveAm))
+        assertEquals("02:30 PM", IndiaTime.time(twoThirtyPm))
+        assertEquals("01/12/2026", IndiaTime.numericDate(nineTwelveAm))
+        assertEquals("Tue, 1 Dec 2026", IndiaTime.date(nineTwelveAm))
+    }
+
+    @Test
+    fun `week starts on Monday`() {
+        // Tue 1 Dec 2026 belongs to the week starting Mon 30 Nov 2026 (00:00 IST = 29 Nov 18:30 UTC).
+        assertEquals(java.time.Instant.parse("2026-11-29T18:30:00Z").toEpochMilli(), IndiaTime.startOfWeek(istMidnight + 3_600_000L))
+    }
+}

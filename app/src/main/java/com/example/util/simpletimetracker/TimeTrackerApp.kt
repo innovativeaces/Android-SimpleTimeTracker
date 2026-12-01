@@ -16,6 +16,9 @@ class TimeTrackerApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // India only: one time zone and locale for every day boundary, regardless of the phone region settings.
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
+        java.util.Locale.setDefault(java.util.Locale.Builder().setLanguage("en").setRegion("IN").build())
         initLog()
         initLibraries()
         initStrictMode()

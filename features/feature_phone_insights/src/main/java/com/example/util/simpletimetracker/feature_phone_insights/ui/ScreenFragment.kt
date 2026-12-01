@@ -54,7 +54,7 @@ abstract class ScreenFragment<T : Any> : Fragment() {
     protected val ui: Ui by lazy { Ui(requireContext()) }
     protected val rangeVm: RangeViewModel by activityViewModels()
     protected val repo: InsightsRepository by lazy { InsightsGraph.repository(requireContext()) }
-    protected val zone: ZoneId = ZoneId.systemDefault()
+    protected val zone: ZoneId = com.example.util.simpletimetracker.feature_phone_insights.domain.IndiaTime.ZONE
 
     private lateinit var content: LinearLayout
     private lateinit var swipe: SwipeRefreshLayout
